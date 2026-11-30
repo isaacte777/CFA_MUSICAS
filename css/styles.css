@@ -1499,9 +1499,7 @@ code {
   .cal-preview { display: none; }
   .cal-daynum { font-size: 18px; }
 
-  .sheet-body { grid-template-columns: 1fr; }
-  .sheet-left { border-right: 0; border-bottom: 1.5px solid var(--line-ink); }
-  .song-row { grid-template-columns: 1fr 120px; }
+  /* La planilla NUNCA cambia de disposición: siempre layout escritorio */
   .period-label { min-width: 160px; }
   .legend { display: none; }
   .settings-card { padding: 26px 20px; }
@@ -1626,165 +1624,15 @@ code {
   .pdf-zoom-level { min-width: 44px; font-size: 12px; }
 
   .pdf-canvas { padding: 14px 8px 96px; }
+  /* La página conserva el MISMO ancho y layout de escritorio;
+     solo se escala con el zoom (como un PDF real) */
   .pdf-page {
-    width: 100%;
-    max-width: 100%;
-    border-radius: 6px;
-    border-left: 0;
-    border-right: 0;
+    width: 860px;
+    max-width: none;
+    border-radius: 4px;
   }
   .pdf-zoom-float { bottom: calc(16px + env(safe-area-inset-bottom)); }
   .pdf-hint { bottom: calc(70px + env(safe-area-inset-bottom)); }
-
-  /* Cabecera compacta + fecha (dentro de la página) */
-  .sheet-sticky {
-    border-bottom: 1.5px solid var(--line-ink);
-    box-shadow: 0 4px 14px rgba(18, 22, 31, 0.08);
-  }
-  .sheet-head {
-    padding: 14px 14px 10px;
-    gap: 10px;
-    border-bottom: 0;
-  }
-  .sheet-logo { width: 38px; height: 38px; font-size: 12px; border-radius: 8px; }
-  .sheet-titles { text-align: left; }
-  .sheet-title { font-size: 16.5px; letter-spacing: 0.6px; line-height: 1.15; }
-  .sheet-subtitle { font-size: 9.5px; letter-spacing: 1.3px; margin-top: 1px; }
-  .sheet-badge { display: none; }
-  .sheet-date-row {
-    font-size: 13px;
-    padding: 8px 14px;
-    justify-content: flex-start;
-    text-align: left;
-    background: var(--canvas);
-    border-bottom: 0;
-  }
-  /* Sin sticky: el scroll lo maneja el lienzo PDF */
-  .sheet-sticky { position: static; }
-  .section-title { position: static; }
-
-  /* Equipo en grilla de 2 columnas — mucho más compacto */
-  .roles-table {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .role-row {
-    grid-template-columns: 1fr;
-    min-height: 0;
-    border-bottom: 1px solid var(--line-ink);
-    border-right: 1px solid var(--line-ink);
-  }
-  .role-row:nth-child(2n) { border-right: 0; }
-  .role-row > div {
-    padding: 7px 10px;
-    font-size: 13px;
-    min-height: 36px;
-  }
-  .role-name {
-    border-right: 0;
-    font-size: 10.5px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    color: var(--ink-3);
-    padding-bottom: 0;
-    min-height: 0;
-  }
-  .role-person {
-    font-weight: 600;
-    color: var(--ink);
-    padding-top: 1px;
-  }
-  .roles-table .add-line-btn { grid-column: 1 / -1; }
-
-  /* Voces como chips en fila */
-  .voces-head {
-    font-size: 11.5px;
-    letter-spacing: 1.6px;
-    padding: 9px;
-  }
-  .voces-list {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 7px;
-    padding: 10px;
-  }
-  .voces-row {
-    border: 1px solid var(--line-ink);
-    border-radius: 999px;
-    padding: 5px 16px;
-    font-size: 13px;
-    font-weight: 600;
-    min-height: 34px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .voces-row:last-child { border-bottom: 1px solid var(--line-ink); }
-  .voces-list .add-line-btn {
-    width: auto;
-    border-radius: 999px;
-    padding: 5px 14px;
-    border-style: solid;
-  }
-
-  /* Canciones: más aire, lead en píldora a la derecha */
-  .section-title {
-    position: static;
-    font-size: 12px;
-    letter-spacing: 1.5px;
-    padding: 10px 8px;
-    background: #eef1f6;
-    box-shadow: none;
-  }
-  .song-row {
-    grid-template-columns: 1fr auto;
-    min-height: 0;
-  }
-  .song-main {
-    padding: 11px 12px;
-    gap: 3px;
-    border-right: 0;
-  }
-  .song-name { font-size: 14.5px; line-height: 1.3; }
-  .song-source { font-size: 12px; }
-  .song-lead {
-    padding: 11px 12px 11px 4px;
-    align-items: center;
-  }
-  /* Lead en modo edición: input como píldora */
-  .song-lead .edit-input {
-    background: var(--canvas);
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    padding: 5px 11px;
-    font-size: 12.5px;
-    font-weight: 600;
-    text-align: center;
-    min-width: 86px;
-  }
-  .song-lead .edit-input:focus {
-    background: var(--paper);
-    border-color: var(--accent);
-  }
-  /* Lead en vista lectura: píldora a la derecha */
-  .song-lead-text {
-    align-self: center;
-    margin: 0 10px;
-    padding: 5px 12px;
-    background: var(--canvas);
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--ink-2);
-    max-width: 120px;
-    text-align: center;
-    line-height: 1.25;
-  }
-
-  .sheet-foot { flex-direction: column; gap: 4px; text-align: center; padding: 12px 14px; }
 
   /* Hint inferior cómodo en móvil */
   #viewer-hint {
@@ -1866,14 +1714,7 @@ code {
   .m-day-num { font-size: 23px; min-width: 36px; }
   .m-day-dow { font-size: 12px; }
 
-  .song-row { grid-template-columns: 1fr auto; }
-  .roles-table { grid-template-columns: 1fr 1fr; }
-  .role-row > div { padding: 6px 8px; font-size: 12.5px; }
-
-  .sheet-title { font-size: 15px; }
-  .sheet-head { padding: 12px 12px 9px; }
-  .song-lead-text { max-width: 96px; margin: 0 8px; padding: 4px 9px; font-size: 12px; }
-
+  /* Planilla: sin cambios de layout (misma disposición siempre) */
   .admin-toolbar-actions { grid-template-columns: 1fr; }
   .tool-btn.primary { grid-column: auto; }
 
