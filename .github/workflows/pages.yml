@@ -17,8 +17,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     env:
-      VITE_SUPABASE_URL: https://ywazpqcrweqeugjmawsx.supabase.co
-      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_8dF8yRDOIVzhHjBMsyrqDg_7p5TkjQ1
+      VITE_SUPABASE_URL: https://hwbekfsmhjoiwftxjipz.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_jhlRtmLnrTGH_4omBceMDA_MXbjIcOR
       PAGES_BASE: /${{ github.event.repository.name }}/
     steps:
       - uses: actions/checkout@v4
