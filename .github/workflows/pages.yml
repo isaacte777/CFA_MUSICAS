@@ -25,7 +25,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bunx vite build --config vite.pages.config.ts
-      - run: mkdir -p gh-pages-dist/reset-password && cp gh-pages-dist/index.html gh-pages-dist/404.html && cp gh-pages-dist/index.html gh-pages-dist/reset-password/index.html && touch gh-pages-dist/.nojekyll
+      - run: mkdir -p gh-pages-dist/reset-password gh-pages-dist/admin && cp gh-pages-dist/index.html gh-pages-dist/404.html && cp gh-pages-dist/index.html gh-pages-dist/reset-password/index.html && cp gh-pages-dist/index.html gh-pages-dist/admin/index.html && touch gh-pages-dist/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
           path: gh-pages-dist

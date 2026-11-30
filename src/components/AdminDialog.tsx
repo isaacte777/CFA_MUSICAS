@@ -1,25 +1,34 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { LockKeyhole, LogOut, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAdminAuth } from './AdminAuthProvider';
-import { useDialog } from '@/lib/use-dialog';
 
 export function AdminDialog({ onClose }: { onClose: () => void }) {
-  const ref = useDialog(onClose), auth = useAdminAuth();
-  const [email, setEmail] = useState(''), [password, setPassword] = useState('');
+  const auth = useAdminAuth();
   const [error, setError] = useState(''), [busy, setBusy] = useState(false);
 
-  async function submit(event: FormEvent) {
+  useEffect(() => {
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') onClose();
+    }
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [onClose]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const email = String(values.get('email') ?? '');
+    const password = String(values.get('password') ?? '');
     setBusy(true);
     setError('');
     try {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
-      setPassword('');
-      await auth.refresh();
+      form.reset();
       onClose();
     } catch {
       setError('No se pudo iniciar sesión. Revisa tu correo y contraseña.');
@@ -41,7 +50,7 @@ export function AdminDialog({ onClose }: { onClose: () => void }) {
   }
 
   return <div className="overlay" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-    <div ref={ref} className="login-card admin-account" role="dialog" aria-modal="true" aria-labelledby="admin-title">
+    <div className="login-card admin-account" role="dialog" aria-modal="true" aria-labelledby="admin-title">
       <Button variant="source" size="source" className="close-btn" aria-label="Cerrar" onClick={onClose}><X className="icon" /></Button>
       <div className="login-logo"><LockKeyhole className="icon" /></div>
       <h2 id="admin-title">{auth.email ? auth.isAdmin ? 'Administrador' : 'Mi cuenta' : 'Acceso de administrador'}</h2>
@@ -53,9 +62,9 @@ export function AdminDialog({ onClose }: { onClose: () => void }) {
         <Button variant="source" size="source" className="account-link" disabled={busy} onClick={() => void signOut()}><LogOut className="icon" />Cerrar sesión</Button>
       </> : <form className="auth-form" onSubmit={submit}>
         <label htmlFor="admin-email">Correo electrónico</label>
-        <input id="admin-email" type="email" autoComplete="email" value={email} required onChange={e => setEmail(e.target.value)} />
+        <input id="admin-email" name="email" type="email" autoComplete="email" required />
         <label htmlFor="admin-password">Contraseña</label>
-        <input id="admin-password" type="password" autoComplete="current-password" value={password} required onChange={e => setPassword(e.target.value)} />
+        <input id="admin-password" name="password" type="password" autoComplete="current-password" required />
         <Button variant="source" size="source" className="primary-btn wide" disabled={busy}>{busy ? 'Iniciando…' : 'Iniciar sesión'}</Button>
       </form>}
     </div>

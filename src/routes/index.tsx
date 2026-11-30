@@ -4,7 +4,6 @@ import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, Chevron
 import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
-import { AdminDialog } from '@/components/AdminDialog';
 import { useDialog } from '@/lib/use-dialog';
 import { servicesOptions } from '@/lib/services-query';
 import { saveService, deleteService } from '@/lib/services.functions';
@@ -37,7 +36,6 @@ function Index() {
   const [saturdays, setSaturdays] = useState(true);
   const [sundays, setSundays] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
-  const [adminOpen, setAdminOpen] = useState(false);
   const auth = useAdminAuth();
   const { data: rows } = useSuspenseQuery(servicesOptions(period.year));
   const services: Record<string, Service> = Object.fromEntries(rows.map(row => [row.date, row.content]));
@@ -61,7 +59,7 @@ function Index() {
     <header className="app-header"><div className="header-inner">
       <div className="brand"><div className="brand-logo"><img src={logo.url} alt="CFA Artes" className="logo-img" /></div><div className="brand-text"><h1>CFA Músicas</h1><p>Calendario de Ministerio · Artes Caacupé</p></div></div>
       <nav className="main-nav" role="tablist" aria-label="Secciones">{nav.map(item => <SourceButton key={item.key} className={`nav-btn ${tab === item.key ? 'active' : ''}`} role="tab" aria-selected={tab === item.key} aria-controls={`tab-${item.key}`} onClick={() => setTab(item.key)}><item.icon className="icon" />{item.label}</SourceButton>)}</nav>
-      <div className="header-actions"><SourceButton className="ghost-btn" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" />Imprimir</SourceButton><SourceButton className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`} onClick={() => setAdminOpen(true)}><LockKeyhole className="icon" />{auth.isAdmin ? "Administradores" : "Administrar"}</SourceButton></div>
+      <div className="header-actions"><SourceButton className="ghost-btn" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" />Imprimir</SourceButton><SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`}><LockKeyhole className="icon" />{auth.isAdmin ? "Administradores" : "Administrar"}</a></SourceButton></div>
     </div></header>
     <div className="sub-bar"><div className="sub-bar-inner"><div className="period-nav">
       <SourceButton className="arrow-btn" aria-label="Anterior" onClick={() => move(-1)}><ChevronLeft className="icon" /></SourceButton>
@@ -97,7 +95,6 @@ function Index() {
     </main>
     <footer className="app-footer"><div className="footer-mark"><Music2 className="icon" /></div><p>CFA Músicas · Ministerio de alabanza y adoración</p></footer>
     {selected && <ServiceViewer key={selected} date={selected} service={services[selected]} version={versions[selected] ?? null} isAdmin={auth.isAdmin} onClose={() => setSelected(null)} onSaved={key => { const d = parseDate(key); setPeriod({ year: d.getFullYear(), month: d.getMonth() }); setSelected(key); }} />}
-    {adminOpen && <AdminDialog onClose={() => setAdminOpen(false)} />}
   </>;
 }
 
@@ -191,7 +188,7 @@ function ServiceViewer({ date, service, version, isAdmin, onClose, onSaved }: { 
           <div className="cfa-fill" />
         </div>
         <div className="cfa-col cfa-right">
-          {display.sections.map((section,i) => <div key={i} className="cfa-group">
+          {display.sections.map((section,i) => <div className="cfa-group" key={i}>
             <div className="cfa-row">{i === 0 ? <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell cfa-teal cfa-center cfa-bold">VOCES</div></> : <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell" /></>}</div>
             {section.songs.map((song,j) => <div className="cfa-row" key={j}><div className="cfa-cell cfa-song"><span>{song.name || '—'}{song.source && ` (${song.source})`}{song.note && <small className="song-note">{song.note}</small>}</span>{songLink(song) && <a className="song-go" href={songLink(song) ?? undefined} target="_blank" rel="noopener noreferrer" aria-label={`Escuchar ${song.name}`}><Play className="icon" />Escuchar</a>}</div><div className="cfa-cell cfa-center">{song.lead}</div></div>)}
           </div>)}
