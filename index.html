@@ -6,219 +6,349 @@
   <title>CFA Músicas · Calendario de Ministerio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♪</text></svg>" />
 </head>
 <body>
-  <!-- ═══════════ HEADER ═══════════ -->
-  <header class="app-header">
-    <div class="header-inner">
-      <div class="brand">
-        <div class="brand-logo" aria-hidden="true">
-          <span class="logo-c">C</span><span class="logo-f">F</span><span class="logo-a">A</span>
-        </div>
-        <div class="brand-text">
-          <h1>CFA Músicas</h1>
-          <p>Calendario de Ministerio · Artes Caacupé</p>
-        </div>
+
+<!-- ═══════════ SPRITE DE ÍCONOS VECTORIALES (monocromo / stroke) ═══════════ -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4.5" width="18" height="17" rx="2.5"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/>
+  </symbol>
+  <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>
+  </symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+  </symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.03-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01A1.7 1.7 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.03z"/>
+  </symbol>
+  <symbol id="i-printer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 9V2.5h12V9M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7.5" rx="1.5"/>
+  </symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="4" y="10.5" width="16" height="11" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/><circle cx="12" cy="16" r="1.2" fill="currentColor" stroke="none"/>
+  </symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="4" y="10.5" width="16" height="11" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 7.5-2"/><circle cx="12" cy="16" r="1.2" fill="currentColor" stroke="none"/>
+  </symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/>
+  </symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+  </symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 6h18M8 6V4a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 16 4v2M19 6l-.8 13a2 2 0 0 1-2 1.9H7.8a2 2 0 0 1-2-1.9L5 6M10 11v6M14 11v6"/>
+  </symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3v12M7 11l5 5 5-5M4 21h16"/>
+  </symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 16V4M7 9l5-5 5 5M4 21h16"/>
+  </symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5 10-11"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>
+  </symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20.5 12a8.5 8.5 0 1 1-2.5-6M20.5 3v5.5H15"/>
+  </symbol>
+  <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.8 12.2L20 3M16.5 6.5l3 3"/>
+  </symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3L2.5 20h19L12 3zM12 9.5V14M12 17.2h.01"/>
+  </symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20"/><circle cx="9" cy="7.5" r="3.5"/><path d="M22 20v-1.5a4 4 0 0 0-3-3.87M16.5 4.13a3.5 3.5 0 0 1 0 6.74"/>
+  </symbol>
+  <symbol id="i-song" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+  </symbol>
+</svg>
+
+<!-- ═══════════ HEADER ═══════════ -->
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <span class="logo-c">C</span><span class="logo-f">F</span><span class="logo-a">A</span>
       </div>
-
-      <nav class="main-nav" role="tablist" aria-label="Secciones">
-        <button class="nav-btn active" data-tab="calendar" role="tab" aria-selected="true">
-          <span class="nav-icon">📅</span> Calendario
-        </button>
-        <button class="nav-btn" data-tab="month" role="tab" aria-selected="false">
-          <span class="nav-icon">📋</span> Lista del mes
-        </button>
-        <button class="nav-btn" data-tab="year" role="tab" aria-selected="false">
-          <span class="nav-icon">🗓️</span> Año completo
-        </button>
-        <button class="nav-btn" data-tab="settings" role="tab" aria-selected="false">
-          <span class="nav-icon">⚙️</span> Ajustes
-        </button>
-      </nav>
-
-      <div class="header-actions">
-        <button id="btn-print" class="ghost-btn" title="Imprimir / Guardar como PDF">🖨️ Imprimir</button>
-        <button id="btn-admin" class="admin-btn">🔐 Administrar</button>
+      <div class="brand-text">
+        <h1>CFA Músicas</h1>
+        <p>Calendario de Ministerio · Artes Caacupé</p>
       </div>
     </div>
-  </header>
 
-  <!-- ═══════════ BARRA DE NAVEGACIÓN DE AÑO / MES ═══════════ -->
-  <div class="sub-bar">
-    <div class="sub-bar-inner">
-      <div class="period-nav">
-        <button id="btn-prev" class="arrow-btn" aria-label="Anterior">‹</button>
-        <div class="period-label">
-          <span id="period-month" class="period-month">Noviembre</span>
-          <span id="period-year" class="period-year">2026</span>
-        </div>
-        <button id="btn-next" class="arrow-btn" aria-label="Siguiente">›</button>
-        <button id="btn-today" class="today-btn">Hoy</button>
-      </div>
-      <div class="legend">
-        <span class="legend-item"><i class="dot sunday"></i> Domingo</span>
-        <span class="legend-item"><i class="dot saturday"></i> Sábado</span>
-        <span class="legend-item"><i class="dot filled"></i> Con lista cargada</span>
-      </div>
+    <nav class="main-nav" role="tablist" aria-label="Secciones">
+      <button class="nav-btn active" data-tab="calendar" role="tab" aria-selected="true">
+        <svg class="icon"><use href="#i-calendar"/></svg> Calendario
+      </button>
+      <button class="nav-btn" data-tab="month" role="tab" aria-selected="false">
+        <svg class="icon"><use href="#i-list"/></svg> Lista del mes
+      </button>
+      <button class="nav-btn" data-tab="year" role="tab" aria-selected="false">
+        <svg class="icon"><use href="#i-grid"/></svg> Año completo
+      </button>
+      <button class="nav-btn" data-tab="settings" role="tab" aria-selected="false">
+        <svg class="icon"><use href="#i-settings"/></svg> Ajustes
+      </button>
+    </nav>
+
+    <div class="header-actions">
+      <button id="btn-print" class="ghost-btn" title="Imprimir / Guardar como PDF">
+        <svg class="icon"><use href="#i-printer"/></svg> Imprimir
+      </button>
+      <button id="btn-admin" class="admin-btn">
+        <svg class="icon"><use href="#i-lock"/></svg> Administrar
+      </button>
     </div>
   </div>
+</header>
 
-  <main class="app-main">
-    <!-- ═══════════ TAB: CALENDARIO ═══════════ -->
-    <section id="tab-calendar" class="tab-panel active">
-      <div id="calendar-grid" class="calendar-grid"></div>
-      <p class="hint">Tocá un sábado o domingo para ver / editar la lista de ese servicio.</p>
-    </section>
+<!-- ═══════════ BARRA DE PERÍODO ═══════════ -->
+<div class="sub-bar">
+  <div class="sub-bar-inner">
+    <div class="period-nav">
+      <button id="btn-prev" class="arrow-btn" aria-label="Anterior">
+        <svg class="icon"><use href="#i-chevron-left"/></svg>
+      </button>
+      <div class="period-label">
+        <span id="period-month" class="period-month">Noviembre</span>
+        <span id="period-year" class="period-year">2026</span>
+      </div>
+      <button id="btn-next" class="arrow-btn" aria-label="Siguiente">
+        <svg class="icon"><use href="#i-chevron-right"/></svg>
+      </button>
+      <button id="btn-today" class="today-btn">
+        <svg class="icon"><use href="#i-clock"/></svg> Hoy
+      </button>
+    </div>
+    <div class="legend">
+      <span class="legend-item"><i class="dot sunday"></i> Domingo</span>
+      <span class="legend-item"><i class="dot saturday"></i> Sábado</span>
+      <span class="legend-item"><i class="dot filled"></i> Con lista cargada</span>
+    </div>
+  </div>
+</div>
 
-    <!-- ═══════════ TAB: LISTA DEL MES ═══════════ -->
-    <section id="tab-month" class="tab-panel">
-      <div id="month-list" class="month-list"></div>
-    </section>
+<main class="app-main">
+  <!-- ═══════════ TAB: CALENDARIO ═══════════ -->
+  <section id="tab-calendar" class="tab-panel active">
+    <div id="calendar-grid" class="calendar-grid"></div>
+    <p class="hint">Seleccioná un sábado o domingo para ver o editar la lista de ese servicio.</p>
+  </section>
 
-    <!-- ═══════════ TAB: AÑO ═══════════ -->
-    <section id="tab-year" class="tab-panel">
-      <div id="year-grid" class="year-grid"></div>
-    </section>
+  <!-- ═══════════ TAB: LISTA DEL MES ═══════════ -->
+  <section id="tab-month" class="tab-panel">
+    <div id="month-list" class="month-list"></div>
+  </section>
 
-    <!-- ═══════════ TAB: AJUSTES ═══════════ -->
-    <section id="tab-settings" class="tab-panel">
-      <div class="settings-card">
-        <h2>⚙️ Ajustes y datos</h2>
-        <p class="settings-desc">Toda la información se guarda en este navegador (localStorage). Exportá un archivo de respaldo para compartirlo con otros líderes o moverlo de dispositivo.</p>
+  <!-- ═══════════ TAB: AÑO ═══════════ -->
+  <section id="tab-year" class="tab-panel">
+    <div id="year-grid" class="year-grid"></div>
+  </section>
 
-        <div class="settings-row">
+  <!-- ═══════════ TAB: AJUSTES ═══════════ -->
+  <section id="tab-settings" class="tab-panel">
+    <div class="settings-card">
+      <div class="settings-head">
+        <div class="settings-icon"><svg class="icon"><use href="#i-settings"/></svg></div>
+        <div>
+          <h2>Ajustes y datos</h2>
+          <p class="settings-desc">Toda la información se guarda en este navegador. Exportá un archivo de respaldo para compartirlo con otros líderes o moverlo de dispositivo.</p>
+        </div>
+      </div>
+
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-row-icon"><svg class="icon"><use href="#i-download"/></svg></div>
           <div>
-            <h3>📤 Exportar datos</h3>
+            <h3>Exportar datos</h3>
             <p>Descargá un archivo <code>.json</code> con todas las listas del año.</p>
           </div>
-          <button id="btn-export" class="primary-btn">Descargar respaldo</button>
         </div>
+        <button id="btn-export" class="primary-btn">
+          <svg class="icon"><use href="#i-download"/></svg> Descargar respaldo
+        </button>
+      </div>
 
-        <div class="settings-row">
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-row-icon"><svg class="icon"><use href="#i-upload"/></svg></div>
           <div>
-            <h3>📥 Importar datos</h3>
+            <h3>Importar datos</h3>
             <p>Cargá un respaldo previo (reemplaza los datos actuales).</p>
           </div>
-          <label class="primary-btn file-label">
-            Elegir archivo
-            <input type="file" id="input-import" accept="application/json,.json" hidden />
-          </label>
         </div>
+        <label class="primary-btn file-label">
+          <svg class="icon"><use href="#i-upload"/></svg> Elegir archivo
+          <input type="file" id="input-import" accept="application/json,.json" hidden />
+        </label>
+      </div>
 
-        <div class="settings-row">
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-row-icon"><svg class="icon"><use href="#i-key"/></svg></div>
           <div>
-            <h3>🔑 Contraseña de administrador</h3>
+            <h3>Contraseña de administrador</h3>
             <p>Cambiá la contraseña para editar listas. Por defecto: <code>cfa2026</code></p>
           </div>
-          <div class="pwd-group">
-            <input type="password" id="input-new-pwd" placeholder="Nueva contraseña" />
-            <button id="btn-save-pwd" class="primary-btn">Guardar</button>
-          </div>
         </div>
+        <div class="pwd-group">
+          <input type="password" id="input-new-pwd" placeholder="Nueva contraseña" />
+          <button id="btn-save-pwd" class="primary-btn">Guardar</button>
+        </div>
+      </div>
 
-        <div class="settings-row danger">
+      <div class="settings-row danger">
+        <div class="settings-row-info">
+          <div class="settings-row-icon danger"><svg class="icon"><use href="#i-alert"/></svg></div>
           <div>
-            <h3>🗑️ Reiniciar todo</h3>
+            <h3>Reiniciar todo</h3>
             <p>Borra todas las listas y vuelve a los datos de ejemplo.</p>
           </div>
-          <button id="btn-reset" class="danger-btn">Reiniciar</button>
         </div>
-
-        <div class="stats-box" id="stats-box"></div>
-      </div>
-    </section>
-  </main>
-
-  <!-- ═══════════ PANEL DE SERVICIO (detalle tipo planilla) ═══════════ -->
-  <div id="service-overlay" class="overlay hidden" aria-hidden="true">
-    <div class="service-panel" role="dialog" aria-modal="true" aria-labelledby="service-title">
-      <button id="btn-close-service" class="close-btn" aria-label="Cerrar">✕</button>
-
-      <div class="sheet" id="service-sheet">
-        <!-- Cabecera estilo planilla -->
-        <div class="sheet-head">
-          <div class="sheet-logo">CFA</div>
-          <div class="sheet-titles">
-            <div class="sheet-title" id="sheet-title">CALENDARIO</div>
-            <div class="sheet-subtitle">CFA ARTES CAACUPÉ</div>
-          </div>
-          <div class="sheet-badge" id="sheet-badge"></div>
-        </div>
-
-        <div class="sheet-date-row">
-          <strong>Fecha:</strong>
-          <span id="sheet-date">—</span>
-        </div>
-
-        <div class="sheet-body">
-          <!-- Columna izquierda: equipos / voces -->
-          <div class="sheet-left">
-            <div class="roles-table" id="roles-table"></div>
-            <div class="voces-block" id="voces-block"></div>
-          </div>
-
-          <!-- Columna derecha: secciones y canciones -->
-          <div class="sheet-right" id="sections-container"></div>
-        </div>
-
-        <div class="sheet-foot" id="sheet-foot"></div>
+        <button id="btn-reset" class="danger-btn">
+          <svg class="icon"><use href="#i-refresh"/></svg> Reiniciar
+        </button>
       </div>
 
-      <!-- Barra de acciones de administrador -->
-      <div class="admin-toolbar hidden" id="admin-toolbar">
-        <span class="admin-pill">🔓 Modo edición activo</span>
-        <div class="admin-toolbar-actions">
-          <button id="btn-add-role" class="tool-btn">＋ Rol / Instrumento</button>
-          <button id="btn-add-section" class="tool-btn">＋ Sección</button>
-          <button id="btn-duplicate" class="tool-btn">⧉ Duplicar a otro día</button>
-          <button id="btn-clear-service" class="tool-btn danger">Vaciar</button>
-          <button id="btn-save-service" class="tool-btn primary">💾 Guardar lista</button>
-        </div>
-      </div>
-
-      <p class="hint center" id="viewer-hint">Iniciá sesión como administrador para editar esta lista.</p>
+      <div class="stats-box" id="stats-box"></div>
     </div>
-  </div>
+  </section>
+</main>
 
-  <!-- ═══════════ MODAL LOGIN ═══════════ -->
-  <div id="login-overlay" class="overlay hidden" aria-hidden="true">
-    <div class="login-card" role="dialog" aria-modal="true">
-      <button id="btn-close-login" class="close-btn" aria-label="Cerrar">✕</button>
-      <div class="login-logo">🎵</div>
-      <h2>Acceso de administrador</h2>
-      <p>Ingresá la contraseña para editar listas, canciones y equipos.</p>
-      <form id="login-form">
+<!-- ═══════════ PANEL DE SERVICIO ═══════════ -->
+<div id="service-overlay" class="overlay hidden" aria-hidden="true">
+  <div class="service-panel" role="dialog" aria-modal="true" aria-labelledby="service-title">
+    <button id="btn-close-service" class="close-btn" aria-label="Cerrar">
+      <svg class="icon"><use href="#i-x"/></svg>
+    </button>
+
+    <div class="sheet" id="service-sheet">
+      <div class="sheet-head">
+        <div class="sheet-logo">CFA</div>
+        <div class="sheet-titles">
+          <div class="sheet-title" id="sheet-title">CALENDARIO</div>
+          <div class="sheet-subtitle">CFA ARTES CAACUPÉ</div>
+        </div>
+        <div class="sheet-badge" id="sheet-badge">
+          <svg class="icon"><use href="#i-music"/></svg>
+        </div>
+      </div>
+
+      <div class="sheet-date-row">
+        <strong>Fecha:</strong>
+        <span id="sheet-date">—</span>
+      </div>
+
+      <div class="sheet-body">
+        <div class="sheet-left">
+          <div class="roles-table" id="roles-table"></div>
+          <div class="voces-block" id="voces-block"></div>
+        </div>
+        <div class="sheet-right" id="sections-container"></div>
+      </div>
+
+      <div class="sheet-foot" id="sheet-foot"></div>
+    </div>
+
+    <div class="admin-toolbar hidden" id="admin-toolbar">
+      <span class="admin-pill">
+        <svg class="icon"><use href="#i-unlock"/></svg> Modo edición activo
+      </span>
+      <div class="admin-toolbar-actions">
+        <button id="btn-add-role" class="tool-btn">
+          <svg class="icon"><use href="#i-plus"/></svg> Rol / Instrumento
+        </button>
+        <button id="btn-add-section" class="tool-btn">
+          <svg class="icon"><use href="#i-plus"/></svg> Sección
+        </button>
+        <button id="btn-duplicate" class="tool-btn">
+          <svg class="icon"><use href="#i-copy"/></svg> Duplicar a otro día
+        </button>
+        <button id="btn-clear-service" class="tool-btn danger">
+          <svg class="icon"><use href="#i-trash"/></svg> Vaciar
+        </button>
+        <button id="btn-save-service" class="tool-btn primary">
+          <svg class="icon"><use href="#i-save"/></svg> Guardar lista
+        </button>
+      </div>
+    </div>
+
+    <p class="hint center" id="viewer-hint">
+      <svg class="icon inline"><use href="#i-lock"/></svg>
+      Iniciá sesión como administrador para editar esta lista.
+    </p>
+  </div>
+</div>
+
+<!-- ═══════════ MODAL LOGIN ═══════════ -->
+<div id="login-overlay" class="overlay hidden" aria-hidden="true">
+  <div class="login-card" role="dialog" aria-modal="true">
+    <button id="btn-close-login" class="close-btn" aria-label="Cerrar">
+      <svg class="icon"><use href="#i-x"/></svg>
+    </button>
+    <div class="login-logo">
+      <svg class="icon"><use href="#i-lock"/></svg>
+    </div>
+    <h2>Acceso de administrador</h2>
+    <p>Ingresá la contraseña para editar listas, canciones y equipos.</p>
+    <form id="login-form">
+      <div class="input-with-icon">
+        <svg class="icon"><use href="#i-key"/></svg>
         <input type="password" id="login-password" placeholder="Contraseña" autocomplete="current-password" required />
-        <div id="login-error" class="login-error hidden">Contraseña incorrecta.</div>
-        <button type="submit" class="primary-btn wide">Entrar</button>
-      </form>
-      <p class="login-hint">Contraseña inicial: <code>cfa2026</code></p>
-    </div>
+      </div>
+      <div id="login-error" class="login-error hidden">Contraseña incorrecta.</div>
+      <button type="submit" class="primary-btn wide">
+        <svg class="icon"><use href="#i-unlock"/></svg> Entrar
+      </button>
+    </form>
+    <p class="login-hint">Contraseña inicial: <code>cfa2026</code></p>
   </div>
+</div>
 
-  <!-- ═══════════ MODAL DUPLICAR ═══════════ -->
-  <div id="dup-overlay" class="overlay hidden" aria-hidden="true">
-    <div class="login-card" role="dialog" aria-modal="true">
-      <button id="btn-close-dup" class="close-btn" aria-label="Cerrar">✕</button>
-      <div class="login-logo">⧉</div>
-      <h2>Duplicar lista</h2>
-      <p>Elegí el día destino: se copiará el equipo y las canciones.</p>
-      <select id="dup-target"></select>
-      <button id="btn-dup-confirm" class="primary-btn wide">Copiar lista</button>
+<!-- ═══════════ MODAL DUPLICAR ═══════════ -->
+<div id="dup-overlay" class="overlay hidden" aria-hidden="true">
+  <div class="login-card" role="dialog" aria-modal="true">
+    <button id="btn-close-dup" class="close-btn" aria-label="Cerrar">
+      <svg class="icon"><use href="#i-x"/></svg>
+    </button>
+    <div class="login-logo">
+      <svg class="icon"><use href="#i-copy"/></svg>
     </div>
+    <h2>Duplicar lista</h2>
+    <p>Elegí el día destino: se copiará el equipo y las canciones.</p>
+    <select id="dup-target"></select>
+    <button id="btn-dup-confirm" class="primary-btn wide">
+      <svg class="icon"><use href="#i-copy"/></svg> Copiar lista
+    </button>
   </div>
+</div>
 
-  <!-- Toast -->
-  <div id="toast" class="toast hidden"></div>
+<div id="toast" class="toast hidden"></div>
 
-  <footer class="app-footer">
-    <p>CFA Músicas · Ministerio de alabanza y adoración · Hecho con ❤️ para el equipo</p>
-  </footer>
+<footer class="app-footer">
+  <div class="footer-mark">
+    <svg class="icon"><use href="#i-music"/></svg>
+  </div>
+  <p>CFA Músicas · Ministerio de alabanza y adoración</p>
+</footer>
 
-  <script src="js/seed.js"></script>
-  <script src="js/app.js"></script>
+<script src="js/seed.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
