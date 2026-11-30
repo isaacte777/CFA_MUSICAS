@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRouter, RouterProvider } from '@tanstack/react-router';
@@ -7,6 +7,8 @@ import { AdminAuthProvider } from '@/components/AdminAuthProvider';
 import { AdminDialog } from '@/components/AdminDialog';
 import '@/styles.css';
 
+// The static document already owns html/head/body; keep the SSR shell out of this React root.
+routeTree.options.shellComponent = ({ children }: { children: ReactNode }) => children;
 const queryClient = new QueryClient();
 const router = createRouter({
   routeTree,
