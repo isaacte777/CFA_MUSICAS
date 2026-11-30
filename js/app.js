@@ -513,7 +513,7 @@ function renderService() {
             <span class="song-name">${escapeHtml(song.name) || "—"}</span>
             ${song.source ? `<span class="song-source">${escapeHtml(song.source)}</span>` : ""}
           </div>
-          <div class="song-lead">${escapeHtml(song.lead) || ""}</div>`;
+          <div class="song-lead">${song.lead ? `<span class="song-lead-text">${escapeHtml(song.lead)}</span>` : ""}</div>`;
       }
       block.appendChild(row);
     });
