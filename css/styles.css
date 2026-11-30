@@ -131,6 +131,13 @@ code {
   white-space: nowrap;
   box-shadow: inset 0 0 0 1px rgba(18, 22, 31, 0.1);
   flex-shrink: 0;
+  overflow: hidden;
+}
+.logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: inherit;
 }
 .logo-c { color: #a03a3a; }
 .logo-f { color: var(--accent); }
