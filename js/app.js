@@ -423,13 +423,21 @@ function fitZoom() {
   const page = document.getElementById("service-sheet");
   if (!canvas || !page) return;
 
-  // Medir al 100% y calcular el factor que ajusta al ancho disponible
+  // Medir al 100% y ajustar TODA la página (ancho + alto) al lienzo
   page.style.zoom = 1;
   const baseW = page.scrollWidth || page.offsetWidth;
+  const baseH = page.scrollHeight || page.offsetHeight;
   const cs = getComputedStyle(canvas);
-  const avail =
+  const availW =
     canvas.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0);
-  const target = baseW > 0 ? avail / baseW : 1;
+  const availH =
+    canvas.clientHeight - parseFloat(cs.paddingTop || 0) - parseFloat(cs.paddingBottom || 0);
+
+  const targetW = baseW > 0 ? availW / baseW : 1;
+  const targetH = baseH > 0 ? availH / baseH : 1;
+  // Elige el MENOR de los dos → que entre completa (ancho y alto)
+  const target = Math.min(targetW, targetH);
+
   setZoom(target, false);
   canvas.scrollTop = 0;
   canvas.scrollLeft = 0;
