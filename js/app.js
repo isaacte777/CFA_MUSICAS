@@ -4,6 +4,11 @@
 
 "use strict";
 
+/* ---------- Íconos vectoriales ---------- */
+function icon(id, cls = "icon") {
+  return `<svg class="${cls}" aria-hidden="true"><use href="#${id}"></use></svg>`;
+}
+
 /* ---------- Utilidades de fecha ---------- */
 const MESES = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -73,15 +78,15 @@ function saveData() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch (e) {
     console.error("No se pudo guardar:", e);
-    toast("⚠️ No se pudo guardar en el navegador");
+    toast("No se pudo guardar en el navegador", "i-alert");
   }
 }
 
 /* ---------- Toast ---------- */
 let toastTimer = null;
-function toast(msg) {
+function toast(msg, iconId) {
   const el = document.getElementById("toast");
-  el.textContent = msg;
+  el.innerHTML = (iconId ? icon(iconId) : "") + `<span>${escapeHtml(msg)}</span>`;
   el.classList.remove("hidden");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
@@ -201,8 +206,8 @@ function renderMonthList() {
           <h3>${longDate(date)}</h3>
           <p>${service ? `${songs.length} canciones · ${service.roles.filter(r => r.person).length} en equipo` : "Aún no se cargó la lista"}</p>
         </div>
-        <span class="status-pill ${service ? "ok" : "empty"}">${service ? "✔ Cargada" : "Pendiente"}</span>
-        <span style="color:#94a3b8">▾</span>
+        <span class="status-pill ${service ? "ok" : "empty"}">${service ? icon("i-check") + " Cargada" : "Pendiente"}</span>
+        <span class="chev">${icon("i-chevron-down")}</span>
       </div>
       <div class="month-item-body"></div>
     `;
@@ -221,7 +226,7 @@ function renderMonthList() {
       body.innerHTML = `
         <div class="mini-people">${people || "Sin equipo cargado"}</div>
         <div class="mini-songs">
-          ${songs.map((s) => `<span class="mini-song">🎵 ${escapeHtml(s.name)}${s.source ? ` <em>(${escapeHtml(s.source)})</em>` : ""}${s.lead ? ` · ${escapeHtml(s.lead)}` : ""}</span>`).join("")}
+          ${songs.map((s) => `<span class="mini-song">${icon("i-song")} ${escapeHtml(s.name)}${s.source ? ` <em>(${escapeHtml(s.source)})</em>` : ""}${s.lead ? ` · ${escapeHtml(s.lead)}` : ""}</span>`).join("")}
         </div>
         <div style="margin-top:12px">
           <button class="primary-btn" data-open="${key}">Abrir planilla completa</button>
@@ -234,7 +239,7 @@ function renderMonthList() {
     } else {
       body.innerHTML = `
         <p style="margin:0 0 10px;color:#64748b;font-size:13.5px">Esta fecha todavía no tiene lista cargada.</p>
-        <button class="primary-btn" data-create="${key}">＋ Crear lista para este día</button>
+        <button class="primary-btn" data-create="${key}">${icon("i-plus")} Crear lista para este día</button>
       `;
       body.querySelector("[data-create]").addEventListener("click", (e) => {
         e.stopPropagation();
@@ -299,7 +304,7 @@ function renderSettings() {
     s.sections.forEach((sec) => sec.songs.forEach((x) => { if (x.name) allSongs.add(x.name.trim().toLowerCase()); }))
   );
   document.getElementById("stats-box").innerHTML = `
-    📊 <strong>Resumen:</strong> ${services.length} servicios con lista ·
+    ${icon("i-list")} <strong>Resumen:</strong> ${services.length} servicios con lista ·
     ${totalSongs} canciones en total ·
     ${allSongs.size} títulos distintos ·
     Almacenado en este navegador (localStorage).
@@ -356,7 +361,7 @@ function renderService() {
   // Cabecera
   document.getElementById("sheet-title").textContent = `CALENDARIO ${MESES[date.getMonth()].toUpperCase()}`;
   document.getElementById("sheet-date").textContent = longDate(date);
-  document.getElementById("sheet-badge").textContent = isSunday(date) ? "⛪" : "🎶";
+  document.getElementById("sheet-badge").innerHTML = icon("i-music");
 
   // ---- Roles (izquierda) ----
   const rolesTable = document.getElementById("roles-table");
@@ -379,7 +384,7 @@ function renderService() {
     if (editable) {
       const del = document.createElement("button");
       del.className = "song-del";
-      del.textContent = "🗑";
+      del.innerHTML = icon("i-trash");
       del.title = "Quitar rol";
       del.style.opacity = "1";
       del.style.position = "absolute";
@@ -393,7 +398,7 @@ function renderService() {
   if (editable) {
     const add = document.createElement("button");
     add.className = "add-line-btn";
-    add.textContent = "＋ Agregar instrumento / rol";
+    add.innerHTML = icon("i-plus") + " Agregar instrumento / rol";
     add.addEventListener("click", () => {
       service.roles.push({ name: "", person: "" });
       saveData(); renderService();
@@ -412,7 +417,7 @@ function renderService() {
       row.innerHTML = `
         <div style="display:flex;gap:6px;align-items:center;justify-content:center">
           <input class="edit-input center" data-path="voces.${i}" value="${escapeHtml(v)}" placeholder="Nombre" style="max-width:170px" />
-          <button class="song-del" style="opacity:1" title="Quitar">🗑</button>
+          <button class="song-del" style="opacity:1" title="Quitar">${icon("i-trash")}</button>
         </div>`;
       row.querySelector(".song-del").addEventListener("click", () => {
         service.voces.splice(i, 1); saveData(); renderService();
@@ -426,7 +431,7 @@ function renderService() {
   if (editable) {
     const add = document.createElement("button");
     add.className = "add-line-btn";
-    add.textContent = "＋ Agregar voz";
+    add.innerHTML = icon("i-plus") + " Agregar voz";
     add.addEventListener("click", () => { service.voces.push(""); saveData(); renderService(); });
     vocesList.appendChild(add);
   }
@@ -443,7 +448,7 @@ function renderService() {
     if (editable) {
       title.innerHTML = `
         <input class="edit-input bold center" data-path="sections.${si}.title" value="${escapeHtml(sec.title)}" placeholder="Título de sección" style="text-align:center;font-weight:800;letter-spacing:1px" />
-        <button class="del-btn" title="Eliminar sección">✕</button>`;
+        <button class="del-btn" title="Eliminar sección">${icon("i-x")}</button>`;
       title.querySelector(".del-btn").addEventListener("click", () => {
         if (service.sections.length <= 1) { toast("Debe haber al menos una sección"); return; }
         service.sections.splice(si, 1); saveData(); renderService();
@@ -461,7 +466,7 @@ function renderService() {
           <div class="song-main" style="position:relative">
             <input class="edit-input bold" data-path="sections.${si}.songs.${gi}.name" value="${escapeHtml(song.name)}" placeholder="Título de la canción" />
             <input class="edit-input italic-src" data-path="sections.${si}.songs.${gi}.source" value="${escapeHtml(song.source)}" placeholder="Artista / álbum (opcional)" />
-            <button class="song-del" style="position:absolute;right:2px;top:4px" title="Quitar canción">🗑</button>
+            <button class="song-del" style="position:absolute;right:2px;top:4px" title="Quitar canción">${icon("i-trash")}</button>
           </div>
           <div class="song-lead">
             <input class="edit-input center" data-path="sections.${si}.songs.${gi}.lead" value="${escapeHtml(song.lead)}" placeholder="Quién dirige" />
@@ -483,7 +488,7 @@ function renderService() {
     if (editable) {
       const add = document.createElement("button");
       add.className = "add-line-btn";
-      add.textContent = "＋ Agregar canción";
+      add.innerHTML = icon("i-plus") + " Agregar canción";
       add.addEventListener("click", () => {
         sec.songs.push({ name: "", source: "", lead: "", note: "" });
         saveData(); renderService();
@@ -550,7 +555,7 @@ function setupAdminActions() {
   });
   document.getElementById("btn-save-service").addEventListener("click", () => {
     saveData();
-    toast("✅ Lista guardada");
+    toast("Lista guardada", "i-check");
   });
 
   // Duplicar
@@ -577,7 +582,7 @@ function setupAdminActions() {
     data.services[target] = src;
     saveData();
     document.getElementById("dup-overlay").classList.add("hidden");
-    toast(`📋 Lista copiada a ${longDate(parseKey(target))}`);
+    toast(`Lista copiada a ${longDate(parseKey(target))}`, "i-copy");
     renderAll();
   });
   document.getElementById("btn-close-dup").addEventListener("click", () =>
@@ -613,7 +618,7 @@ function setupLogin() {
       ui.isAdmin = true;
       overlay.classList.add("hidden");
       updateAdminUI();
-      toast("🔓 Modo administrador activado");
+      toast("Modo administrador activado", "i-unlock");
       if (ui.currentService) renderService();
     } else {
       err.classList.remove("hidden");
@@ -627,7 +632,9 @@ function setupLogin() {
 function updateAdminUI() {
   const btn = document.getElementById("btn-admin");
   btn.classList.toggle("is-admin", ui.isAdmin);
-  btn.textContent = ui.isAdmin ? "🔓 Salir de edición" : "🔐 Administrar";
+  btn.innerHTML = ui.isAdmin
+    ? icon("i-unlock") + " Salir de edición"
+    : icon("i-lock") + " Administrar";
 }
 
 /* ---------- Ajustes ---------- */
@@ -639,7 +646,7 @@ function setupSettings() {
     a.download = `cfa-musicas-backup-${keyOf(new Date())}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
-    toast("📤 Respaldo descargado");
+    toast("Respaldo descargado", "i-download");
   });
 
   document.getElementById("input-import").addEventListener("change", (e) => {
@@ -655,9 +662,9 @@ function setupSettings() {
         if (!data.settings) data.settings = clone(CFA_SEED.settings);
         saveData();
         renderAll();
-        toast("📥 Datos importados correctamente");
+        toast("Datos importados correctamente", "i-upload");
       } catch (err) {
-        toast("❌ Archivo inválido: " + err.message);
+        toast("Archivo inválido: " + err.message, "i-alert");
       }
     };
     reader.readAsText(file);
@@ -670,7 +677,7 @@ function setupSettings() {
     data.settings.adminPassword = val;
     saveData();
     document.getElementById("input-new-pwd").value = "";
-    toast("🔑 Contraseña actualizada");
+    toast("Contraseña actualizada", "i-key");
   });
 
   document.getElementById("btn-reset").addEventListener("click", () => {
@@ -678,7 +685,7 @@ function setupSettings() {
     data = clone(CFA_SEED);
     saveData();
     renderAll();
-    toast("♻️ Datos reiniciados");
+    toast("Datos reiniciados", "i-refresh");
   });
 }
 
