@@ -1049,10 +1049,10 @@ code {
 /* Planilla */
 .sheet {
   background: var(--paper);
-  border-radius: 16px;
+  border-radius: 4px;
   overflow: hidden;
   box-shadow: var(--shadow-lg);
-  border: 1.5px solid var(--line-ink);
+  border: 1.5px solid #1e293b;
 }
 .sheet-sticky {
   position: static;
@@ -1060,66 +1060,69 @@ code {
   background: var(--paper);
 }
 .sheet-head {
-  background: #e8eef8;
+  background: #b8c5d1;
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 16px 22px;
-  border-bottom: 1.5px solid var(--line-ink);
+  padding: 12px 20px;
+  border-bottom: 1.5px solid #1e293b;
 }
 .sheet-logo {
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
   background: var(--paper);
-  border: 1.5px solid var(--line-ink);
-  border-radius: 9px;
+  border: 1px solid #1e293b;
+  border-radius: 6px;
   display: grid;
   place-items: center;
-  font-weight: 800;
-  font-size: 15px;
-  color: #a03a3a;
-  letter-spacing: -0.5px;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 .sheet-titles { flex: 1; text-align: center; }
 .sheet-title {
   font-family: var(--font-display);
-  font-size: 25px;
-  font-weight: 700;
+  font-size: 22px;
+  font-weight: 800;
   letter-spacing: 1.5px;
-  color: var(--ink);
+  color: #1e293b;
+  text-transform: uppercase;
 }
 .sheet-subtitle {
-  font-size: 12.5px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 2.2px;
-  color: var(--navy-3);
-  margin-top: 3px;
+  letter-spacing: 2px;
+  color: #334155;
+  margin-top: 2px;
 }
 .sheet-badge {
-  min-width: 48px;
+  min-width: 40px;
   display: grid;
   place-items: center;
-  color: var(--navy-3);
+  color: #1e293b;
 }
-.sheet-badge .icon { width: 26px; height: 26px; stroke-width: 1.5; }
+.sheet-badge .icon { width: 24px; height: 24px; stroke-width: 1.5; }
 
 .sheet-date-row {
   display: flex;
   justify-content: center;
   gap: 12px;
   align-items: center;
-  padding: 11px 20px;
-  border-bottom: 1.5px solid var(--line-ink);
-  background: var(--paper);
-  font-size: 14.5px;
+  padding: 10px 20px;
+  border-bottom: 1.5px solid #1e293b;
+  background: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #1e293b;
 }
-.sheet-date-row strong { font-weight: 800; letter-spacing: 0.3px; }
+.sheet-date-row strong { font-weight: 800; }
 
 .sheet-body {
   display: grid;
-  grid-template-columns: 1fr 1.35fr;
+  grid-template-columns: 1fr 1.4fr;
 }
-.sheet-left { border-right: 1.5px solid var(--line-ink); }
+.sheet-left { border-right: 1.5px solid #1e293b; }
 .sheet-right { display: flex; flex-direction: column; }
 
 /* Roles */
@@ -1127,82 +1130,86 @@ code {
 .role-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  border-bottom: 1px solid var(--line-ink);
-  min-height: 42px;
+  border-bottom: 1px solid #1e293b;
+  min-height: 40px;
 }
 .role-row > div {
-  padding: 9px 13px;
-  font-size: 13.5px;
+  padding: 8px 12px;
+  font-size: 13px;
   display: flex;
   align-items: center;
 }
 .role-name {
   font-weight: 700;
-  border-right: 1px solid var(--line-ink);
+  border-right: 1px solid #1e293b;
   background: var(--paper);
+  color: #1e293b;
 }
-.role-person { color: var(--ink-2); }
+.role-person { color: #334155; }
 
-.voces-block { border-top: 1.5px solid var(--line-ink); }
+.voces-block { border-top: 1.5px solid #1e293b; }
 .voces-head {
-  background: #e8eef8;
+  background: #b8c5d1;
   text-align: center;
   font-weight: 800;
-  font-size: 13px;
+  font-size: 12.5px;
   letter-spacing: 2px;
-  padding: 11px;
-  border-bottom: 1px solid var(--line-ink);
+  padding: 10px;
+  border-bottom: 1px solid #1e293b;
+  color: #1e293b;
 }
 .voces-list { display: flex; flex-direction: column; }
 .voces-row {
-  padding: 11px 14px;
-  font-size: 13.5px;
+  padding: 10px 14px;
+  font-size: 13px;
   text-align: center;
-  border-bottom: 1px solid var(--line-ink);
-  color: var(--ink-2);
+  border-bottom: 1px solid #1e293b;
+  color: #334155;
 }
 .voces-row:last-child { border-bottom: 0; }
 
 /* Secciones / canciones */
-.section-block { border-bottom: 1px solid var(--line-ink); }
+.section-block { border-bottom: 1px solid #1e293b; }
 .section-block:last-child { border-bottom: 0; flex: 1; }
 .section-title {
   text-align: center;
   font-weight: 800;
-  font-size: 13.5px;
+  font-size: 13px;
   letter-spacing: 1.8px;
-  padding: 12px 10px;
-  background: #e8eef8; /* igual que cabecera y VOCES (planilla de referencia) */
-  border-bottom: 1px solid var(--line-ink);
+  padding: 10px 10px;
+  background: #b8c5d1;
+  border-bottom: 1px solid #1e293b;
   position: relative;
+  color: #1e293b;
+  text-transform: uppercase;
 }
 .song-row {
   display: grid;
   grid-template-columns: 1fr 155px;
-  border-bottom: 1px solid var(--line-ink);
-  min-height: 42px;
+  border-bottom: 1px solid #1e293b;
+  min-height: 40px;
 }
 .song-row:last-child { border-bottom: 0; }
 .song-main {
-  padding: 9px 13px;
-  font-size: 13.5px;
+  padding: 8px 12px;
+  font-size: 13px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 2px;
-  border-right: 1px solid var(--line-ink);
+  border-right: 1px solid #1e293b;
 }
-.song-name { font-weight: 700; color: var(--ink); }
+.song-name { font-weight: 700; color: #1e293b; }
 .song-source {
-  font-size: 11.5px;
-  color: var(--ink-3);
+  font-size: 11px;
+  color: #475569;
   font-style: italic;
   letter-spacing: 0.1px;
 }
 .song-lead {
-  padding: 9px 10px;
-  font-size: 13px;
-  color: var(--ink-2);
+  padding: 8px 10px;
+  font-size: 12.5px;
+  color: #334155;
   display: flex;
   align-items: center;
   justify-content: center;
