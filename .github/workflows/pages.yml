@@ -23,10 +23,15 @@ jobs:
       - run: bun run build
         env:
           GITHUB_PAGES: "true"
+          NITRO_PRESET: node-server
       - name: Preparar sitio
         run: |
-          OUT=dist/client
-          test -f "$OUT/index.html"
+          if [ -f dist/client/index.html ]; then OUT=dist/client; else
+            OUT=.output/public
+            PORT=4173 node .output/server/index.mjs &
+            for i in $(seq 1 30); do curl -sf http://localhost:4173/CFA_MUSICAS/ -o "$OUT/index.html" && break; sleep 1; done
+          fi
+          test -s "$OUT/index.html"
           cp "$OUT/index.html" "$OUT/404.html"
           touch "$OUT/.nojekyll"
           echo "OUT=$OUT" >> $GITHUB_ENV
