@@ -146,7 +146,7 @@ function renderCalendar() {
     const tagLabel = isS ? "Domingo" : "Sábado";
 
     const cell = document.createElement("div");
-    cell.className = "cal-cell day";
+    cell.className = `cal-cell day ${dow}`;
     cell.dataset.key = key;
 
     let preview = "";
@@ -165,7 +165,7 @@ function renderCalendar() {
     cell.innerHTML = `
       ${service ? '<span class="cal-filled-mark" title="Con lista"></span>' : ""}
       <div class="cal-daynum">${date.getDate()}</div>
-      <span class="cal-tag ${dow}">${tagLabel} · ${DIAS[date.getDay()]}</span>
+      <span class="cal-tag ${dow}">${tagLabel}</span>
       ${preview}
       ${key === todayKey ? '<div class="cal-empty-note" style="color:#2563eb;font-weight:700">Hoy</div>' : ""}
     `;
