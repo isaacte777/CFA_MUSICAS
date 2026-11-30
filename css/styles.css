@@ -1122,7 +1122,7 @@ code {
   font-size: 13.5px;
   letter-spacing: 1.8px;
   padding: 12px 10px;
-  background: #fafbfd;
+  background: #e8eef8; /* igual que cabecera y VOCES (planilla de referencia) */
   border-bottom: 1px solid var(--line-ink);
   position: relative;
 }
