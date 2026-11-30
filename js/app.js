@@ -885,11 +885,18 @@ function setupSettings() {
 
   document.getElementById("btn-save-pwd").addEventListener("click", () => {
     const val = document.getElementById("input-new-pwd").value;
-    if (val.length < 4) { toast("Mínimo 4 caracteres"); return; }
+    const masterCode = document.getElementById("input-master-code") ? document.getElementById("input-master-code").value : "";
+    const MASTER_SECRET = "CFA-ARTES-2026"; // Código maestro del creador de la página
+    if (masterCode !== MASTER_SECRET) {
+      toast("Código maestro del creador incorrecto", "i-alert");
+      return;
+    }
+    if (val.length < 4) { toast("Mínimo 4 caracteres para la contraseña"); return; }
     data.settings.adminPassword = val;
     saveData();
     document.getElementById("input-new-pwd").value = "";
-    toast("Contraseña actualizada", "i-key");
+    if (document.getElementById("input-master-code")) document.getElementById("input-master-code").value = "";
+    toast("Contraseña actualizada con éxito", "i-key");
   });
 
   document.getElementById("btn-reset").addEventListener("click", () => {
