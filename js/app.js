@@ -271,14 +271,25 @@ function renderMonthList() {
       });
     } else {
       body.innerHTML = `
-        <p style="margin:0 0 10px;color:#64748b;font-size:13.5px">Esta fecha todavía no tiene lista cargada.</p>
-        <button class="primary-btn" data-create="${key}">${icon("i-plus")} Crear lista para este día</button>
+        <p style="margin:0;color:#64748b;font-size:13.5px">Esta fecha todavía no tiene lista cargada.${
+          ui.isAdmin ? "" : " Solo un administrador puede crearla."
+        }</p>
+        ${
+          ui.isAdmin
+            ? `<div style="margin-top:12px">
+                <button class="primary-btn" data-create="${key}">${icon("i-plus")} Crear lista para este día</button>
+              </div>`
+            : ""
+        }
       `;
-      body.querySelector("[data-create]").addEventListener("click", (e) => {
-        e.stopPropagation();
-        ensureService(key);
-        openService(key);
-      });
+      const createBtn = body.querySelector("[data-create]");
+      if (createBtn) {
+        createBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          ensureService(key);
+          openService(key);
+        });
+      }
     }
 
     head.addEventListener("click", () => item.classList.toggle("open"));
@@ -822,6 +833,20 @@ function updateAdminUI() {
   btn.innerHTML = ui.isAdmin
     ? icon("i-unlock") + " Salir de edición"
     : icon("i-lock") + " Administrar";
+
+  // La pestaña Ajustes (contraseña, exportar, reiniciar) solo existe para admins
+  const navSettings = document.getElementById("nav-settings");
+  if (navSettings) {
+    navSettings.classList.toggle("hidden", !ui.isAdmin);
+    // Si cerrás sesión estando en Ajustes, volvé al calendario
+    if (!ui.isAdmin && ui.tab === "settings") {
+      switchTab("calendar");
+      return;
+    }
+  }
+
+  // Refrescar la vista actual (botones de crear lista, etc.)
+  renderAll();
 }
 
 /* ---------- Ajustes ---------- */

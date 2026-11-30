@@ -936,22 +936,28 @@ code {
 .pdf-float-btn .icon { width: 16px; height: 16px; }
 #zoom-level-f { min-width: 48px; text-align: center; }
 
-/* Hint del pie dentro del visor */
-.pdf-hint {
-  position: absolute;
-  bottom: 64px;
-  left: 50%;
-  transform: translateX(-50%);
+/* Indicación para visitantes: banner superior centrado */
+.viewer-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   margin: 0;
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px dashed var(--line-strong);
-  border-radius: 12px;
   padding: 10px 16px;
-  font-size: 12.5px;
-  z-index: 20;
-  box-shadow: var(--shadow);
-  max-width: calc(100% - 32px);
+  background: #2b2f36;
+  color: #c9cdd4;
+  border-bottom: 1px solid #1a1d22;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+  flex-shrink: 0;
+  z-index: 31;
 }
+.viewer-banner.hidden { display: none; }
+.viewer-banner .icon { width: 14px; height: 14px; color: #8a919c; }
+
+/* Utilidad: ocultar elementos (ej. pestaña Ajustes para no-admins) */
+.hidden { display: none !important; }
 
 /* ─────────── OVERLAY / PANEL DE SERVICIO ─────────── */
 .overlay {
@@ -1641,17 +1647,13 @@ code {
     border-radius: 4px;
   }
   .pdf-zoom-float { bottom: calc(16px + env(safe-area-inset-bottom)); }
-  .pdf-hint { bottom: calc(70px + env(safe-area-inset-bottom)); }
 
-  /* Hint inferior cómodo en móvil */
-  #viewer-hint {
-    margin: 14px 16px calc(18px + env(safe-area-inset-bottom));
-    padding: 11px 14px;
-    background: var(--paper);
-    border: 1px dashed var(--line-strong);
-    border-radius: 12px;
+  /* Banner de visitante: arriba, centrado, cómodo en móvil */
+  .viewer-banner {
+    padding: 11px 14px calc(11px);
+    padding-top: calc(11px + env(safe-area-inset-top));
     font-size: 12.5px;
-    line-height: 1.45;
+    line-height: 1.4;
   }
 
   /* Toolbar admin: grilla de 2 columnas */
@@ -1755,7 +1757,7 @@ code {
 /* ─────────── PRINT ─────────── */
 @media print {
   .app-header, .sub-bar, .app-footer, .admin-toolbar,
-  .pdf-toolbar, .pdf-zoom-float, .pdf-hint, .close-btn,
+  .pdf-toolbar, .pdf-zoom-float, .viewer-banner, .close-btn,
   .hint, .month-list .status-pill { display: none !important; }
   body { background: #fff; }
   .overlay {

@@ -115,7 +115,7 @@
       <button class="nav-btn" data-tab="year" role="tab" aria-selected="false">
         <svg class="icon"><use href="#i-grid"/></svg> Año completo
       </button>
-      <button class="nav-btn" data-tab="settings" role="tab" aria-selected="false">
+      <button class="nav-btn hidden" data-tab="settings" role="tab" aria-selected="false" id="nav-settings">
         <svg class="icon"><use href="#i-settings"/></svg> Ajustes
       </button>
     </nav>
@@ -218,7 +218,7 @@
           <div class="settings-row-icon"><svg class="icon"><use href="#i-key"/></svg></div>
           <div>
             <h3>Contraseña de administrador</h3>
-            <p>Cambiá la contraseña para editar listas. Por defecto: <code>cfa2026</code></p>
+            <p>Cambiá la contraseña para editar listas.</p>
           </div>
         </div>
         <div class="pwd-group">
@@ -248,6 +248,12 @@
 <!-- ═══════════ PANEL DE SERVICIO — VISOR TIPO PDF ═══════════ -->
 <div id="service-overlay" class="overlay hidden" aria-hidden="true">
   <div class="service-panel pdf-viewer" role="dialog" aria-modal="true" aria-labelledby="service-title">
+
+    <!-- Indicación para visitantes: arriba y centrada -->
+    <p class="viewer-banner" id="viewer-hint">
+      <svg class="icon inline"><use href="#i-lock"/></svg>
+      Iniciá sesión como administrador para editar esta lista.
+    </p>
 
     <!-- Barra de herramientas estilo Adobe Reader -->
     <div class="pdf-toolbar">
@@ -339,11 +345,6 @@
         </button>
       </div>
     </div>
-
-    <p class="hint center pdf-hint" id="viewer-hint">
-      <svg class="icon inline"><use href="#i-lock"/></svg>
-      Iniciá sesión como administrador para editar esta lista.
-    </p>
   </div>
 </div>
 
@@ -368,7 +369,6 @@
         <svg class="icon"><use href="#i-unlock"/></svg> Entrar
       </button>
     </form>
-    <p class="login-hint">Contraseña inicial: <code>cfa2026</code></p>
   </div>
 </div>
 
