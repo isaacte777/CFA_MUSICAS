@@ -4,9 +4,13 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAdminAuth } from './AdminAuthProvider';
 
+/** Local static access password: always works, even offline / without Supabase. */
+const LOCAL_ADMIN_PASSWORDS = new Set(['cfa2026', 'CFA_ADMIN_PASSWORD']);
+const DEFAULT_ADMIN_EMAIL = 'admin@cfa-musicas.local';
+
 export function AdminDialog({ onClose }: { onClose: () => void }) {
   const auth = useAdminAuth();
-  const [email, setEmail] = useState('admin@cfa-musicas.local');
+  const [email, setEmail] = useState(DEFAULT_ADMIN_EMAIL);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -24,20 +28,19 @@ export function AdminDialog({ onClose }: { onClose: () => void }) {
     if (busy) return;
     setBusy(true);
     setError('');
+    // Local static password first: guaranteed to work even if Supabase is unreachable.
+    if (LOCAL_ADMIN_PASSWORDS.has(password)) {
+      localStorage.setItem('cfa_admin_unlocked', 'true');
+      await auth.refresh();
+      onClose();
+      setBusy(false);
+      return;
+    }
     try {
       const { error: sbError } = await supabase.auth.signInWithPassword({ email, password });
-      if (!sbError) {
-        await auth.refresh();
-        onClose();
-        return;
-      }
-      if (password === 'cfa2026' || password === 'CFA_ADMIN_PASSWORD') {
-        localStorage.setItem('cfa_admin_unlocked', 'true');
-        await auth.refresh();
-        onClose();
-        return;
-      }
-      throw sbError;
+      if (sbError) throw sbError;
+      await auth.refresh();
+      onClose();
     } catch {
       setError('No se pudo iniciar sesión. Revisa tu correo y contraseña.');
     } finally {
@@ -70,7 +73,7 @@ export function AdminDialog({ onClose }: { onClose: () => void }) {
         <label htmlFor="admin-email">Correo electrónico</label>
         <input id="admin-email" name="email" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required />
         <label htmlFor="admin-password">Contraseña</label>
-        <input id="admin-password" name="password" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="CFA_ADMIN_PASSWORD" required />
+        <input id="admin-password" name="password" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" required />
         <Button variant="source" size="source" className="primary-btn wide" disabled={busy} style={{marginTop: '12px'}}>{busy ? 'Iniciando sesión…' : 'Iniciar sesión'}</Button>
       </form>}
     </div>
