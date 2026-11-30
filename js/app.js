@@ -175,6 +175,39 @@ function renderCalendar() {
     }
     grid.appendChild(cell);
   }
+
+  // ── Lista móvil de fines de semana (se muestra solo en pantallas chicas) ──
+  const mobileWrap = document.getElementById("cal-mobile-list");
+  if (mobileWrap) {
+    mobileWrap.innerHTML = "";
+    const weekends = getWeekendDays(ui.year, ui.month);
+    if (!weekends.length) {
+      mobileWrap.innerHTML = `<p class="hint">No hay sábados ni domingos en este mes.</p>`;
+    }
+    weekends.forEach((date) => {
+      const key = keyOf(date);
+      const service = data.services[key];
+      const songs = service ? service.sections.flatMap((s) => s.songs).filter((s) => s.name) : [];
+      const isS = isSunday(date);
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "m-day" + (service ? " has-list" : "");
+      item.innerHTML = `
+        <span class="m-day-num">${date.getDate()}</span>
+        <span class="m-day-info">
+          <span class="m-day-dow ${isS ? "sunday" : "saturday"}">${isS ? "Domingo" : "Sábado"} · ${DIAS[date.getDay()]} ${date.getDate()} de ${MESES[date.getMonth()]}</span>
+          <span class="m-day-sub">${
+            service
+              ? `${songs.length} cancione${songs.length === 1 ? "" : "s"}${songs.length ? " · " + songs.slice(0, 2).map((s) => s.name).join(" · ") : ""}`
+              : "Sin lista todavía"
+          }</span>
+        </span>
+        <span class="m-day-status ${service ? "ok" : ""}">${service ? icon("i-check") : icon("i-chevron-right")}</span>
+      `;
+      item.addEventListener("click", () => openService(key));
+      mobileWrap.appendChild(item);
+    });
+  }
 }
 
 /* ---------- Render: lista del mes ---------- */
