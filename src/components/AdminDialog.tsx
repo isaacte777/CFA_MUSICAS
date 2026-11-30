@@ -24,11 +24,11 @@ export function AdminDialog({ onClose }: { onClose: () => void }) {
     event.preventDefault(); setBusy(true); setError(''); setMessage('');
     try {
       if (mode === 'reset') {
-        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset-password` });
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: new URL("reset-password", window.location.origin + import.meta.env.BASE_URL).href });
         if (error) throw error;
         setMessage('Si existe una cuenta con ese correo, recibirás un enlace para cambiar tu contraseña.');
       } else if (mode === 'signup') {
-        const { error } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin } });
+        const { error } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin + import.meta.env.BASE_URL } });
         if (error) throw error;
         setMessage('Revisa tu correo para confirmar tu cuenta. Solo los correos autorizados tendrán acceso de administrador.');
       } else {

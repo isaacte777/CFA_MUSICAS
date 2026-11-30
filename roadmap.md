@@ -10,3 +10,6 @@
 - [x] Ajustar el editor y los controles para computadora, tableta y móvil.
 - [x] Verificar guardado, lectura y denegación de cambios sin permiso.
 - [x] Autorizar el correo del administrador principal en la lista protegida de acceso.
+
+## Repositorio
+- [x] Subir el código actual a github.com/isaacte777/CFA_MUSICAS sin archivos privados.

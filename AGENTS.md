@@ -34,3 +34,7 @@ use the editor.
 - Persist schedules in Cloud services rows; load public year data through query-backed server functions and authorize every mutation using authenticated user_roles plus RLS.
 - Assign admin roles only after a verified auth email matches a protected admin_access record; never trust client flags, user metadata, or exposed source passwords.
 - Save list/date changes atomically with an expected update timestamp to prevent accidental overwrites; keep draft changes local until explicit save.
+
+## GitHub Pages build
+- `vite.pages.config.ts` + `gh-pages/` build a static copy for GitHub Pages; it aliases `services.functions` to browser Supabase calls and stubs router/start imports. Why: Pages cannot run server functions; RLS and RPC checks keep writes admin-only.
+- Keep `services.functions.ts` and `gh-pages/shims/services.browser.ts` in the same call shape; build redirect URLs from `import.meta.env.BASE_URL` so both hosts work.
