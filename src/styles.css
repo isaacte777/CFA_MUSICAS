@@ -2251,3 +2251,17 @@ code {
 .tab-panel.active { animation: cfaMonthIn 0.6s var(--ease-elegant) both; }
 .period-label { animation: cfaMonthIn 0.5s var(--ease-elegant) both; }
 @media print, (prefers-reduced-motion: reduce) { .tab-panel.active, .period-label { animation: none !important; } }
+
+/* Link "Escuchar" de cada canción */
+:root { --song-go: oklch(0.45 0.07 210); }
+.ed-song .ed-link { grid-column: 1 / -2; }
+@media (max-width: 860px) { .ed-song .ed-link { grid-column: 1 / -1; } }
+.cfa-song { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cfa-song > span { min-width: 0; }
+.song-go { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; padding: 3px 10px; border-radius: 999px; background: var(--song-go); color: #fff; font-size: 12px; font-weight: 600; line-height: 1.4; text-decoration: none; white-space: nowrap; transition: transform 0.25s var(--ease-elegant), filter 0.25s ease; }
+.song-go .icon { width: 12px; height: 12px; }
+.song-go:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.song-go:focus-visible { outline: 2px solid var(--song-go); outline-offset: 2px; }
+.mini-song .song-go { margin-left: 6px; padding: 1px 8px; font-size: 11px; }
+@media (max-width: 767px) { .song-go { padding: 6px 12px; font-size: 13px; } }
+@media print { .song-go { display: none !important; } }

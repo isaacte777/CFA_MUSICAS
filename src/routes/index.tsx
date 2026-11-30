@@ -1,10 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil } from 'lucide-react';
+import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScheduleEditor } from '@/components/ScheduleEditor';
 const logo = { url: `${import.meta.env.BASE_URL}cfa-logo.png` };
-import { MONTHS, DAYS, exampleServices, defaults, weekendDays, serviceSongs, dateKey, parseDate, longDate, type Service } from '@/lib/cfa-data';
+import { MONTHS, DAYS, exampleServices, defaults, weekendDays, serviceSongs, dateKey, parseDate, longDate, songLink, type Service } from '@/lib/cfa-data';
 
 export const Route = createFileRoute('/')({
   head: () => ({ meta: [
@@ -66,7 +66,7 @@ function Index() {
       {tab === 'month' && <section key={`m-${period.year}-${period.month}`} id="tab-month" className="tab-panel active" role="tabpanel"><div className="month-list">{days.map(date => {
         const key = dateKey(date), service = exampleServices[key], songs = serviceSongs(service), isOpen = expanded === key;
         return <article key={key} className={`month-item ${isOpen ? 'open' : ''}`}><SourceButton className="month-item-head" aria-expanded={isOpen} aria-controls={`month-body-${key}`} onClick={() => setExpanded(isOpen ? null : key)}><div className="date-chip"><div className="dow">{date.getDay() === 0 ? 'DOM' : 'SÁB'}</div><div className="dnum">{date.getDate()}</div></div><div className="month-item-title"><h3>{longDate(date)}</h3><p>{service ? `${songs.length} canciones · ${service.roles.filter(r => r.person).length} en equipo` : 'Aún no se cargó la lista'}</p></div><span className={`status-pill ${service ? 'ok' : 'empty'}`}>{service && <Check className="icon" />}{service ? 'Cargada' : 'Pendiente'}</span><span className="chev"><ChevronDown className="icon" /></span></SourceButton><div className="month-item-body" id={`month-body-${key}`}>
-          {service ? <><div className="mini-people">{service.roles.filter(r => r.person).map((r,i) => <div key={i}><strong>{r.name}:</strong> {r.person}</div>)}<div><strong>Voces:</strong> {service.voces.filter(Boolean).join(', ')}</div></div><div className="mini-songs">{songs.map((s,i) => <span className="mini-song" key={i}><Music2 className="icon" />{s.name}{s.source && <em>({s.source})</em>}{s.lead && ` · ${s.lead}`}</span>)}</div><SourceButton className="primary-btn mt-3" onClick={() => setSelected(key)}>Abrir planilla completa</SourceButton></> : <p className="hint">Esta fecha todavía no tiene lista cargada.</p>}
+          {service ? <><div className="mini-people">{service.roles.filter(r => r.person).map((r,i) => <div key={i}><strong>{r.name}:</strong> {r.person}</div>)}<div><strong>Voces:</strong> {service.voces.filter(Boolean).join(', ')}</div></div><div className="mini-songs">{songs.map((s,i) => <span className="mini-song" key={i}><Music2 className="icon" />{s.name}{s.source && <em>({s.source})</em>}{songLink(s) && <a className="song-go" href={songLink(s) ?? undefined} target="_blank" rel="noopener noreferrer" aria-label={`Escuchar ${s.name}`} onClick={e => e.stopPropagation()}><Play className="icon" />Escuchar</a>}{s.lead && ` · ${s.lead}`}</span>)}</div><SourceButton className="primary-btn mt-3" onClick={() => setSelected(key)}>Abrir planilla completa</SourceButton></> : <p className="hint">Esta fecha todavía no tiene lista cargada.</p>}
         </div></article>;
       })}</div></section>}
       {tab === 'year' && <section key={`y-${period.year}`} id="tab-year" className="tab-panel active" role="tabpanel"><div className="year-grid">{MONTHS.map((month,m) => {
@@ -160,7 +160,7 @@ function ServiceViewer({ date, service, onClose }: { date: string; service: Serv
         <div className="cfa-col cfa-right">
           {display.sections.map((section,i) => <div key={i} className="cfa-group">
             <div className="cfa-row">{i === 0 ? <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell cfa-teal cfa-center cfa-bold">VOCES</div></> : <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell" /></>}</div>
-            {section.songs.map((song,j) => <div className="cfa-row" key={j}><div className="cfa-cell">{song.name || '—'}{song.source && ` (${song.source})`}</div><div className="cfa-cell cfa-center">{song.lead}</div></div>)}
+            {section.songs.map((song,j) => <div className="cfa-row" key={j}><div className="cfa-cell cfa-song"><span>{song.name || '—'}{song.source && ` (${song.source})`}</span>{songLink(song) && <a className="song-go" href={songLink(song) ?? undefined} target="_blank" rel="noopener noreferrer" aria-label={`Escuchar ${song.name}`}><Play className="icon" />Escuchar</a>}</div><div className="cfa-cell cfa-center">{song.lead}</div></div>)}
           </div>)}
           <div className="cfa-fill" />
         </div>

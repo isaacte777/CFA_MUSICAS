@@ -1,4 +1,10 @@
-export type Song = { name: string; source: string; lead: string; note: string };
+export type Song = { name: string; source: string; lead: string; note: string; link?: string };
+/** Returns the song link only when it is a safe http(s) URL. */
+export function songLink(song: Song): string | null {
+  const raw = (song.link ?? "").trim();
+  if (!raw) return null;
+  try { const u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`); return u.protocol === "https:" || u.protocol === "http:" ? u.href : null; } catch { return null; }
+}
 export type Service = { roles: { name: string; person: string }[]; voces: string[]; sections: { title: string; songs: Song[] }[] };
 export const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 export const DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
