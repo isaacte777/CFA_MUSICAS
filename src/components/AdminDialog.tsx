@@ -1,51 +1,7 @@
-import { useState, type FormEvent } from 'react';
-import { LockKeyhole, LogOut, X } from 'lucide-react';
-import { useServerFn } from '@tanstack/react-start';
-import { Button } from '@/components/ui/button';
-import { useAdminAuth } from './AdminAuthProvider';
-import { useDialog } from '@/lib/use-dialog';
-import { loginAdmin, logoutAdmin } from '@/lib/admin.functions';
-
-export function AdminDialog({ onClose }: { onClose: () => void }) {
-  const ref = useDialog(onClose);
-  const auth = useAdminAuth();
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const login = useServerFn(loginAdmin), logout = useServerFn(logoutAdmin);
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!password || busy) return;
-    setBusy(true); setError('');
-    try {
-      const result = await login({ data: { password } });
-      setPassword('');
-      if (!result.ok) { setError('Contraseña incorrecta.'); return; }
-      await auth.refresh();
-      onClose();
-    } catch { setError('No se pudo iniciar sesión. Intenta nuevamente.'); }
-    finally { setBusy(false); }
-  }
-  async function signOut() {
-    setBusy(true); setError('');
-    try { await logout(); await auth.refresh(); onClose(); }
-    catch { setError('No se pudo cerrar sesión. Intenta nuevamente.'); }
-    finally { setBusy(false); }
-  }
-  return <div className="overlay" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-    <div ref={ref} className="login-card admin-account" role="dialog" aria-modal="true" aria-labelledby="admin-title">
-      <Button variant="source" size="source" className="close-btn" aria-label="Cerrar" onClick={onClose}><X className="icon" /></Button>
-      <div className="login-logo"><LockKeyhole className="icon" /></div>
-      <h2 id="admin-title">{auth.isAdmin ? 'Administrador' : 'Acceso de administrador'}</h2>
-      {(error || auth.error) && <p className="form-error" role="alert">{error || auth.error}</p>}
-      {auth.loading ? <p className="account-note">Verificando acceso…</p> : auth.isAdmin ? <>
-        <Button variant="source" size="source" className="primary-btn wide" onClick={onClose}>Volver al calendario</Button>
-        <Button variant="source" size="source" className="account-link" disabled={busy} onClick={() => void signOut()}><LogOut className="icon" />Cerrar sesión</Button>
-      </> : <form className="auth-form" onSubmit={submit}>
-        <label htmlFor="admin-password">Contraseña</label>
-        <input id="admin-password" type="password" autoComplete="current-password" value={password} required onChange={e => setPassword(e.target.value)} />
-        <Button variant="source" size="source" className="primary-btn wide" disabled={busy}>{busy ? 'Procesando…' : 'Entrar'}</Button>
-      </form>}
-    </div>
-  </div>;
-}
+import {useState,type FormEvent} from 'react';
+import {LockKeyhole,LogOut,X} from 'lucide-react';
+import {Button} from '@/components/ui/button';
+import {supabase} from '@/integrations/supabase/client';
+import {useAdminAuth} from './AdminAuthProvider';
+import {useDialog} from '@/lib/use-dialog';
+export function AdminDialog({onClose}:{onClose:()=>void}){const ref=useDialog(onClose),auth=useAdminAuth();const[email,setEmail]=useState(''),[password,setPassword]=useState('');const[mode,setMode]=useState<'login'|'signup'|'reset'>('login');const[error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);async function submit(e:FormEvent){e.preventDefault();if(busy)return;setBusy(true);setError('');setMessage('');try{if(mode==='reset'){const{error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:`${window.location.origin}${import.meta.env.BASE_URL}reset-password`});if(error)throw error;setMessage('Si existe una cuenta, recibirás un enlace para elegir una nueva contraseña.');}else if(mode==='signup'){const{error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:`${window.location.origin}${import.meta.env.BASE_URL}`}});if(error)throw error;setPassword('');setMessage('Revisa tu correo para verificar tu cuenta. El acceso administrativo requiere una invitación.');}else{const{error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;setPassword('');await auth.refresh();onClose();}}catch{setError(mode==='login'?'No se pudo iniciar sesión. Revisa tu correo, contraseña y verificación.':'No se pudo enviar el correo. Intenta nuevamente.');}finally{setBusy(false);}}async function signOut(){setBusy(true);const{error}=await supabase.auth.signOut();setBusy(false);if(error){setError('No se pudo cerrar sesión. Intenta nuevamente.');return;}await auth.refresh();onClose();}function change(next:typeof mode){setMode(next);setError('');setMessage('');}return <div className="overlay" onClick={e=>{if(e.target===e.currentTarget)onClose();}}><div ref={ref} className="login-card admin-account" role="dialog" aria-modal="true" aria-labelledby="admin-title"><Button variant="source" size="source" className="close-btn" aria-label="Cerrar" onClick={onClose}><X className="icon"/></Button><div className="login-logo"><LockKeyhole className="icon"/></div><h2 id="admin-title">{auth.email?auth.isAdmin?'Administrador':'Mi cuenta':mode==='reset'?'Recuperar acceso':mode==='signup'?'Crear cuenta':'Acceso de administrador'}</h2>{(error||auth.error)&&<p className="form-error" role="alert">{error||auth.error}</p>}{message&&<p className="form-success" role="status">{message}</p>}{auth.loading?<p className="account-note">Verificando acceso…</p>:auth.email?<><p className="account-email">{auth.email}</p>{!auth.isAdmin&&<p className="account-note">Esta cuenta no tiene acceso administrativo.</p>}<Button variant="source" size="source" className="primary-btn wide" onClick={onClose}>Volver al calendario</Button><Button variant="source" size="source" className="account-link" disabled={busy} onClick={()=>void signOut()}><LogOut className="icon"/>Cerrar sesión</Button></>:<><form className="auth-form" onSubmit={submit}><label htmlFor="admin-email">Correo electrónico</label><input id="admin-email" type="email" autoComplete="email" value={email} required onChange={e=>setEmail(e.target.value)}/>{mode!=='reset'&&<><label htmlFor="admin-password">Contraseña</label><input id="admin-password" type="password" autoComplete={mode==='signup'?'new-password':'current-password'} minLength={mode==='signup'?8:1} value={password} required onChange={e=>setPassword(e.target.value)}/></>}<Button variant="source" size="source" className="primary-btn wide" disabled={busy}>{busy?'Procesando…':mode==='reset'?'Enviar enlace':mode==='signup'?'Crear cuenta':'Entrar'}</Button></form><div className="auth-links"><Button variant="source" size="source" className="account-link" onClick={()=>change(mode==='login'?'signup':'login')}>{mode==='login'?'Primera visita · Crear cuenta':'Ya tengo cuenta'}</Button>{mode==='login'&&<Button variant="source" size="source" className="account-link" onClick={()=>change('reset')}>Olvidé mi contraseña</Button>}</div></>}</div></div>;}
