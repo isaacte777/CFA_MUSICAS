@@ -25,13 +25,14 @@ jobs:
         timeout-minutes: 8
         env:
           GITHUB_PAGES: "true"
-          NITRO_PRESET: node-server
       - name: Preparar sitio
         run: |
           if [ -f dist/client/index.html ]; then OUT=dist/client; else
             OUT=.output/public
-            PORT=4173 node .output/server/index.mjs &
-            for i in $(seq 1 30); do curl -sf http://localhost:4173/CFA_MUSICAS/ -o "$OUT/index.html" && break; sleep 1; done
+            ls .output
+            (cd .output && npx --yes wrangler@4 dev --port 8787 > /tmp/wrangler.log 2>&1 &)
+            for i in $(seq 1 90); do curl -sf http://localhost:8787/CFA_MUSICAS/ -o "$OUT/index.html" && break; sleep 2; done
+            cat /tmp/wrangler.log | tail -20
           fi
           test -s "$OUT/index.html"
           cp "$OUT/index.html" "$OUT/404.html"
