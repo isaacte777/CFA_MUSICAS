@@ -1,5 +1,12 @@
-# Repository import
-- [x] Preserve calendar, monthly list, yearly view, logo and printable service sheets.
-- [x] Verify desktop and phone navigation, service opening and zoom.
-- [ ] Enable shared saving and secure administrator editing — blocked by exhausted Cloud credits.
-- [ ] Import any additional browser backups — awaiting the user's export.
+# Importación CFA Músicas
+
+- [x] Importar pantallas, canciones y recursos sin credenciales expuestas.
+- [x] Verificar calendario, planillas, editor temporal e impresión en escritorio y teléfono.
+- [x] Informar las limitaciones originales y actualizar el registro de migración.
+
+## Administración
+- [x] Implementar acceso seguro y permisos de administrador.
+- [x] Guardar listas existentes y permitir crear, editar, copiar y eliminar listas completas.
+- [x] Ajustar el editor y los controles para computadora, tableta y móvil.
+- [x] Verificar guardado, lectura y denegación de cambios sin permiso.
+- [x] Autorizar el correo del administrador principal en la lista protegida de acceso.

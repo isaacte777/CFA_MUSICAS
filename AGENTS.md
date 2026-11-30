@@ -29,10 +29,8 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
-## Repository migration
-- Preserve the imported calendar layout in its React route and source-derived design tokens in global CSS so the original experience remains recognizable.
-- Keep bundled examples credential-free and separate from live data; shared persistence and administrator editing must use Cloud authentication and server-controlled roles, never source shared passwords or browser storage.
-
-## GitHub Pages
-- `.github/workflows/pages.yml` builds with `GITHUB_PAGES=true` (prerendered `/`, base `/CFA_MUSICAS/`); why: the user hosts the site on GitHub Pages.
-- Static files (logo, favicon) live in `public/` and are referenced via `import.meta.env.BASE_URL`; why: relative CDN asset paths do not resolve on GitHub Pages.
+## Application architecture
+- Keep the imported calendar at `/`, with browser-safe schedule helpers and a separate draft editor; preserve the target TanStack runtime and generated routing to avoid source-version conflicts.
+- Persist schedules in Cloud services rows; load public year data through query-backed server functions and authorize every mutation using authenticated user_roles plus RLS.
+- Assign admin roles only after a verified auth email matches a protected admin_access record; never trust client flags, user metadata, or exposed source passwords.
+- Save list/date changes atomically with an expected update timestamp to prevent accidental overwrites; keep draft changes local until explicit save.
