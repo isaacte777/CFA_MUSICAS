@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CFA Músicas · Calendario de Ministerio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>" />
+</head>
+<body>
+  <!-- ═══════════ HEADER ═══════════ -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <span class="logo-c">C</span><span class="logo-f">F</span><span class="logo-a">A</span>
+        </div>
+        <div class="brand-text">
+          <h1>CFA Músicas</h1>
+          <p>Calendario de Ministerio · Artes Caacupé</p>
+        </div>
+      </div>
+
+      <nav class="main-nav" role="tablist" aria-label="Secciones">
+        <button class="nav-btn active" data-tab="calendar" role="tab" aria-selected="true">
+          <span class="nav-icon">📅</span> Calendario
+        </button>
+        <button class="nav-btn" data-tab="month" role="tab" aria-selected="false">
+          <span class="nav-icon">📋</span> Lista del mes
+        </button>
+        <button class="nav-btn" data-tab="year" role="tab" aria-selected="false">
+          <span class="nav-icon">🗓️</span> Año completo
+        </button>
+        <button class="nav-btn" data-tab="settings" role="tab" aria-selected="false">
+          <span class="nav-icon">⚙️</span> Ajustes
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <button id="btn-print" class="ghost-btn" title="Imprimir / Guardar como PDF">🖨️ Imprimir</button>
+        <button id="btn-admin" class="admin-btn">🔐 Administrar</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════════ BARRA DE NAVEGACIÓN DE AÑO / MES ═══════════ -->
+  <div class="sub-bar">
+    <div class="sub-bar-inner">
+      <div class="period-nav">
+        <button id="btn-prev" class="arrow-btn" aria-label="Anterior">‹</button>
+        <div class="period-label">
+          <span id="period-month" class="period-month">Noviembre</span>
+          <span id="period-year" class="period-year">2026</span>
+        </div>
+        <button id="btn-next" class="arrow-btn" aria-label="Siguiente">›</button>
+        <button id="btn-today" class="today-btn">Hoy</button>
+      </div>
+      <div class="legend">
+        <span class="legend-item"><i class="dot sunday"></i> Domingo</span>
+        <span class="legend-item"><i class="dot saturday"></i> Sábado</span>
+        <span class="legend-item"><i class="dot filled"></i> Con lista cargada</span>
+      </div>
+    </div>
+  </div>
+
+  <main class="app-main">
+    <!-- ═══════════ TAB: CALENDARIO ═══════════ -->
+    <section id="tab-calendar" class="tab-panel active">
+      <div id="calendar-grid" class="calendar-grid"></div>
+      <p class="hint">Tocá un sábado o domingo para ver / editar la lista de ese servicio.</p>
+    </section>
+
+    <!-- ═══════════ TAB: LISTA DEL MES ═══════════ -->
+    <section id="tab-month" class="tab-panel">
+      <div id="month-list" class="month-list"></div>
+    </section>
+
+    <!-- ═══════════ TAB: AÑO ═══════════ -->
+    <section id="tab-year" class="tab-panel">
+      <div id="year-grid" class="year-grid"></div>
+    </section>
+
+    <!-- ═══════════ TAB: AJUSTES ═══════════ -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="settings-card">
+        <h2>⚙️ Ajustes y datos</h2>
+        <p class="settings-desc">Toda la información se guarda en este navegador (localStorage). Exportá un archivo de respaldo para compartirlo con otros líderes o moverlo de dispositivo.</p>
+
+        <div class="settings-row">
+          <div>
+            <h3>📤 Exportar datos</h3>
+            <p>Descargá un archivo <code>.json</code> con todas las listas del año.</p>
+          </div>
+          <button id="btn-export" class="primary-btn">Descargar respaldo</button>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <h3>📥 Importar datos</h3>
+            <p>Cargá un respaldo previo (reemplaza los datos actuales).</p>
+          </div>
+          <label class="primary-btn file-label">
+            Elegir archivo
+            <input type="file" id="input-import" accept="application/json,.json" hidden />
+          </label>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <h3>🔑 Contraseña de administrador</h3>
+            <p>Cambiá la contraseña para editar listas. Por defecto: <code>cfa2026</code></p>
+          </div>
+          <div class="pwd-group">
+            <input type="password" id="input-new-pwd" placeholder="Nueva contraseña" />
+            <button id="btn-save-pwd" class="primary-btn">Guardar</button>
+          </div>
+        </div>
+
+        <div class="settings-row danger">
+          <div>
+            <h3>🗑️ Reiniciar todo</h3>
+            <p>Borra todas las listas y vuelve a los datos de ejemplo.</p>
+          </div>
+          <button id="btn-reset" class="danger-btn">Reiniciar</button>
+        </div>
+
+        <div class="stats-box" id="stats-box"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ═══════════ PANEL DE SERVICIO (detalle tipo planilla) ═══════════ -->
+  <div id="service-overlay" class="overlay hidden" aria-hidden="true">
+    <div class="service-panel" role="dialog" aria-modal="true" aria-labelledby="service-title">
+      <button id="btn-close-service" class="close-btn" aria-label="Cerrar">✕</button>
+
+      <div class="sheet" id="service-sheet">
+        <!-- Cabecera estilo planilla -->
+        <div class="sheet-head">
+          <div class="sheet-logo">CFA</div>
+          <div class="sheet-titles">
+            <div class="sheet-title" id="sheet-title">CALENDARIO</div>
+            <div class="sheet-subtitle">CFA ARTES CAACUPÉ</div>
+          </div>
+          <div class="sheet-badge" id="sheet-badge"></div>
+        </div>
+
+        <div class="sheet-date-row">
+          <strong>Fecha:</strong>
+          <span id="sheet-date">—</span>
+        </div>
+
+        <div class="sheet-body">
+          <!-- Columna izquierda: equipos / voces -->
+          <div class="sheet-left">
+            <div class="roles-table" id="roles-table"></div>
+            <div class="voces-block" id="voces-block"></div>
+          </div>
+
+          <!-- Columna derecha: secciones y canciones -->
+          <div class="sheet-right" id="sections-container"></div>
+        </div>
+
+        <div class="sheet-foot" id="sheet-foot"></div>
+      </div>
+
+      <!-- Barra de acciones de administrador -->
+      <div class="admin-toolbar hidden" id="admin-toolbar">
+        <span class="admin-pill">🔓 Modo edición activo</span>
+        <div class="admin-toolbar-actions">
+          <button id="btn-add-role" class="tool-btn">＋ Rol / Instrumento</button>
+          <button id="btn-add-section" class="tool-btn">＋ Sección</button>
+          <button id="btn-duplicate" class="tool-btn">⧉ Duplicar a otro día</button>
+          <button id="btn-clear-service" class="tool-btn danger">Vaciar</button>
+          <button id="btn-save-service" class="tool-btn primary">💾 Guardar lista</button>
+        </div>
+      </div>
+
+      <p class="hint center" id="viewer-hint">Iniciá sesión como administrador para editar esta lista.</p>
+    </div>
+  </div>
+
+  <!-- ═══════════ MODAL LOGIN ═══════════ -->
+  <div id="login-overlay" class="overlay hidden" aria-hidden="true">
+    <div class="login-card" role="dialog" aria-modal="true">
+      <button id="btn-close-login" class="close-btn" aria-label="Cerrar">✕</button>
+      <div class="login-logo">🎵</div>
+      <h2>Acceso de administrador</h2>
+      <p>Ingresá la contraseña para editar listas, canciones y equipos.</p>
+      <form id="login-form">
+        <input type="password" id="login-password" placeholder="Contraseña" autocomplete="current-password" required />
+        <div id="login-error" class="login-error hidden">Contraseña incorrecta.</div>
+        <button type="submit" class="primary-btn wide">Entrar</button>
+      </form>
+      <p class="login-hint">Contraseña inicial: <code>cfa2026</code></p>
+    </div>
+  </div>
+
+  <!-- ═══════════ MODAL DUPLICAR ═══════════ -->
+  <div id="dup-overlay" class="overlay hidden" aria-hidden="true">
+    <div class="login-card" role="dialog" aria-modal="true">
+      <button id="btn-close-dup" class="close-btn" aria-label="Cerrar">✕</button>
+      <div class="login-logo">⧉</div>
+      <h2>Duplicar lista</h2>
+      <p>Elegí el día destino: se copiará el equipo y las canciones.</p>
+      <select id="dup-target"></select>
+      <button id="btn-dup-confirm" class="primary-btn wide">Copiar lista</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <footer class="app-footer">
+    <p>CFA Músicas · Ministerio de alabanza y adoración · Hecho con ❤️ para el equipo</p>
+  </footer>
+
+  <script src="js/seed.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
