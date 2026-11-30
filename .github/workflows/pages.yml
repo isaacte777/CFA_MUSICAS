@@ -17,17 +17,15 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     env:
-      # Public (publishable) values only; data is protected by database access rules.
-      VITE_SUPABASE_URL: https://ivmppbgicrjxchksfhwu.supabase.co
-      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_aHYCnrxLs_r7GZIIhxefUg_Jk_amTAF
-      VITE_SUPABASE_PROJECT_ID: ivmppbgicrjxchksfhwu
+      VITE_SUPABASE_URL: https://ywazpqcrweqeugjmawsx.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_8dF8yRDOIVzhHjBMsyrqDg_7p5TkjQ1
       PAGES_BASE: /${{ github.event.repository.name }}/
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - run: bun install
+      - run: bun install --frozen-lockfile
       - run: bunx vite build --config vite.pages.config.ts
-      - run: cp gh-pages-dist/index.html gh-pages-dist/404.html && touch gh-pages-dist/.nojekyll
+      - run: mkdir -p gh-pages-dist/reset-password gh-pages-dist/admin && cp gh-pages-dist/index.html gh-pages-dist/404.html && cp gh-pages-dist/index.html gh-pages-dist/reset-password/index.html && cp gh-pages-dist/index.html gh-pages-dist/admin/index.html && touch gh-pages-dist/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
           path: gh-pages-dist

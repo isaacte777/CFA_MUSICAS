@@ -1,22 +1,25 @@
-import { StrictMode, Suspense, type ComponentType } from 'react';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
+import { createRouter, RouterProvider } from '@tanstack/react-router';
+import { routeTree } from '@/routeTree.gen';
 import { AdminAuthProvider } from '@/components/AdminAuthProvider';
-import { Route as IndexRoute } from '@/routes/index';
-import { Route as ResetRoute } from '@/routes/reset-password';
+import { AdminDialog } from '@/components/AdminDialog';
 import '@/styles.css';
 
-const pickPage = (route: unknown) => (route as { options: { component: ComponentType } }).options.component;
-const isReset = window.location.pathname.replace(/\/$/, '').endsWith('/reset-password');
-const Page = pickPage(isReset ? ResetRoute : IndexRoute);
 const queryClient = new QueryClient();
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <AdminAuthProvider>
-        <Suspense fallback={<p className="hint" style={{ padding: '2rem', textAlign: 'center' }}>Cargando calendario…</p>}><Page /></Suspense>
-      </AdminAuthProvider>
-    </QueryClientProvider>
-  </StrictMode>,
-);
+const router = createRouter({
+  routeTree,
+  context: { queryClient },
+  basepath: import.meta.env.BASE_URL.replace(/\/$/, ''),
+  scrollRestoration: true,
+  defaultPreloadStaleTime: 0,
+});
+const root = document.getElementById('root');
+if (root) {
+  if (window.location.pathname.replace(/\/$/, '').endsWith('/admin')) {
+    createRoot(root).render(<AdminAuthProvider><AdminDialog onClose={() => window.location.assign(import.meta.env.BASE_URL)} /></AdminAuthProvider>);
+  } else {
+    createRoot(root).render(<StrictMode><RouterProvider router={router} /></StrictMode>);
+  }
+}
