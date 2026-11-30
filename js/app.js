@@ -630,24 +630,37 @@ function renderService() {
   // ---- Secciones / canciones (derecha) ----
   const container = document.getElementById("sections-container");
   container.innerHTML = "";
-  service.sections.forEach((sec, si) => {
-    const block = document.createElement("div");
-    block.className = "section-block";
 
-    const title = document.createElement("div");
-    title.className = "section-title";
+  const sectionsTable = document.createElement("div");
+  sectionsTable.className = "sections-table";
+
+  // Header row: INICIO | VOCES
+  const headerRow = document.createElement("div");
+  headerRow.className = "sec-header-row";
+  headerRow.innerHTML = `
+    <div>INICIO</div>
+    <div>VOCES</div>
+  `;
+  sectionsTable.appendChild(headerRow);
+
+  service.sections.forEach((sec, si) => {
+    // Section title row
+    const titleRow = document.createElement("div");
+    titleRow.className = "sec-title-row";
     if (editable) {
-      title.innerHTML = `
-        <input class="edit-input bold center" data-path="sections.${si}.title" value="${escapeHtml(sec.title)}" placeholder="Título de sección" style="text-align:center;font-weight:800;letter-spacing:1px" />
-        <button class="del-btn" title="Eliminar sección">${icon("i-x")}</button>`;
-      title.querySelector(".del-btn").addEventListener("click", () => {
+      titleRow.innerHTML = `
+        <div style="position:relative; display:flex; align-items:center; justify-content:center;">
+          <input class="edit-input bold center" data-path="sections.${si}.title" value="${escapeHtml(sec.title)}" placeholder="Título de sección" style="text-align:center;font-weight:800;letter-spacing:1px" />
+          <button class="del-btn" title="Eliminar sección">${icon("i-x")}</button>
+        </div>`;
+      titleRow.querySelector(".del-btn").addEventListener("click", () => {
         if (service.sections.length <= 1) { toast("Debe haber al menos una sección"); return; }
         service.sections.splice(si, 1); saveData(); renderService();
       });
     } else {
-      title.textContent = sec.title;
+      titleRow.textContent = sec.title;
     }
-    block.appendChild(title);
+    sectionsTable.appendChild(titleRow);
 
     sec.songs.forEach((song, gi) => {
       const row = document.createElement("div");
@@ -673,27 +686,39 @@ function renderService() {
           </div>
           <div class="song-lead">${song.lead ? `<span class="song-lead-text">${escapeHtml(song.lead)}</span>` : ""}</div>`;
       }
-      block.appendChild(row);
+      sectionsTable.appendChild(row);
     });
 
     if (editable) {
-      const add = document.createElement("button");
-      add.className = "add-line-btn";
-      add.innerHTML = icon("i-plus") + " Agregar canción";
-      add.addEventListener("click", () => {
+      const addRow = document.createElement("div");
+      addRow.className = "sec-title-row";
+      addRow.style.background = "var(--paper)";
+      addRow.innerHTML = `<button class="add-line-btn">${icon("i-plus")} Agregar canción a ${escapeHtml(sec.title || 'sección')}</button>`;
+      addRow.querySelector("button").addEventListener("click", () => {
         sec.songs.push({ name: "", source: "", lead: "", note: "" });
         saveData(); renderService();
       });
-      block.appendChild(add);
+      sectionsTable.appendChild(addRow);
     } else if (!sec.songs.length) {
       const empty = document.createElement("div");
       empty.className = "song-row";
       empty.innerHTML = `<div class="song-main"><span class="song-source">Sin canciones en esta sección</span></div><div class="song-lead"></div>`;
-      block.appendChild(empty);
+      sectionsTable.appendChild(empty);
     }
-
-    container.appendChild(block);
   });
+
+  if (editable) {
+    const addSecRow = document.createElement("div");
+    addSecRow.style.padding = "10px";
+    addSecRow.innerHTML = `<button class="add-line-btn">${icon("i-plus")} Agregar nueva sección</button>`;
+    addSecRow.querySelector("button").addEventListener("click", () => {
+      service.sections.push({ title: "NUEVA SECCIÓN", songs: [] });
+      saveData(); renderService();
+    });
+    sectionsTable.appendChild(addSecRow);
+  }
+
+  container.appendChild(sectionsTable);
 
   // Pie
   const songsCount = service.sections.reduce((a, s) => a + s.songs.filter((x) => x.name).length, 0);
