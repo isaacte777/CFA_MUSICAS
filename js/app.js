@@ -1,0 +1,760 @@
+/* ═══════════════════════════════════════════════
+   CFA Músicas · App principal
+   ═══════════════════════════════════════════════ */
+
+"use strict";
+
+/* ---------- Utilidades de fecha ---------- */
+const MESES = [
+  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+];
+const MESES_CORTO = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
+const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+const DIAS_CORTO = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+
+function pad(n) { return String(n).padStart(2, "0"); }
+function keyOf(date) { return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`; }
+function parseKey(key) {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+function isSaturday(d) { return d.getDay() === 6; }
+function isSunday(d) { return d.getDay() === 0; }
+
+/** Todos los sábados y domingos de un mes (como objetos Date) */
+function getWeekendDays(year, month /* 0-based */) {
+  const days = [];
+  const last = new Date(year, month + 1, 0).getDate();
+  for (let d = 1; d <= last; d++) {
+    const date = new Date(year, month, d);
+    if (isSaturday(date) || isSunday(date)) days.push(date);
+  }
+  return days;
+}
+
+function longDate(date) {
+  return `${DIAS[date.getDay()]} ${date.getDate()} de ${MESES[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+/* ---------- Estado ---------- */
+const STORAGE_KEY = "cfa_musicas_data_v1";
+
+let data = null;
+const ui = {
+  year: new Date().getFullYear(),
+  month: new Date().getMonth(), // 0-based
+  tab: "calendar",
+  isAdmin: false,
+  currentService: null // dateKey
+};
+
+/* ---------- Persistencia ---------- */
+function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      data = JSON.parse(raw);
+      if (!data.settings) data.settings = clone(CFA_SEED.settings);
+      if (!data.services) data.services = {};
+      return;
+    }
+  } catch (e) {
+    console.warn("No se pudo leer localStorage, usando datos de ejemplo.", e);
+  }
+  data = clone(CFA_SEED);
+  saveData();
+}
+
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch (e) {
+    console.error("No se pudo guardar:", e);
+    toast("⚠️ No se pudo guardar en el navegador");
+  }
+}
+
+/* ---------- Toast ---------- */
+let toastTimer = null;
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
+}
+
+/* ---------- Navegación de pestañas ---------- */
+function switchTab(tab) {
+  ui.tab = tab;
+  document.querySelectorAll(".nav-btn").forEach((b) => {
+    const active = b.dataset.tab === tab;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+  document.getElementById(`tab-${tab}`).classList.add("active");
+  renderAll();
+}
+
+/* ---------- Render: período superior ---------- */
+function renderPeriod() {
+  document.getElementById("period-month").textContent = MESES[ui.month];
+  document.getElementById("period-year").textContent = ui.year;
+}
+
+/* ---------- Render: calendario mensual ---------- */
+function renderCalendar() {
+  const grid = document.getElementById("calendar-grid");
+  grid.innerHTML = "";
+
+  // Encabezados de día (lunes primero)
+  const order = [1, 2, 3, 4, 5, 6, 0]; // Lun..Dom
+  order.forEach((d) => {
+    const h = document.createElement("div");
+    h.className = "cal-weekday";
+    h.textContent = DIAS_CORTO[d];
+    grid.appendChild(h);
+  });
+
+  const first = new Date(ui.year, ui.month, 1);
+  const startPad = (first.getDay() + 6) % 7; // lunes = 0
+  for (let i = 0; i < startPad; i++) {
+    const empty = document.createElement("div");
+    empty.className = "cal-cell empty";
+    grid.appendChild(empty);
+  }
+
+  const daysInMonth = new Date(ui.year, ui.month + 1, 0).getDate();
+  const todayKey = keyOf(new Date());
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = new Date(ui.year, ui.month, d);
+    const key = keyOf(date);
+    const service = data.services[key];
+    const weekend = isSaturday(date) || isSunday(date);
+
+    const cell = document.createElement("div");
+    cell.className = "cal-cell" + (weekend ? " day" : "");
+    if (weekend) cell.dataset.key = key;
+
+    const dow = isSunday(date) ? "sunday" : "saturday";
+    const tagLabel = isSunday(date) ? "Domingo" : "Sábado";
+
+    let preview = "";
+    if (service) {
+      const songs = service.sections.flatMap((s) => s.songs).filter((s) => s.name);
+      const leads = [...new Set(songs.map((s) => s.lead).filter(Boolean))];
+      preview = `
+        <div class="cal-preview">
+          <strong>${songs.length} cancione${songs.length === 1 ? "" : "s"}</strong>
+          ${leads.length ? leads.slice(0, 3).join(" · ") : ""}
+        </div>`;
+    } else if (weekend) {
+      preview = `<div class="cal-empty-note">Sin lista todavía</div>`;
+    }
+
+    cell.innerHTML = `
+      ${service ? '<span class="cal-filled-mark" title="Con lista"></span>' : ""}
+      <div class="cal-daynum">${d}</div>
+      ${weekend ? `<span class="cal-tag ${dow}">${tagLabel}</span>` : ""}
+      ${preview}
+      ${key === todayKey && weekend ? '<div class="cal-empty-note" style="color:#2563eb;font-weight:700">Hoy</div>' : ""}
+    `;
+
+    if (weekend) {
+      cell.addEventListener("click", () => openService(key));
+    }
+    grid.appendChild(cell);
+  }
+}
+
+/* ---------- Render: lista del mes ---------- */
+function renderMonthList() {
+  const wrap = document.getElementById("month-list");
+  wrap.innerHTML = "";
+  const days = getWeekendDays(ui.year, ui.month);
+
+  if (!days.length) {
+    wrap.innerHTML = `<p class="hint">No hay sábados ni domingos en este mes.</p>`;
+    return;
+  }
+
+  days.forEach((date) => {
+    const key = keyOf(date);
+    const service = data.services[key];
+    const songs = service ? service.sections.flatMap((s) => s.songs).filter((s) => s.name) : [];
+    const isS = isSunday(date);
+
+    const item = document.createElement("div");
+    item.className = "month-item";
+    item.innerHTML = `
+      <div class="month-item-head">
+        <div class="date-chip">
+          <div class="dow" style="color:${isS ? "#2563eb" : "#7c3aed"}">${isS ? "DOM" : "SÁB"}</div>
+          <div class="dnum">${date.getDate()}</div>
+        </div>
+        <div class="month-item-title">
+          <h3>${longDate(date)}</h3>
+          <p>${service ? `${songs.length} canciones · ${service.roles.filter(r => r.person).length} en equipo` : "Aún no se cargó la lista"}</p>
+        </div>
+        <span class="status-pill ${service ? "ok" : "empty"}">${service ? "✔ Cargada" : "Pendiente"}</span>
+        <span style="color:#94a3b8">▾</span>
+      </div>
+      <div class="month-item-body"></div>
+    `;
+
+    const head = item.querySelector(".month-item-head");
+    const body = item.querySelector(".month-item-body");
+
+    if (service) {
+      const people = [
+        ...service.roles.filter((r) => r.person).map((r) => `<strong>${escapeHtml(r.name)}:</strong> ${escapeHtml(r.person)}`),
+        service.voces.filter(Boolean).length
+          ? `<strong>Voces:</strong> ${service.voces.filter(Boolean).map(escapeHtml).join(", ")}`
+          : ""
+      ].filter(Boolean).join("<br>");
+
+      body.innerHTML = `
+        <div class="mini-people">${people || "Sin equipo cargado"}</div>
+        <div class="mini-songs">
+          ${songs.map((s) => `<span class="mini-song">🎵 ${escapeHtml(s.name)}${s.source ? ` <em>(${escapeHtml(s.source)})</em>` : ""}${s.lead ? ` · ${escapeHtml(s.lead)}` : ""}</span>`).join("")}
+        </div>
+        <div style="margin-top:12px">
+          <button class="primary-btn" data-open="${key}">Abrir planilla completa</button>
+        </div>
+      `;
+      body.querySelector("[data-open]").addEventListener("click", (e) => {
+        e.stopPropagation();
+        openService(key);
+      });
+    } else {
+      body.innerHTML = `
+        <p style="margin:0 0 10px;color:#64748b;font-size:13.5px">Esta fecha todavía no tiene lista cargada.</p>
+        <button class="primary-btn" data-create="${key}">＋ Crear lista para este día</button>
+      `;
+      body.querySelector("[data-create]").addEventListener("click", (e) => {
+        e.stopPropagation();
+        ensureService(key);
+        openService(key);
+      });
+    }
+
+    head.addEventListener("click", () => item.classList.toggle("open"));
+    wrap.appendChild(item);
+  });
+}
+
+/* ---------- Render: vista de año ---------- */
+function renderYear() {
+  const wrap = document.getElementById("year-grid");
+  wrap.innerHTML = "";
+
+  for (let m = 0; m < 12; m++) {
+    const days = getWeekendDays(ui.year, m);
+    const filled = days.filter((d) => data.services[keyOf(d)]).length;
+
+    const card = document.createElement("div");
+    card.className = "month-card";
+    card.innerHTML = `
+      <div class="month-card-head">
+        <h3>${MESES[m]}</h3>
+        <span>${filled}/${days.length} listas</span>
+      </div>
+      <div class="month-card-body"></div>
+    `;
+    const body = card.querySelector(".month-card-body");
+
+    days.forEach((date) => {
+      const key = keyOf(date);
+      const service = data.services[key];
+      const songs = service ? service.sections.flatMap((s) => s.songs).filter((s) => s.name) : [];
+      const row = document.createElement("div");
+      row.className = "year-day";
+      row.innerHTML = `
+        <span class="yd-dot ${isSunday(date) ? "sunday" : "saturday"}"></span>
+        <span class="yd-date">${DIAS_CORTO[date.getDay()]} ${date.getDate()} ${MESES_CORTO[m]}</span>
+        <span class="yd-info">${service ? songs.map((s) => s.name).filter(Boolean).slice(0, 3).join(" · ") || "Lista sin canciones" : "—"}</span>
+        <span class="yd-badge ${service ? "" : "empty"}">${service ? `${songs.length} songs` : "vacía"}</span>
+      `;
+      row.addEventListener("click", () => openService(key));
+      body.appendChild(row);
+    });
+
+    wrap.appendChild(card);
+  }
+}
+
+/* ---------- Render: ajustes / stats ---------- */
+function renderSettings() {
+  const services = Object.values(data.services);
+  const totalSongs = services.reduce(
+    (acc, s) => acc + s.sections.reduce((a, sec) => a + sec.songs.filter((x) => x.name).length, 0), 0
+  );
+  const allSongs = new Set();
+  services.forEach((s) =>
+    s.sections.forEach((sec) => sec.songs.forEach((x) => { if (x.name) allSongs.add(x.name.trim().toLowerCase()); }))
+  );
+  document.getElementById("stats-box").innerHTML = `
+    📊 <strong>Resumen:</strong> ${services.length} servicios con lista ·
+    ${totalSongs} canciones en total ·
+    ${allSongs.size} títulos distintos ·
+    Almacenado en este navegador (localStorage).
+  `;
+}
+
+/* ---------- Servicios ---------- */
+function ensureService(dateKey) {
+  if (!data.services[dateKey]) {
+    data.services[dateKey] = {
+      roles: clone(data.settings.defaultRoles),
+      voces: clone(data.settings.defaultVoces),
+      sections: clone(data.settings.defaultSections)
+    };
+    saveData();
+  }
+  return data.services[dateKey];
+}
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/* ---------- Panel de servicio (planilla) ---------- */
+function openService(dateKey) {
+  ui.currentService = dateKey;
+  const overlay = document.getElementById("service-overlay");
+  overlay.classList.remove("hidden");
+  overlay.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+  renderService();
+}
+
+function closeService() {
+  const overlay = document.getElementById("service-overlay");
+  overlay.classList.add("hidden");
+  overlay.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+  ui.currentService = null;
+  renderAll();
+}
+
+function renderService() {
+  const dateKey = ui.currentService;
+  if (!dateKey) return;
+  const date = parseKey(dateKey);
+  const service = ensureService(dateKey);
+  const editable = ui.isAdmin;
+
+  // Cabecera
+  document.getElementById("sheet-title").textContent = `CALENDARIO ${MESES[date.getMonth()].toUpperCase()}`;
+  document.getElementById("sheet-date").textContent = longDate(date);
+  document.getElementById("sheet-badge").textContent = isSunday(date) ? "⛪" : "🎶";
+
+  // ---- Roles (izquierda) ----
+  const rolesTable = document.getElementById("roles-table");
+  rolesTable.innerHTML = "";
+  service.roles.forEach((role, i) => {
+    const row = document.createElement("div");
+    row.className = "role-row";
+    row.innerHTML = `
+      <div class="role-name">${
+        editable
+          ? `<input class="edit-input bold" data-path="roles.${i}.name" value="${escapeHtml(role.name)}" placeholder="Instrumento" />`
+          : escapeHtml(role.name)
+      }</div>
+      <div class="role-person">${
+        editable
+          ? `<input class="edit-input" data-path="roles.${i}.person" value="${escapeHtml(role.person)}" placeholder="Quién toca" />`
+          : escapeHtml(role.person) || "—"
+      }</div>
+    `;
+    if (editable) {
+      const del = document.createElement("button");
+      del.className = "song-del";
+      del.textContent = "🗑";
+      del.title = "Quitar rol";
+      del.style.opacity = "1";
+      del.style.position = "absolute";
+      del.style.right = "4px";
+      row.style.position = "relative";
+      del.addEventListener("click", () => { service.roles.splice(i, 1); saveData(); renderService(); });
+      row.querySelector(".role-person").appendChild(del);
+    }
+    rolesTable.appendChild(row);
+  });
+  if (editable) {
+    const add = document.createElement("button");
+    add.className = "add-line-btn";
+    add.textContent = "＋ Agregar instrumento / rol";
+    add.addEventListener("click", () => {
+      service.roles.push({ name: "", person: "" });
+      saveData(); renderService();
+    });
+    rolesTable.appendChild(add);
+  }
+
+  // ---- Voces ----
+  const vocesBlock = document.getElementById("voces-block");
+  vocesBlock.innerHTML = `<div class="voces-head">VOCES</div><div class="voces-list"></div>`;
+  const vocesList = vocesBlock.querySelector(".voces-list");
+  service.voces.forEach((v, i) => {
+    const row = document.createElement("div");
+    row.className = "voces-row";
+    if (editable) {
+      row.innerHTML = `
+        <div style="display:flex;gap:6px;align-items:center;justify-content:center">
+          <input class="edit-input center" data-path="voces.${i}" value="${escapeHtml(v)}" placeholder="Nombre" style="max-width:170px" />
+          <button class="song-del" style="opacity:1" title="Quitar">🗑</button>
+        </div>`;
+      row.querySelector(".song-del").addEventListener("click", () => {
+        service.voces.splice(i, 1); saveData(); renderService();
+      });
+    } else {
+      row.textContent = v || "—";
+      if (!v) row.style.color = "#cbd5e1";
+    }
+    vocesList.appendChild(row);
+  });
+  if (editable) {
+    const add = document.createElement("button");
+    add.className = "add-line-btn";
+    add.textContent = "＋ Agregar voz";
+    add.addEventListener("click", () => { service.voces.push(""); saveData(); renderService(); });
+    vocesList.appendChild(add);
+  }
+
+  // ---- Secciones / canciones (derecha) ----
+  const container = document.getElementById("sections-container");
+  container.innerHTML = "";
+  service.sections.forEach((sec, si) => {
+    const block = document.createElement("div");
+    block.className = "section-block";
+
+    const title = document.createElement("div");
+    title.className = "section-title";
+    if (editable) {
+      title.innerHTML = `
+        <input class="edit-input bold center" data-path="sections.${si}.title" value="${escapeHtml(sec.title)}" placeholder="Título de sección" style="text-align:center;font-weight:800;letter-spacing:1px" />
+        <button class="del-btn" title="Eliminar sección">✕</button>`;
+      title.querySelector(".del-btn").addEventListener("click", () => {
+        if (service.sections.length <= 1) { toast("Debe haber al menos una sección"); return; }
+        service.sections.splice(si, 1); saveData(); renderService();
+      });
+    } else {
+      title.textContent = sec.title;
+    }
+    block.appendChild(title);
+
+    sec.songs.forEach((song, gi) => {
+      const row = document.createElement("div");
+      row.className = "song-row";
+      if (editable) {
+        row.innerHTML = `
+          <div class="song-main" style="position:relative">
+            <input class="edit-input bold" data-path="sections.${si}.songs.${gi}.name" value="${escapeHtml(song.name)}" placeholder="Título de la canción" />
+            <input class="edit-input italic-src" data-path="sections.${si}.songs.${gi}.source" value="${escapeHtml(song.source)}" placeholder="Artista / álbum (opcional)" />
+            <button class="song-del" style="position:absolute;right:2px;top:4px" title="Quitar canción">🗑</button>
+          </div>
+          <div class="song-lead">
+            <input class="edit-input center" data-path="sections.${si}.songs.${gi}.lead" value="${escapeHtml(song.lead)}" placeholder="Quién dirige" />
+          </div>`;
+        row.querySelector(".song-del").addEventListener("click", () => {
+          sec.songs.splice(gi, 1); saveData(); renderService();
+        });
+      } else {
+        row.innerHTML = `
+          <div class="song-main">
+            <span class="song-name">${escapeHtml(song.name) || "—"}</span>
+            ${song.source ? `<span class="song-source">${escapeHtml(song.source)}</span>` : ""}
+          </div>
+          <div class="song-lead">${escapeHtml(song.lead) || ""}</div>`;
+      }
+      block.appendChild(row);
+    });
+
+    if (editable) {
+      const add = document.createElement("button");
+      add.className = "add-line-btn";
+      add.textContent = "＋ Agregar canción";
+      add.addEventListener("click", () => {
+        sec.songs.push({ name: "", source: "", lead: "", note: "" });
+        saveData(); renderService();
+      });
+      block.appendChild(add);
+    } else if (!sec.songs.length) {
+      const empty = document.createElement("div");
+      empty.className = "song-row";
+      empty.innerHTML = `<div class="song-main"><span class="song-source">Sin canciones en esta sección</span></div><div class="song-lead"></div>`;
+      block.appendChild(empty);
+    }
+
+    container.appendChild(block);
+  });
+
+  // Pie
+  const songsCount = service.sections.reduce((a, s) => a + s.songs.filter((x) => x.name).length, 0);
+  document.getElementById("sheet-foot").innerHTML = `
+    <span>CFA ARTES CAACUPÉ · Ministerio de música</span>
+    <span>${songsCount} canciones · ${service.roles.filter((r) => r.person).length} ministerios</span>
+  `;
+
+  // Toolbar / hints
+  const toolbar = document.getElementById("admin-toolbar");
+  toolbar.classList.toggle("hidden", !editable);
+  document.getElementById("viewer-hint").classList.toggle("hidden", editable);
+
+  // Inputs de edición → guardar en vivo
+  container.querySelectorAll("[data-path], #roles-table [data-path], #voces-block [data-path]").forEach(bindPathInput);
+  rolesTable.querySelectorAll("[data-path]").forEach(bindPathInput);
+  vocesBlock.querySelectorAll("[data-path]").forEach(bindPathInput);
+}
+
+function bindPathInput(input) {
+  input.addEventListener("input", () => {
+    const service = data.services[ui.currentService];
+    if (!service) return;
+    const parts = input.dataset.path.split(".");
+    let obj = service;
+    for (let i = 0; i < parts.length - 1; i++) obj = obj[parts[i]];
+    obj[parts[parts.length - 1]] = input.value;
+    saveData();
+  });
+}
+
+/* ---------- Acciones de administrador ---------- */
+function setupAdminActions() {
+  document.getElementById("btn-add-role").addEventListener("click", () => {
+    const s = data.services[ui.currentService];
+    s.roles.push({ name: "", person: "" }); saveData(); renderService();
+  });
+  document.getElementById("btn-add-section").addEventListener("click", () => {
+    const s = data.services[ui.currentService];
+    s.sections.push({ title: "NUEVA SECCIÓN", songs: [{ name: "", source: "", lead: "", note: "" }] });
+    saveData(); renderService();
+  });
+  document.getElementById("btn-clear-service").addEventListener("click", () => {
+    if (!confirm("¿Vaciar toda la lista de este día?")) return;
+    const dateKey = ui.currentService;
+    delete data.services[dateKey];
+    ensureService(dateKey);
+    renderService();
+    toast("Lista vaciada");
+  });
+  document.getElementById("btn-save-service").addEventListener("click", () => {
+    saveData();
+    toast("✅ Lista guardada");
+  });
+
+  // Duplicar
+  document.getElementById("btn-duplicate").addEventListener("click", () => {
+    const sel = document.getElementById("dup-target");
+    sel.innerHTML = "";
+    const days = getWeekendDays(ui.year, ui.month);
+    days.forEach((d) => {
+      const k = keyOf(d);
+      if (k === ui.currentService) return;
+      const opt = document.createElement("option");
+      opt.value = k;
+      opt.textContent = longDate(d) + (data.services[k] ? " (ya tiene lista)" : "");
+      sel.appendChild(opt);
+    });
+    if (!sel.options.length) { toast("No hay otros días en este mes"); return; }
+    document.getElementById("dup-overlay").classList.remove("hidden");
+  });
+
+  document.getElementById("btn-dup-confirm").addEventListener("click", () => {
+    const target = document.getElementById("dup-target").value;
+    if (!target) return;
+    const src = clone(data.services[ui.currentService]);
+    data.services[target] = src;
+    saveData();
+    document.getElementById("dup-overlay").classList.add("hidden");
+    toast(`📋 Lista copiada a ${longDate(parseKey(target))}`);
+    renderAll();
+  });
+  document.getElementById("btn-close-dup").addEventListener("click", () =>
+    document.getElementById("dup-overlay").classList.add("hidden")
+  );
+}
+
+/* ---------- Login ---------- */
+function setupLogin() {
+  const overlay = document.getElementById("login-overlay");
+  const form = document.getElementById("login-form");
+  const err = document.getElementById("login-error");
+
+  document.getElementById("btn-admin").addEventListener("click", () => {
+    if (ui.isAdmin) {
+      ui.isAdmin = false;
+      updateAdminUI();
+      toast("Sesión de administrador cerrada");
+      if (ui.currentService) renderService();
+      return;
+    }
+    err.classList.add("hidden");
+    document.getElementById("login-password").value = "";
+    overlay.classList.remove("hidden");
+    overlay.setAttribute("aria-hidden", "false");
+    setTimeout(() => document.getElementById("login-password").focus(), 50);
+  });
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const val = document.getElementById("login-password").value;
+    if (val === data.settings.adminPassword) {
+      ui.isAdmin = true;
+      overlay.classList.add("hidden");
+      updateAdminUI();
+      toast("🔓 Modo administrador activado");
+      if (ui.currentService) renderService();
+    } else {
+      err.classList.remove("hidden");
+    }
+  });
+
+  document.getElementById("btn-close-login").addEventListener("click", () => overlay.classList.add("hidden"));
+  overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.classList.add("hidden"); });
+}
+
+function updateAdminUI() {
+  const btn = document.getElementById("btn-admin");
+  btn.classList.toggle("is-admin", ui.isAdmin);
+  btn.textContent = ui.isAdmin ? "🔓 Salir de edición" : "🔐 Administrar";
+}
+
+/* ---------- Ajustes ---------- */
+function setupSettings() {
+  document.getElementById("btn-export").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `cfa-musicas-backup-${keyOf(new Date())}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast("📤 Respaldo descargado");
+  });
+
+  document.getElementById("input-import").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (!parsed.services) throw new Error("Formato inválido");
+        if (!confirm("Esto reemplazará todos los datos actuales. ¿Continuar?")) return;
+        data = parsed;
+        if (!data.settings) data.settings = clone(CFA_SEED.settings);
+        saveData();
+        renderAll();
+        toast("📥 Datos importados correctamente");
+      } catch (err) {
+        toast("❌ Archivo inválido: " + err.message);
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  });
+
+  document.getElementById("btn-save-pwd").addEventListener("click", () => {
+    const val = document.getElementById("input-new-pwd").value;
+    if (val.length < 4) { toast("Mínimo 4 caracteres"); return; }
+    data.settings.adminPassword = val;
+    saveData();
+    document.getElementById("input-new-pwd").value = "";
+    toast("🔑 Contraseña actualizada");
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", () => {
+    if (!confirm("¿Seguro? Se borrarán todas las listas y volverán los datos de ejemplo.")) return;
+    data = clone(CFA_SEED);
+    saveData();
+    renderAll();
+    toast("♻️ Datos reiniciados");
+  });
+}
+
+/* ---------- Render global ---------- */
+function renderAll() {
+  renderPeriod();
+  if (ui.tab === "calendar") renderCalendar();
+  else if (ui.tab === "month") renderMonthList();
+  else if (ui.tab === "year") renderYear();
+  else if (ui.tab === "settings") renderSettings();
+}
+
+/* ---------- Init ---------- */
+function init() {
+  loadData();
+
+  // Ajustar período al mes actual si existe, si no al del seed
+  const now = new Date();
+  if (now.getFullYear() >= 2026) {
+    ui.year = now.getFullYear();
+    ui.month = now.getMonth();
+  } else {
+    ui.year = 2026;
+    ui.month = 10; // Noviembre
+  }
+
+  // Navegación
+  document.querySelectorAll(".nav-btn").forEach((b) =>
+    b.addEventListener("click", () => switchTab(b.dataset.tab))
+  );
+  document.getElementById("btn-prev").addEventListener("click", () => {
+    ui.month--;
+    if (ui.month < 0) { ui.month = 11; ui.year--; }
+    renderAll();
+  });
+  document.getElementById("btn-next").addEventListener("click", () => {
+    ui.month++;
+    if (ui.month > 11) { ui.month = 0; ui.year++; }
+    renderAll();
+  });
+  document.getElementById("btn-today").addEventListener("click", () => {
+    const n = new Date();
+    ui.year = n.getFullYear();
+    ui.month = n.getMonth();
+    renderAll();
+  });
+
+  document.getElementById("btn-print").addEventListener("click", () => {
+    // Si hay un servicio abierto, imprimirlo; si no, abrir el primero del mes
+    if (!ui.currentService) {
+      const days = getWeekendDays(ui.year, ui.month);
+      const withData = days.find((d) => data.services[keyOf(d)]) || days[0];
+      if (withData) openService(keyOf(withData));
+      setTimeout(() => window.print(), 350);
+    } else {
+      window.print();
+    }
+  });
+
+  document.getElementById("btn-close-service").addEventListener("click", closeService);
+  document.getElementById("service-overlay").addEventListener("click", (e) => {
+    if (e.target.id === "service-overlay") closeService();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeService();
+      document.getElementById("login-overlay").classList.add("hidden");
+      document.getElementById("dup-overlay").classList.add("hidden");
+    }
+  });
+
+  setupLogin();
+  setupSettings();
+  setupAdminActions();
+  updateAdminUI();
+  renderAll();
+}
+
+document.addEventListener("DOMContentLoaded", init);
