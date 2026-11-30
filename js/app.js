@@ -373,6 +373,11 @@ function openService(dateKey) {
   overlay.setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
   renderService();
+  updateFilename();
+  // Zoom: ajustar al ancho al abrir (como un PDF)
+  requestAnimationFrame(() => {
+    fitZoom();
+  });
 }
 
 function closeService() {
@@ -382,6 +387,147 @@ function closeService() {
   document.body.style.overflow = "";
   ui.currentService = null;
   renderAll();
+}
+
+/* ═══════════ ZOOM DEL VISOR PDF ═══════════ */
+const zoomState = { level: 1, min: 0.35, max: 4 };
+
+function setZoom(level, keepCenter = true) {
+  const canvas = document.getElementById("pdf-canvas");
+  const page = document.getElementById("service-sheet");
+  if (!canvas || !page) return;
+
+  const prev = zoomState.level;
+  zoomState.level = Math.min(zoomState.max, Math.max(zoomState.min, level));
+
+  // Punto de scroll relativo al centro (para conservar la vista al hacer zoom)
+  const prevCenterY = canvas.scrollTop + canvas.clientHeight / 2;
+  const ratio = prevCenterY / Math.max(0.01, prev);
+
+  // CSS zoom escala el layout de verdad → scroll y barra funcionan solos
+  page.style.zoom = zoomState.level;
+
+  if (keepCenter) {
+    canvas.scrollTop = ratio * zoomState.level - canvas.clientHeight / 2;
+  }
+
+  const pct = Math.round(zoomState.level * 100) + "%";
+  const el1 = document.getElementById("zoom-level");
+  const el2 = document.getElementById("zoom-level-f");
+  if (el1) el1.textContent = pct;
+  if (el2) el2.textContent = pct;
+}
+
+function fitZoom() {
+  const canvas = document.getElementById("pdf-canvas");
+  const page = document.getElementById("service-sheet");
+  if (!canvas || !page) return;
+
+  // Medir al 100% y calcular el factor que ajusta al ancho disponible
+  page.style.zoom = 1;
+  const baseW = page.scrollWidth || page.offsetWidth;
+  const cs = getComputedStyle(canvas);
+  const avail =
+    canvas.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0);
+  const target = baseW > 0 ? avail / baseW : 1;
+  setZoom(target, false);
+  canvas.scrollTop = 0;
+  canvas.scrollLeft = 0;
+}
+
+function zoomBy(factor) {
+  setZoom(zoomState.level * factor);
+}
+
+function updateFilename() {
+  const el = document.getElementById("pdf-filename-text");
+  if (!el || !ui.currentService) return;
+  const d = parseKey(ui.currentService);
+  const type = isSunday(d) ? "Domingo" : "Sábado";
+  el.textContent = `Lista ${type} ${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()}.pdf`;
+}
+
+function setupZoomControls() {
+  const bind = (id, fn) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("click", fn);
+  };
+  bind("btn-zoom-in", () => zoomBy(1.2));
+  bind("btn-zoom-out", () => zoomBy(1 / 1.2));
+  bind("btn-zoom-fit", fitZoom);
+  bind("btn-zoom-in-f", () => zoomBy(1.2));
+  bind("btn-zoom-out-f", () => zoomBy(1 / 1.2));
+
+  // Ctrl/Cmd + rueda para zoom (como Adobe)
+  const canvas = document.getElementById("pdf-canvas");
+  if (canvas) {
+    canvas.addEventListener(
+      "wheel",
+      (e) => {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          zoomBy(e.deltaY < 0 ? 1.08 : 1 / 1.08);
+        }
+      },
+      { passive: false }
+    );
+  }
+
+  // Rueda normal: si está en zoom > 100%, shift+wheel horizontal, si no scroll vertical normal
+  // (el scroll vertical normal ya funciona por ser overflow:auto)
+
+  // Pellizco (pinch) para táctil
+  let pinchStart = null;
+  const getDist = (touches) => {
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.hypot(dx, dy);
+  };
+  if (canvas) {
+    canvas.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches.length === 2) {
+          pinchStart = { dist: getDist(e.touches), zoom: zoomState.level };
+        }
+      },
+      { passive: true }
+    );
+    canvas.addEventListener(
+      "touchmove",
+      (e) => {
+        if (pinchStart && e.touches.length === 2) {
+          e.preventDefault();
+          const d = getDist(e.touches);
+          setZoom(pinchStart.zoom * (d / pinchStart.dist), false);
+        }
+      },
+      { passive: false }
+    );
+    canvas.addEventListener(
+      "touchend",
+      () => {
+        pinchStart = null;
+      },
+      { passive: true }
+    );
+  }
+
+  // Atajos de teclado: Ctrl/Cmd + Plus/Minus/0
+  document.addEventListener("keydown", (e) => {
+    if (!ui.currentService) return;
+    if (!(e.ctrlKey || e.metaKey)) return;
+    if (e.key === "+" || e.key === "=") {
+      e.preventDefault();
+      zoomBy(1.2);
+    } else if (e.key === "-") {
+      e.preventDefault();
+      zoomBy(1 / 1.2);
+    } else if (e.key === "0") {
+      e.preventDefault();
+      fitZoom();
+    }
+  });
 }
 
 function renderService() {
@@ -793,6 +939,7 @@ function init() {
   setupLogin();
   setupSettings();
   setupAdminActions();
+  setupZoomControls();
   updateAdminUI();
   renderAll();
 }
