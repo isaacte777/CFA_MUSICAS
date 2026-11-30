@@ -94,6 +94,15 @@ export type Database = {
         }
         Returns: string
       }
+      save_service_shared: {
+        Args: {
+          _content: Json
+          _date: string
+          _expected_updated_at?: string
+          _original_date?: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       app_role: "admin"
