@@ -348,10 +348,51 @@ code {
 .hint.center { text-align: center; }
 
 /* ─────────── CALENDARIO ─────────── */
+.cal-filter-bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 18px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.filter-btn {
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  color: var(--ink-2);
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: 0.15s ease;
+}
+.filter-btn:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+.filter-btn.active {
+  background: var(--navy);
+  color: #fff;
+  border-color: var(--navy);
+  box-shadow: 0 2px 6px rgba(18, 22, 31, 0.15);
+}
+.filter-btn .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.filter-btn .dot.saturday { background: #6b7280; }
+.filter-btn .dot.sunday { background: #1d4ed8; }
+.filter-btn.active .dot.saturday, .filter-btn.active .dot.sunday { background: #fff; }
+
 .calendar-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
 }
 .cal-weekday {
   text-align: center;

@@ -160,9 +160,17 @@
 <main class="app-main">
   <!-- ═══════════ TAB: CALENDARIO ═══════════ -->
   <section id="tab-calendar" class="tab-panel active">
+    <div class="cal-filter-bar">
+      <button id="filter-sat-btn" class="filter-btn active" type="button">
+        <span class="dot saturday"></span> Sábados
+      </button>
+      <button id="filter-sun-btn" class="filter-btn active" type="button">
+        <span class="dot sunday"></span> Domingos
+      </button>
+    </div>
     <div id="calendar-grid" class="calendar-grid"></div>
     <div id="cal-mobile-list" class="cal-mobile-list" aria-label="Fines de semana del mes"></div>
-    <p class="hint">Seleccioná un sábado o domingo para ver o editar la lista de ese servicio.</p>
+    <p class="hint">Seleccioná un servicio para ver o editar la lista.</p>
   </section>
 
   <!-- ═══════════ TAB: LISTA DEL MES ═══════════ -->

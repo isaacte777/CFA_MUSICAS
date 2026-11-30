@@ -51,7 +51,9 @@ const ui = {
   month: new Date().getMonth(), // 0-based
   tab: "calendar",
   isAdmin: false,
-  currentService: null // dateKey
+  currentService: null, // dateKey
+  showSaturday: true,
+  showSunday: true
 };
 
 /* ---------- Persistencia ---------- */
@@ -116,38 +118,36 @@ function renderCalendar() {
   const grid = document.getElementById("calendar-grid");
   grid.innerHTML = "";
 
-  // Encabezados de día (lunes primero)
-  const order = [1, 2, 3, 4, 5, 6, 0]; // Lun..Dom
-  order.forEach((d) => {
-    const h = document.createElement("div");
-    h.className = "cal-weekday";
-    h.textContent = DIAS_CORTO[d];
-    grid.appendChild(h);
+  const satBtn = document.getElementById("filter-sat-btn");
+  const sunBtn = document.getElementById("filter-sun-btn");
+  if (satBtn) satBtn.classList.toggle("active", ui.showSaturday);
+  if (sunBtn) sunBtn.classList.toggle("active", ui.showSunday);
+
+  const days = getWeekendDays(ui.year, ui.month).filter((d) => {
+    if (isSaturday(d) && !ui.showSaturday) return false;
+    if (isSunday(d) && !ui.showSunday) return false;
+    return true;
   });
 
-  const first = new Date(ui.year, ui.month, 1);
-  const startPad = (first.getDay() + 6) % 7; // lunes = 0
-  for (let i = 0; i < startPad; i++) {
-    const empty = document.createElement("div");
-    empty.className = "cal-cell empty";
-    grid.appendChild(empty);
+  if (!days.length) {
+    grid.innerHTML = `<p class="hint" style="grid-column: 1/-1; text-align: center; padding: 40px 20px;">No hay servicios que coincidan con los filtros seleccionados.</p>`;
+    const mobileWrap = document.getElementById("cal-mobile-list");
+    if (mobileWrap) mobileWrap.innerHTML = `<p class="hint">No hay servicios que coincidan.</p>`;
+    return;
   }
 
-  const daysInMonth = new Date(ui.year, ui.month + 1, 0).getDate();
   const todayKey = keyOf(new Date());
 
-  for (let d = 1; d <= daysInMonth; d++) {
-    const date = new Date(ui.year, ui.month, d);
+  days.forEach((date) => {
     const key = keyOf(date);
     const service = data.services[key];
-    const weekend = isSaturday(date) || isSunday(date);
+    const isS = isSunday(date);
+    const dow = isS ? "sunday" : "saturday";
+    const tagLabel = isS ? "Domingo" : "Sábado";
 
     const cell = document.createElement("div");
-    cell.className = "cal-cell" + (weekend ? " day" : "");
-    if (weekend) cell.dataset.key = key;
-
-    const dow = isSunday(date) ? "sunday" : "saturday";
-    const tagLabel = isSunday(date) ? "Domingo" : "Sábado";
+    cell.className = "cal-cell day";
+    cell.dataset.key = key;
 
     let preview = "";
     if (service) {
@@ -158,33 +158,26 @@ function renderCalendar() {
           <strong>${songs.length} cancione${songs.length === 1 ? "" : "s"}</strong>
           ${leads.length ? leads.slice(0, 3).join(" · ") : ""}
         </div>`;
-    } else if (weekend) {
+    } else {
       preview = `<div class="cal-empty-note">Sin lista todavía</div>`;
     }
 
     cell.innerHTML = `
       ${service ? '<span class="cal-filled-mark" title="Con lista"></span>' : ""}
-      <div class="cal-daynum">${d}</div>
-      ${weekend ? `<span class="cal-tag ${dow}">${tagLabel}</span>` : ""}
+      <div class="cal-daynum">${date.getDate()}</div>
+      <span class="cal-tag ${dow}">${tagLabel} · ${DIAS[date.getDay()]}</span>
       ${preview}
-      ${key === todayKey && weekend ? '<div class="cal-empty-note" style="color:#2563eb;font-weight:700">Hoy</div>' : ""}
+      ${key === todayKey ? '<div class="cal-empty-note" style="color:#2563eb;font-weight:700">Hoy</div>' : ""}
     `;
 
-    if (weekend) {
-      cell.addEventListener("click", () => openService(key));
-    }
+    cell.addEventListener("click", () => openService(key));
     grid.appendChild(cell);
-  }
+  });
 
-  // ── Lista móvil de fines de semana (se muestra solo en pantallas chicas) ──
   const mobileWrap = document.getElementById("cal-mobile-list");
   if (mobileWrap) {
     mobileWrap.innerHTML = "";
-    const weekends = getWeekendDays(ui.year, ui.month);
-    if (!weekends.length) {
-      mobileWrap.innerHTML = `<p class="hint">No hay sábados ni domingos en este mes.</p>`;
-    }
-    weekends.forEach((date) => {
+    days.forEach((date) => {
       const key = keyOf(date);
       const service = data.services[key];
       const songs = service ? service.sections.flatMap((s) => s.songs).filter((s) => s.name) : [];
@@ -980,6 +973,22 @@ function init() {
   setupSettings();
   setupAdminActions();
   setupZoomControls();
+
+  const satBtn = document.getElementById("filter-sat-btn");
+  const sunBtn = document.getElementById("filter-sun-btn");
+  if (satBtn && sunBtn) {
+    satBtn.addEventListener("click", () => {
+      ui.showSaturday = !ui.showSaturday;
+      if (!ui.showSaturday && !ui.showSunday) ui.showSunday = true;
+      renderCalendar();
+    });
+    sunBtn.addEventListener("click", () => {
+      ui.showSunday = !ui.showSunday;
+      if (!ui.showSaturday && !ui.showSunday) ui.showSaturday = true;
+      renderCalendar();
+    });
+  }
+
   updateAdminUI();
   renderAll();
 }
