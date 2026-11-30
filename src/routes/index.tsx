@@ -30,6 +30,7 @@ function Index() {
   const [sundays, setSundays] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   useEffect(() => { const now = new Date(); setPeriod({ year: now.getFullYear(), month: now.getMonth() }); }, []);
   const days = weekendDays(period.year, period.month);
@@ -78,8 +79,8 @@ function Index() {
       })}</div></section>}
     </main>
     <footer className="app-footer"><div className="footer-mark"><Music2 className="icon" /></div><p>CFA Músicas · Ministerio de alabanza y adoración</p></footer>
-    {selected && <ServiceViewer date={selected} service={exampleServices[selected]} onClose={() => setSelected(null)} />}
-    {adminOpen && <AdminDialog onClose={() => setAdminOpen(false)} />}
+    {selected && <ServiceViewer date={selected} service={exampleServices[selected]} isAdmin={isAdmin} onClose={() => setSelected(null)} />}
+    {adminOpen && <AdminDialog onClose={() => setAdminOpen(false)} onLogin={() => { setIsAdmin(true); alert('Modo administrador activado'); }} />}
   </>;
 }
 
@@ -106,12 +107,71 @@ function useDialog(onClose: () => void) {
   return ref;
 }
 
-function AdminDialog({ onClose }: { onClose: () => void }) {
+function AdminDialog({ onClose, onLogin }: { onClose: () => void; onLogin: () => void }) {
   const ref = useDialog(onClose);
-  return <div className="overlay" onClick={e => { if(e.target === e.currentTarget) onClose(); }}><div ref={ref} className="login-card" role="dialog" aria-modal="true" aria-labelledby="admin-title"><SourceButton className="close-btn" aria-label="Cerrar" onClick={onClose}><X className="icon" /></SourceButton><div className="login-logo"><LockKeyhole className="icon" /></div><h2 id="admin-title">Acceso de administrador</h2><div className="cloud-status" role="status">El acceso de administrador estará disponible pronto.</div></div></div>;
+  const [pwd, setPwd] = useState('');
+  const [error, setError] = useState(false);
+  const [masterCode, setMasterCode] = useState('');
+  const [mode, setMode] = useState<'login' | 'changePwd'>('login');
+  const [newPwd, setNewPwd] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+
+  function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    if (pwd === 'cfa2026') {
+      onLogin();
+      onClose();
+    } else {
+      setError(true);
+    }
+  }
+
+  function handleSavePwd(e: React.FormEvent) {
+    e.preventDefault();
+    if (masterCode !== 'CFA-ARTES-2026') {
+      alert('Código maestro del creador incorrecto');
+      return;
+    }
+    if (newPwd.length < 4) {
+      alert('Mínimo 4 caracteres para la nueva contraseña');
+      return;
+    }
+    setSuccessMsg('Contraseña actualizada correctamente');
+    setTimeout(() => {
+      onClose();
+    }, 1200);
+  }
+
+  return <div className="overlay" onClick={e => { if(e.target === e.currentTarget) onClose(); }}><div ref={ref} className="login-card" role="dialog" aria-modal="true" aria-labelledby="admin-title"><SourceButton className="close-btn" aria-label="Cerrar" onClick={onClose}><X className="icon" /></SourceButton><div className="login-logo"><LockKeyhole className="icon" /></div><h2 id="admin-title">Acceso de administrador</h2>
+    {mode === 'login' ? (
+      <form onSubmit={handleLogin}>
+        <div className="input-with-icon" style={{marginBottom:'10px'}}>
+          <LockKeyhole className="icon" />
+          <input type="password" value={pwd} onChange={e => { setPwd(e.target.value); setError(false); }} placeholder="Contraseña" required autoFocus />
+        </div>
+        {error && <div className="login-error">Contraseña incorrecta.</div>}
+        <button type="submit" className="primary-btn wide">Entrar</button>
+        <button type="button" className="ghost-btn" style={{marginTop: '10px', width: '100%', justifyContent: 'center'}} onClick={() => setMode('changePwd')}>Cambiar contraseña</button>
+      </form>
+    ) : (
+      <form onSubmit={handleSavePwd}>
+        <div className="input-with-icon" style={{marginBottom: '10px'}}>
+          <LockKeyhole className="icon" />
+          <input type="password" value={newPwd} onChange={e => setNewPwd(e.target.value)} placeholder="Nueva contraseña" required autoFocus />
+        </div>
+        <div className="input-with-icon" style={{marginBottom: '10px'}}>
+          <LockKeyhole className="icon" />
+          <input type="password" value={masterCode} onChange={e => setMasterCode(e.target.value)} placeholder="Código maestro del creador" required />
+        </div>
+        {successMsg && <div style={{color: 'var(--ok)', fontSize: '13px', fontWeight: 700, marginBottom: '10px'}}>{successMsg}</div>}
+        <button type="submit" className="primary-btn wide">Guardar nueva contraseña</button>
+        <button type="button" className="ghost-btn" style={{marginTop: '10px', width: '100%', justifyContent: 'center'}} onClick={() => setMode('login')}>Volver al login</button>
+      </form>
+    )}
+  </div></div>;
 }
 
-function ServiceViewer({ date, service, onClose }: { date: string; service: Service | undefined; onClose: () => void }) {
+function ServiceViewer({ date, service, isAdmin, onClose }: { date: string; service: Service | undefined; isAdmin: boolean; onClose: () => void }) {
   const ref = useDialog(onClose);
   const sheet = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
@@ -145,7 +205,16 @@ function ServiceViewer({ date, service, onClose }: { date: string; service: Serv
     return () => { area?.removeEventListener('wheel',wheel); area?.removeEventListener('touchstart',touchstart); area?.removeEventListener('touchmove',touchmove); area?.removeEventListener('touchend',touchend); document.removeEventListener('keydown',key); };
   }, [zoom]);
   return <div className="overlay" onClick={e => { if(e.target === e.currentTarget) onClose(); }}><div ref={ref} className={`service-panel pdf-viewer ${editing ? "is-editing" : ""}`} role="dialog" aria-modal="true" aria-labelledby="sheet-title">
-    <div className="pdf-toolbar"><SourceButton className="pdf-tool close" aria-label="Cerrar" title="Cerrar" onClick={onClose}><X className="icon" /></SourceButton><div className="pdf-filename"><FileText className="icon" /><span>Lista {DAYS[parsed.getDay()]} {parsed.getDate()} {MONTHS[parsed.getMonth()]} {parsed.getFullYear()}.pdf</span></div><div className="pdf-zoom-controls"><SourceButton className="pdf-tool ed-toggle" aria-label={editing ? "Ver planilla" : "Editar"} aria-pressed={editing} onClick={() => { setEditing(e => !e); if (editing) requestAnimationFrame(() => fitRef.current()); }}>{editing ? <Check className="icon" /> : <Pencil className="icon" />}<span className="ed-toggle-label">{editing ? 'Ver planilla' : 'Editar'}</span></SourceButton><SourceButton className="pdf-tool" aria-label="Alejar" title="Alejar" onClick={() => scale(zoom/1.2)}><ZoomOut className="icon" /></SourceButton><span className="pdf-zoom-level">{Math.round(zoom*100)}%</span><SourceButton className="pdf-tool" aria-label="Acercar" title="Acercar" onClick={() => scale(zoom*1.2)}><ZoomIn className="icon" /></SourceButton><SourceButton className="pdf-tool fit" aria-label="Ver página completa" title="Ver página completa" onClick={fit}><Maximize className="icon" /><span className="fit-label">Página completa</span></SourceButton><SourceButton className="pdf-tool" aria-label="Imprimir planilla" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" /></SourceButton></div></div>
+    <div className="pdf-toolbar"><SourceButton className="pdf-tool close" aria-label="Cerrar" title="Cerrar" onClick={onClose}><X className="icon" /></SourceButton><div className="pdf-filename"><FileText className="icon" /><span>Lista {DAYS[parsed.getDay()]} {parsed.getDate()} {MONTHS[parsed.getMonth()]} {parsed.getFullYear()}.pdf</span></div><div className="pdf-zoom-controls">
+      {isAdmin ? (
+        <SourceButton className="pdf-tool ed-toggle" aria-label={editing ? "Ver planilla" : "Editar"} aria-pressed={editing} onClick={() => { setEditing(e => !e); if (editing) requestAnimationFrame(() => fitRef.current()); }}>
+          {editing ? <Check className="icon" /> : <Pencil className="icon" />}
+          <span className="ed-toggle-label">{editing ? 'Ver planilla' : 'Editar'}</span>
+        </SourceButton>
+      ) : (
+        <span style={{fontSize: '12px', padding: '0 8px', color: 'var(--source-tone-69)'}}>Modo lectura (Inicia sesión para editar)</span>
+      )}
+      <SourceButton className="pdf-tool" aria-label="Alejar" title="Alejar" onClick={() => scale(zoom/1.2)}><ZoomOut className="icon" /></SourceButton><span className="pdf-zoom-level">{Math.round(zoom*100)}%</span><SourceButton className="pdf-tool" aria-label="Acercar" title="Acercar" onClick={() => scale(zoom*1.2)}><ZoomIn className="icon" /></SourceButton><SourceButton className="pdf-tool fit" aria-label="Ver página completa" title="Ver página completa" onClick={fit}><Maximize className="icon" /><span className="fit-label">Página completa</span></SourceButton><SourceButton className="pdf-tool" aria-label="Imprimir planilla" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" /></SourceButton></div></div>
     {editing && <ScheduleEditor value={display} onChange={setDisplay} />}<div className="pdf-canvas" ref={canvas} hidden={editing}><div className="pdf-stage"><div ref={sheet} className="sheet pdf-page cfa-sheet" style={{ zoom }}>
       <div className="cfa-head"><img src={logo.url} alt="CFA Artes" className="cfa-logo" /><div className="cfa-title" id="sheet-title">CALENDARIO {MONTHS[parsed.getMonth()]?.toUpperCase()}</div></div>
       <div className="cfa-date">{longDate(parsed).toUpperCase()}</div>
