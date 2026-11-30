@@ -32,3 +32,7 @@ use the editor.
 ## Repository migration
 - Preserve the imported calendar layout in its React route and source-derived design tokens in global CSS so the original experience remains recognizable.
 - Keep bundled examples credential-free and separate from live data; shared persistence and administrator editing must use Cloud authentication and server-controlled roles, never source shared passwords or browser storage.
+
+## GitHub Pages
+- `.github/workflows/pages.yml` builds with `GITHUB_PAGES=true` (prerendered `/`, base `/CFA_MUSICAS/`); why: the user hosts the site on GitHub Pages.
+- Static files (logo, favicon) live in `public/` and are referenced via `import.meta.env.BASE_URL`; why: relative CDN asset paths do not resolve on GitHub Pages.

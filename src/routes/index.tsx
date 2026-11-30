@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScheduleEditor } from '@/components/ScheduleEditor';
-import logo from '@/assets/cfa-logo.asset.json';
+const logo = { url: `${import.meta.env.BASE_URL}cfa-logo.png` };
 import { MONTHS, DAYS, exampleServices, defaults, weekendDays, serviceSongs, dateKey, parseDate, longDate, type Service } from '@/lib/cfa-data';
 
 export const Route = createFileRoute('/')({
@@ -108,7 +108,7 @@ function useDialog(onClose: () => void) {
 
 function AdminDialog({ onClose }: { onClose: () => void }) {
   const ref = useDialog(onClose);
-  return <div className="overlay" onClick={e => { if(e.target === e.currentTarget) onClose(); }}><div ref={ref} className="login-card" role="dialog" aria-modal="true" aria-labelledby="admin-title"><SourceButton className="close-btn" aria-label="Cerrar" onClick={onClose}><X className="icon" /></SourceButton><div className="login-logo"><LockKeyhole className="icon" /></div><h2 id="admin-title">Acceso de administrador</h2><div className="cloud-status" role="status">Acceso no disponible: falta activar Lovable Cloud. La edición y el guardado compartido están pendientes de configuración.</div></div></div>;
+  return <div className="overlay" onClick={e => { if(e.target === e.currentTarget) onClose(); }}><div ref={ref} className="login-card" role="dialog" aria-modal="true" aria-labelledby="admin-title"><SourceButton className="close-btn" aria-label="Cerrar" onClick={onClose}><X className="icon" /></SourceButton><div className="login-logo"><LockKeyhole className="icon" /></div><h2 id="admin-title">Acceso de administrador</h2><div className="cloud-status" role="status">El acceso de administrador estará disponible pronto.</div></div></div>;
 }
 
 function ServiceViewer({ date, service, onClose }: { date: string; service: Service | undefined; onClose: () => void }) {
