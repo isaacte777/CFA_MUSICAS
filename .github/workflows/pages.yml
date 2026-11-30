@@ -25,8 +25,8 @@ jobs:
           GITHUB_PAGES: "true"
       - name: Preparar sitio
         run: |
-          OUT=$(dirname $(find dist .output -name index.html -path '*client*' | head -1))
-          echo "Sitio en $OUT"
+          OUT=dist/client
+          test -f "$OUT/index.html"
           cp "$OUT/index.html" "$OUT/404.html"
           touch "$OUT/.nojekyll"
           echo "OUT=$OUT" >> $GITHUB_ENV
