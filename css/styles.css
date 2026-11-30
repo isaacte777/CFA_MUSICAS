@@ -879,9 +879,11 @@ code {
   overscroll-behavior: contain;
 }
 .pdf-stage {
+  display: flex;
   min-height: 100%;
-  /* block + margin auto en la página: al hacer zoom y desbordar,
-     el scroll horizontal arranca desde el borde izquierdo (sin recortes) */
+  /* flex + margin:auto en la página: la centra vertical y horizontalmente
+     cuando hay espacio, y colapsa a 0 al desbordar → el scroll arranca
+     desde el borde superior izquierdo (sin recortes) */
 }
 .pdf-page {
   box-shadow:
@@ -889,7 +891,7 @@ code {
     0 16px 48px rgba(0, 0, 0, 0.4);
   border-radius: 4px;
   border: 1px solid #c8ccd3;
-  margin: 0 auto;
+  margin: auto; /* centra en ambos ejes; colapsa al desbordar */
   /* ancho de "página" estilo hoja; el zoom CSS escala todo el layout */
   width: 860px;
   max-width: none;
