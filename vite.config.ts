@@ -10,6 +10,10 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
+  // Cloudflare Pages/Workers (wrangler) auto-injects @cloudflare/vite-plugin by
+  // rewriting this array in the Vite config. It must be present explicitly so the
+  // Cloudflare build can succeed. Lovable merges it with its internal plugins.
+  plugins: [],
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
