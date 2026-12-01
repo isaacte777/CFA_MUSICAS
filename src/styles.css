@@ -647,6 +647,40 @@ code {
 .filter-btn .dot.sunday { background: var(--source-tone-45); }
 .filter-btn.active .dot.saturday, .filter-btn.active .dot.sunday { background: var(--source-tone-32); }
 
+/* Segmented day toggle: Domingo (primary) | Sábado */
+.day-toggle {
+  display: inline-flex;
+  gap: 0;
+  padding: 3px;
+  background: var(--line);
+  border: 1.5px solid var(--line);
+  border-radius: 22px;
+}
+.day-toggle .filter-btn {
+  border: none;
+  border-radius: 19px;
+  background: transparent;
+}
+.day-toggle .filter-btn:not(:first-child) {
+  border-left: 1px solid var(--line);
+  border-radius: 0 19px 19px 0;
+}
+.day-toggle .filter-btn:first-child {
+  border-radius: 19px 0 0 19px;
+}
+/* Domingo es el botón principal: se mantiene destacado como tal */
+.filter-btn.primary {
+  border-color: var(--navy);
+  color: var(--navy);
+  font-weight: 700;
+}
+.filter-btn.primary:not(.active) {
+  background: var(--paper);
+}
+.day-toggle .filter-btn.primary:not(.active) {
+  background: var(--paper);
+}
+
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
