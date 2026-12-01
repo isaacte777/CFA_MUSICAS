@@ -587,7 +587,7 @@ code {
 .app-main {
   max-width: 1240px;
   margin: 0 auto;
-  padding: 28px 26px 70px;
+  padding: 28px 26px 44px;
 }
 .tab-panel { display: none; animation: fade 0.28s ease; }
 .tab-panel.active { display: block; }
@@ -608,44 +608,67 @@ code {
 /* ─────────── CALENDARIO ─────────── */
 .cal-filter-bar {
   display: flex;
-  gap: 10px;
-  margin-bottom: 18px;
-  align-items: center;
-  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+/* Segmented day toggle: Domingo (primary) | Sábado */
+.day-toggle {
+  display: inline-flex;
+  gap: 4px;
+  padding: 5px;
+  background: var(--line);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 2px var(--source-tone-29);
 }
 .filter-btn {
   background: var(--paper);
-  border: 1.5px solid var(--line);
-  color: var(--ink-2);
-  padding: 8px 16px;
-  border-radius: 20px;
-  font-size: 13.5px;
+  border: none;
+  color: var(--ink-3);
+  padding: 9px 26px;
+  border-radius: 999px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  transition: 0.15s ease;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+  white-space: nowrap;
 }
 .filter-btn:hover {
-  border-color: var(--accent);
-  color: var(--ink);
+  color: var(--ink-2);
+}
+.filter-btn:active {
+  transform: scale(0.97);
 }
 .filter-btn.active {
   background: var(--navy);
   color: var(--source-tone-32);
-  border-color: var(--navy);
-  box-shadow: 0 2px 6px var(--source-tone-43);
+  box-shadow: 0 3px 10px var(--source-tone-26);
 }
 .filter-btn .dot {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   display: inline-block;
+  flex: none;
 }
 .filter-btn .dot.saturday { background: var(--source-tone-44); }
 .filter-btn .dot.sunday { background: var(--source-tone-45); }
 .filter-btn.active .dot.saturday, .filter-btn.active .dot.sunday { background: var(--source-tone-32); }
+/* Domingo es el botón principal: se mantiene destacado como tal */
+.filter-btn.primary {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.filter-btn.primary:not(.active) {
+  color: var(--navy);
+  box-shadow: inset 0 0 0 1.5px var(--navy);
+}
+.filter-btn.primary:not(.active):hover {
+  color: var(--navy-2);
+  box-shadow: inset 0 0 0 1.5px var(--navy-2);
+}
 
 .calendar-grid {
   display: grid;
@@ -1750,26 +1773,42 @@ code {
 /* ─────────── FOOTER ─────────── */
 .app-footer {
   text-align: center;
-  padding: 34px 16px 40px;
-  color: var(--ink-3);
+  padding: 26px 16px 20px;
+  color: var(--ink-2);
   font-size: 12.5px;
-  letter-spacing: 0;
-  border-top: 1px solid var(--line);
+  letter-spacing: 0.02em;
   background: var(--paper);
+  border-top: 1px solid var(--line);
+  position: relative;
+}
+/* Acento superior navy central: da elegancia y une el footer al contenido */
+.app-footer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 56px;
+  height: 2px;
+  background: var(--navy);
+  border-radius: 0 0 2px 2px;
 }
 .footer-mark {
-  width: 40px;
-  height: 40px;
-  margin: 0 auto 12px;
-  border-radius: 12px;
-  background: var(--canvas);
-  border: 1px solid var(--line);
-  color: var(--ink-3);
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 9px;
+  border-radius: 10px;
+  background: var(--navy);
+  color: var(--source-tone-32);
   display: grid;
   place-items: center;
+  box-shadow: 0 2px 6px var(--source-tone-26);
 }
 .footer-mark .icon { width: 17px; height: 17px; }
-.app-footer p { margin: 0; }
+.app-footer p {
+  margin: 0;
+  font-weight: 500;
+}
 
 /* ─────────── LISTA MÓVIL DE FINES DE SEMANA ─────────── */
 .cal-mobile-list {
@@ -1852,7 +1891,7 @@ code {
 
 /* ── Tabletas ── */
 @media (max-width: 900px) {
-  .app-main { padding: 22px 18px 60px; }
+  .app-main { padding: 22px 18px 34px; }
   .header-inner, .sub-bar-inner { padding-left: 18px; padding-right: 18px; }
 
   .calendar-grid { gap: 7px; }
@@ -1918,7 +1957,7 @@ code {
   .today-btn { padding: 9px 12px; min-height: 38px; }
   .legend { display: none; }
 
-  .app-main { padding: 16px 14px 56px; }
+  .app-main { padding: 16px 14px 30px; }
 
   /* Calendario → lista táctil de fines de semana */
   .calendar-grid { display: none; }
@@ -2071,7 +2110,7 @@ code {
     to { opacity: 1; transform: none; }
   }
 
-  .app-footer { padding: 26px 16px calc(30px + env(safe-area-inset-bottom)); }
+  .app-footer { padding: 22px 16px calc(20px + env(safe-area-inset-bottom)); }
 }
 
 /* ── Teléfonos chicos (≤400px) ── */
@@ -2122,7 +2161,7 @@ code {
   .nav-btn { font-size: 10.5px; }
   .nav-btn .icon { width: 13px; height: 13px; }
   .period-label { flex-direction: column; align-items: center; gap: 2px; min-width: 90px; }
-  .app-main { padding: 12px 10px 48px; }
+  .app-main { padding: 12px 10px 26px; }
   .settings-card { padding: 18px 13px; }
   .m-day-num { font-size: 21px; min-width: 32px; }
 
