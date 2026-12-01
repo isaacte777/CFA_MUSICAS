@@ -869,42 +869,64 @@ code {
 /* ─────────── AÑO ─────────── */
 .year-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  align-items: start;
 }
 .month-card {
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: hidden;
-  transition: 0.18s;
+  box-shadow: var(--shadow-xs);
+  animation: cfaRise 0.5s var(--ease-elegant) both;
+  transition: transform 0.35s var(--ease-elegant), box-shadow 0.35s var(--ease-elegant), border-color 0.3s ease;
 }
-.month-card:hover { box-shadow: var(--shadow); }
+.month-card:nth-child(2) { animation-delay: 0.05s; }
+.month-card:nth-child(3) { animation-delay: 0.1s; }
+.month-card:nth-child(4) { animation-delay: 0.15s; }
+.month-card:nth-child(n+5) { animation-delay: 0.2s; }
+@media (hover: hover) {
+  .month-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow);
+    border-color: var(--line-strong);
+  }
+}
 .month-card-head {
-  background: var(--navy);
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
   color: var(--source-tone-27);
   padding: 15px 18px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
 }
 .month-card-head h3 {
   margin: 0;
+  min-width: 0;
   font-family: var(--font-display);
   font-size: 16.5px;
   font-weight: 700;
-  letter-spacing: 0;
+  letter-spacing: 0.02em;
+  /* Título claramente distinguido del fondo navy: blanco cálido + sombra suave */
+  color: oklch(0.985 0.012 75);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  overflow-wrap: anywhere;
 }
 .month-card-head span {
+  flex-shrink: 0;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--source-tone-54);
-  background: var(--source-tone-36);
-  border: 1px solid var(--source-tone-55);
+  color: oklch(0.97 0.008 264);
+  background: rgb(255 255 255 / 0.14);
+  border: 1px solid rgb(255 255 255 / 0.22);
   padding: 4px 10px;
   border-radius: 999px;
+  white-space: nowrap;
+  backdrop-filter: blur(4px);
 }
 .month-card-body { padding: 8px; }
 
@@ -913,14 +935,17 @@ code {
   align-items: center;
   gap: 11px;
   padding: 10px 11px;
+  min-height: 46px;
   border-radius: 9px;
   cursor: pointer;
-  transition: 0.15s;
+  transition: transform 0.35s var(--ease-elegant), background-color 0.3s ease, border-color 0.3s ease;
   border: 1px solid transparent;
 }
 .year-day:hover { background: var(--canvas); border-color: var(--line); }
+.year-day:active { transform: scale(0.985); }
 .year-day .yd-date {
   min-width: 92px;
+  flex-shrink: 0;
   font-size: 12.5px;
   font-weight: 700;
   color: var(--ink-2);
@@ -936,6 +961,7 @@ code {
 .year-day .yd-dot.saturday { background: var(--saturday); }
 .year-day .yd-info {
   flex: 1;
+  min-width: 0;
   font-size: 12px;
   color: var(--ink-3);
   overflow: hidden;
@@ -943,6 +969,7 @@ code {
   white-space: nowrap;
 }
 .year-day .yd-badge {
+  flex-shrink: 0;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0;
@@ -951,6 +978,7 @@ code {
   border: 1px solid var(--source-tone-56);
   background: var(--ok-soft);
   color: var(--ok);
+  white-space: nowrap;
 }
 .year-day .yd-badge.empty {
   background: var(--canvas);
@@ -1912,8 +1940,27 @@ code {
 
   /* Año */
   .year-grid { grid-template-columns: 1fr; gap: 14px; }
-  .year-day { padding: 11px 10px; gap: 9px; }
-  .year-day .yd-date { min-width: 78px; font-size: 12px; }
+  .month-card { border-radius: 14px; }
+  .month-card-head {
+    padding: 13px 15px;
+    gap: 10px;
+  }
+  .month-card-head h3 {
+    font-size: 15.5px;
+    letter-spacing: 0.01em;
+  }
+  .month-card-head span {
+    font-size: 10px;
+    padding: 3px 9px;
+  }
+  .month-card-body { padding: 6px; }
+  .year-day {
+    padding: 12px 11px;
+    gap: 10px;
+    min-height: 48px;
+  }
+  .year-day .yd-date { min-width: 74px; font-size: 12px; }
+  .year-day .yd-info { font-size: 11.5px; }
   .year-day .yd-badge { display: none; }
 
   /* Ajustes */
@@ -2046,6 +2093,15 @@ code {
 
   .date-chip { min-width: 50px; }
   .month-item-head { padding: 12px; }
+
+  /* Año: títulos y filas compactos pero legibles */
+  .month-card { border-radius: 12px; }
+  .month-card-head { padding: 11px 13px; }
+  .month-card-head h3 { font-size: 14.5px; }
+  .month-card-head span { font-size: 9px; padding: 2px 8px; }
+  .year-day { padding: 10px 10px; gap: 8px; min-height: 44px; }
+  .year-day .yd-date { min-width: 68px; font-size: 11.5px; }
+  .year-day .yd-info { font-size: 11px; }
 }
 
 /* ── Muy chicos / landscape (≤360px) ── */
@@ -2060,6 +2116,18 @@ code {
   .app-main { padding: 12px 10px 48px; }
   .settings-card { padding: 18px 13px; }
   .m-day-num { font-size: 21px; min-width: 32px; }
+
+  /* Año: todo muy compacto, sin desbordes */
+  .year-grid { gap: 12px; }
+  .month-card { border-radius: 11px; }
+  .month-card-head { padding: 10px 12px; gap: 8px; }
+  .month-card-head h3 { font-size: 13.5px; letter-spacing: 0; }
+  .month-card-head span { font-size: 8.5px; padding: 2px 7px; }
+  .month-card-body { padding: 5px; }
+  .year-day { padding: 9px 9px; gap: 7px; min-height: 42px; border-radius: 8px; }
+  .year-day .yd-date { min-width: 60px; font-size: 11px; }
+  .year-day .yd-info { font-size: 10.5px; }
+  .year-day .yd-dot { width: 6px; height: 6px; }
 }
 
 /* Landscape en teléfono: altura limitada */
