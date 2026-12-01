@@ -23,7 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile
+      - run: bun install
+      - run: bun run test -- --maxWorkers=2 src/test/song-transposition.test.ts src/test/song-lyrics.test.ts
       - run: bunx vite build --config vite.pages.config.ts
       - run: mkdir -p gh-pages-dist/reset-password gh-pages-dist/admin && cp gh-pages-dist/index.html gh-pages-dist/404.html && cp gh-pages-dist/index.html gh-pages-dist/reset-password/index.html && cp gh-pages-dist/index.html gh-pages-dist/admin/index.html && touch gh-pages-dist/.nojekyll
       - uses: actions/upload-pages-artifact@v3
