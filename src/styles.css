@@ -608,77 +608,66 @@ code {
 /* ─────────── CALENDARIO ─────────── */
 .cal-filter-bar {
   display: flex;
-  gap: 10px;
-  margin-bottom: 18px;
-  align-items: center;
-  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+/* Segmented day toggle: Domingo (primary) | Sábado */
+.day-toggle {
+  display: inline-flex;
+  gap: 4px;
+  padding: 5px;
+  background: var(--line);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 2px var(--source-tone-29);
 }
 .filter-btn {
   background: var(--paper);
-  border: 1.5px solid var(--line);
-  color: var(--ink-2);
-  padding: 8px 16px;
-  border-radius: 20px;
-  font-size: 13.5px;
+  border: none;
+  color: var(--ink-3);
+  padding: 9px 26px;
+  border-radius: 999px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  transition: 0.15s ease;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+  white-space: nowrap;
 }
 .filter-btn:hover {
-  border-color: var(--accent);
-  color: var(--ink);
+  color: var(--ink-2);
+}
+.filter-btn:active {
+  transform: scale(0.97);
 }
 .filter-btn.active {
   background: var(--navy);
   color: var(--source-tone-32);
-  border-color: var(--navy);
-  box-shadow: 0 2px 6px var(--source-tone-43);
+  box-shadow: 0 3px 10px var(--source-tone-26);
 }
 .filter-btn .dot {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   display: inline-block;
+  flex: none;
 }
 .filter-btn .dot.saturday { background: var(--source-tone-44); }
 .filter-btn .dot.sunday { background: var(--source-tone-45); }
 .filter-btn.active .dot.saturday, .filter-btn.active .dot.sunday { background: var(--source-tone-32); }
-
-/* Segmented day toggle: Domingo (primary) | Sábado */
-.day-toggle {
-  display: inline-flex;
-  gap: 0;
-  padding: 3px;
-  background: var(--line);
-  border: 1.5px solid var(--line);
-  border-radius: 22px;
-}
-.day-toggle .filter-btn {
-  border: none;
-  border-radius: 19px;
-  background: transparent;
-}
-.day-toggle .filter-btn:not(:first-child) {
-  border-left: 1px solid var(--line);
-  border-radius: 0 19px 19px 0;
-}
-.day-toggle .filter-btn:first-child {
-  border-radius: 19px 0 0 19px;
-}
 /* Domingo es el botón principal: se mantiene destacado como tal */
 .filter-btn.primary {
-  border-color: var(--navy);
-  color: var(--navy);
   font-weight: 700;
+  letter-spacing: 0.01em;
 }
 .filter-btn.primary:not(.active) {
-  background: var(--paper);
+  color: var(--navy);
+  box-shadow: inset 0 0 0 1.5px var(--navy);
 }
-.day-toggle .filter-btn.primary:not(.active) {
-  background: var(--paper);
+.filter-btn.primary:not(.active):hover {
+  color: var(--navy-2);
+  box-shadow: inset 0 0 0 1.5px var(--navy-2);
 }
 
 .calendar-grid {
