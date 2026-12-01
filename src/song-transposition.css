@@ -13,3 +13,62 @@
 .chord-prose { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 820px) { .transpose-toolbar { padding: 10px 14px; gap: 6px; } .chord-sheet { font-size: 14px; } .transpose-key { min-width: 86px; } }
 @media (max-width: 360px) { .transpose-reset { flex-basis: 100%; margin-left: 0; justify-content: flex-start; } }
+
+/* Musician workspace: original CFA tokens, independent reading controls. */
+.musician-viewer.lyrics-modal { width: min(1180px, 100%); height: min(880px, calc(100dvh - 48px)); border-radius: 8px; }
+.musician-viewer.lyrics-modal.no-video { width: min(920px, 100%); }
+.musician-viewer .lyrics-head { padding: 20px 24px; }
+.musician-viewer .lyrics-eyebrow { letter-spacing: 0; }
+.musician-viewer .lyrics-head h2 { font-size: 28px; }
+.musician-viewer .lyrics-close { border-radius: 6px; }
+.musician-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 24px; background: var(--canvas); border-bottom: 1px solid var(--line); flex-shrink: 0; }
+.musician-control-group { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--ink-3); }
+.musician-control-group + .musician-control-group { border-left: 1px solid var(--line-strong); padding-left: 16px; }
+.musician-icon, .musician-viewer .transpose-step { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; flex-shrink: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--song-go); }
+.musician-icon:hover { background: var(--accent-soft); }
+.musician-icon:focus-visible, .musician-key select:focus-visible, .musician-speed input:focus-visible { outline: 2px solid var(--song-go); outline-offset: 2px; }
+.musician-key { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.musician-key select { width: 70px; height: 34px; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; font-weight: 700; font-size: 16px; background: var(--paper); color: var(--song-go); }
+.musician-value { width: 24px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+.musician-tone { margin-left: auto; font-size: 12px; color: var(--ink-3); }
+.musician-viewer .lyrics-body { grid-template-columns: minmax(0, .85fr) minmax(0, 1.2fr); }
+.musician-viewer.no-video .lyrics-body { grid-template-columns: minmax(0, 1fr); }
+.musician-viewer .lyrics-text-wrap { padding: 28px; background: var(--paper); }
+.musician-viewer .lyrics-text-wrap[data-font-size="1"] { --reading-size: 14px; }
+.musician-viewer .lyrics-text-wrap[data-font-size="2"] { --reading-size: 16px; }
+.musician-viewer .lyrics-text-wrap[data-font-size="3"] { --reading-size: 18px; }
+.musician-viewer .lyrics-text-wrap[data-font-size="4"] { --reading-size: 20px; }
+.musician-viewer .lyrics-text-wrap[data-font-size="5"] { --reading-size: 22px; }
+.musician-viewer .chord-sheet, .musician-viewer .lyrics-text { font-size: var(--reading-size); line-height: 1.8; }
+.musician-viewer .chord-line { margin-bottom: 12px; }
+.musician-viewer .chord-symbol { font-weight: 700; }
+.musician-viewer .lyrics-video { border-radius: 6px; }
+.musician-scrollbar { display: flex; align-items: center; gap: 18px; padding: 12px 24px; border-top: 1px solid var(--line); background: var(--canvas); flex-shrink: 0; }
+.musician-scroll-toggle { min-width: 132px; height: 36px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--line-strong); color: var(--song-go); background: var(--paper); }
+.musician-scroll-toggle.is-playing { background: var(--song-go); color: var(--paper); }
+.musician-speed { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; font-size: 12px; color: var(--ink-3); }
+.musician-speed input { width: min(180px, 100%); min-width: 50px; accent-color: var(--song-go); cursor: pointer; }
+.musician-scrollbar > .musician-icon { margin-left: auto; }
+@media (max-width: 820px) {
+  .musician-viewer.lyrics-modal { height: calc(100dvh - 24px); }
+  .musician-viewer .lyrics-body { display: block; overflow-y: auto; }
+  .musician-viewer .lyrics-text-wrap { overflow-y: visible; padding: 20px 16px; }
+  .musician-toolbar { gap: 10px; padding: 10px 14px; }
+  .musician-viewer .lyrics-head { padding: 14px; }
+  .musician-viewer .lyrics-head h2 { font-size: 22px; }
+  .musician-tone { display: none; }
+  .musician-control-group + .musician-control-group { padding-left: 10px; }
+  .musician-key { gap: 4px; }
+  .musician-key > span, .musician-control-group > .icon { display: none; }
+  .musician-key select { width: 62px; }
+  .musician-scrollbar { gap: 10px; padding: 10px 14px; }
+  .musician-speed { gap: 6px; flex-direction: column; align-items: stretch; }
+  .musician-speed input { width: 100%; }
+}
+@media (max-width: 360px) {
+  .musician-toolbar { gap: 6px; padding: 8px; }
+  .musician-control-group { gap: 3px; }
+  .musician-control-group + .musician-control-group { padding-left: 6px; }
+  .musician-icon, .musician-viewer .transpose-step { width: 30px; height: 32px; min-width: 30px; }
+  .musician-key select { width: 54px; }
+}
