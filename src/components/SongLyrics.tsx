@@ -64,6 +64,10 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
     return () => { document.body.style.overflow = overflow; document.removeEventListener('keydown', keydown, true); previous?.focus(); };
   }, []);
 
+  useEffect(() => {
+    if (window.matchMedia('(max-width: 640px)').matches) setMini(true);
+  }, []);
+
   const video = youtubeId(song), link = songLink(song), lyrics = (song.lyrics ?? '').replace(/^\n+|\n+$/g, '');
   const lines = parseLyrics(lyrics), hasChords = lines.some(line => line.chords.length > 0);
   const key = originalKey(lyrics), preferFlats = key?.includes('b') ?? lyrics.includes('b');
