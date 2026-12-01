@@ -171,22 +171,29 @@ export function removeSong(id: string): void {
   commit({ ...state, songs: state.songs.filter(s => s.id !== id) });
 }
 
-/** Adds a song loaded inside a service to the repertoire without overwriting an
- *  existing entry (so manual edits in the repertoire win). */
+/** Adds a song loaded inside a service to the repertoire, updating the existing
+ *  entry when the song is already there. This way, lyrics (and other fields)
+ *  entered directly in a service list are saved to the repertoire too. */
 export function upsertSongFromService(song: Song): void {
   const name = str(song.name).trim();
   if (!name) return;
-  if (state.songs.some(s => songKey(s) === songKey(song))) return;
-  const entry: LibrarySong = {
-    id: uid('s'),
+  const data = {
     name,
     source: str(song.source),
     lead: str(song.lead),
     note: str(song.note),
     link: str(song.link),
     lyrics: str(song.lyrics),
-    updatedAt: Date.now(),
   };
+  const existing = state.songs.find(s => songKey(s) === songKey(song));
+  if (existing) {
+    commit({
+      ...state,
+      songs: sortByName(state.songs.map(s => s.id === existing.id ? { ...s, ...data, updatedAt: Date.now() } : s)),
+    });
+    return;
+  }
+  const entry: LibrarySong = { id: uid('s'), ...data, updatedAt: Date.now() };
   commit({ ...state, songs: sortByName([...state.songs, entry]) });
 }
 
