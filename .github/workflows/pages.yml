@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -20,6 +21,7 @@ jobs:
       VITE_SUPABASE_URL: https://hwbekfsmhjoiwftxjipz.supabase.co
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_jhlRtmLnrTGH_4omBceMDA_MXbjIcOR
       PAGES_BASE: /${{ github.event.repository.name }}/
+      PAGES_ARTIFACT: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -30,5 +32,19 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: gh-pages-dist
+          name: ${{ env.PAGES_ARTIFACT }}
+      - name: Esperar disponibilidad de archivos
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in $(seq 1 12); do
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq "[.artifacts[] | select(.name == \"$PAGES_ARTIFACT\" and .expired == false)] | length")
+            if [ "$count" = "1" ]; then exit 0; fi
+            sleep 5
+          done
+          echo "GitHub todavía no encuentra los archivos de esta publicación."
+          exit 1
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT }}
