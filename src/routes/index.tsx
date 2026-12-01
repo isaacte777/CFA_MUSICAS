@@ -42,6 +42,7 @@ function Index() {
   const { data: rows } = useSuspenseQuery(servicesOptions(period.year));
   const services: Record<string, Service> = Object.fromEntries(rows.map(row => [row.date, row.content]));
   const versions = Object.fromEntries(rows.map(row => [row.date, row.updatedAt]));
+  const examples = Object.fromEntries(rows.map(row => [row.date, Boolean(row.isExample)]));
   function monthDates(year: number, month: number) {
     const dates = new Map(weekendDays(year, month).map(day => [dateKey(day), day]));
     for (const row of rows) { const day = parseDate(row.date); if (day.getFullYear() === year && day.getMonth() === month) dates.set(row.date, day); }
@@ -96,11 +97,11 @@ function Index() {
       })}</div></section>}
     </main>
     <footer className="app-footer"><div className="footer-mark"><Music2 className="icon" /></div><p>CFA Músicas · Ministerio de alabanza y adoración</p></footer>
-    {selected && <ServiceViewer key={selected} date={selected} service={services[selected]} version={versions[selected] ?? null} isAdmin={auth.isAdmin} onClose={() => setSelected(null)} onSaved={key => { const d = parseDate(key); setPeriod({ year: d.getFullYear(), month: d.getMonth() }); setSelected(key); }} />}
+    {selected && <ServiceViewer key={selected} date={selected} service={services[selected]} version={versions[selected] ?? null} isExample={examples[selected] ?? false} isAdmin={auth.isAdmin} onClose={() => setSelected(null)} onSaved={key => { const d = parseDate(key); setPeriod({ year: d.getFullYear(), month: d.getMonth() }); setSelected(key); }} />}
   </>;
 }
 
-function ServiceViewer({ date, service, version, isAdmin, onClose, onSaved }: { date: string; service: Service | undefined; version: string | null; isAdmin: boolean; onClose: () => void; onSaved: (key: string) => void }) {
+function ServiceViewer({ date, service, version, isExample, isAdmin, onClose, onSaved }: { date: string; service: Service | undefined; version: string | null; isExample: boolean; isAdmin: boolean; onClose: () => void; onSaved: (key: string) => void }) {
   const [changed, setChanged] = useState(false);
   const [targetDate, setTargetDate] = useState(date);
   const [copyDate, setCopyDate] = useState('');
@@ -121,7 +122,11 @@ function ServiceViewer({ date, service, version, isAdmin, onClose, onSaved }: { 
   async function persist(copy = false) {
     setError(''); setMessage(''); setBusy(true);
     try {
-      const result = await save({ data: { date: copy ? copyDate : targetDate, content: display, originalDate: copy ? null : service ? date : null, expectedUpdatedAt: copy ? null : version } });
+      // Las listas de ejemplo (que no existen en la BD) se guardan como INSERT nuevo,
+      // sin optimistic lock: si se enviaran originalDate/expectedUpdatedAt, la función
+      // save_service buscaría una fila que no existe y fallaría con "La lista cambió".
+      const saveAsNew = copy || isExample;
+      const result = await save({ data: { date: copy ? copyDate : targetDate, content: display, originalDate: saveAsNew ? null : (service ? date : null), expectedUpdatedAt: saveAsNew ? null : version } });
       recordService(display);
       setChanged(false); setCopyOpen(false);
       await queryClient.invalidateQueries({ queryKey: ['services'] });
@@ -203,7 +208,7 @@ function ServiceViewer({ date, service, version, isAdmin, onClose, onSaved }: { 
     {isAdmin && <div className="service-actions">
       <div className="save-state">{busy ? 'Guardando…' : changed ? 'Cambios sin guardar' : service ? 'Lista guardada' : 'Nueva lista'}</div>
       <div className="service-action-buttons">
-        {service && <SourceButton className="action-icon danger" aria-label="Eliminar lista" title="Eliminar lista" disabled={busy} onClick={() => void erase()}><Trash2 /></SourceButton>}
+        {service && !isExample && <SourceButton className="action-icon danger" aria-label="Eliminar lista" title="Eliminar lista" disabled={busy} onClick={() => void erase()}><Trash2 /></SourceButton>}
         <SourceButton className="action-icon" aria-label="Copiar a otra fecha" title="Copiar a otra fecha" disabled={busy} onClick={() => setCopyOpen(open => !open)}><Copy /></SourceButton>
         {changed && <SourceButton className="action-icon" aria-label="Descartar cambios" title="Descartar cambios" disabled={busy} onClick={() => { if (window.confirm('¿Descartar los cambios sin guardar?')) { setDisplay(structuredClone(service ?? { roles: defaults.defaultRoles, voces: defaults.defaultVoces, sections: defaults.defaultSections })); setTargetDate(date); setChanged(false); setError(''); } }}><RotateCcw /></SourceButton>}
         <SourceButton className="primary-btn save-list-btn" disabled={busy || (!changed && Boolean(service))} onClick={() => void persist()}><Save className="icon" />Guardar</SourceButton>

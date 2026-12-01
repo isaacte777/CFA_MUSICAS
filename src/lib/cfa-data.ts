@@ -525,23 +525,23 @@ export const exampleServices: Record<string, Service> = {
     "roles": [
       {
         "name": "Teclado",
-        "person": "Lucas Caballero"
+        "person": "Track"
       },
       {
-        "name": "Eléctrica",
-        "person": "David Aranda"
+        "name": "Guitarra Eléctrica",
+        "person": "Track"
       },
       {
-        "name": "Electroacústica",
-        "person": "Noé Escobar"
+        "name": "Guitarra Acústica",
+        "person": "Rubén"
       },
       {
         "name": "Batería",
-        "person": "A confirmar"
+        "person": "Track"
       },
       {
         "name": "Bajo",
-        "person": "Isaac Ortega"
+        "person": "Isaac"
       },
       {
         "name": "Multimedia",
@@ -553,22 +553,22 @@ export const exampleServices: Record<string, Service> = {
       },
       {
         "name": "Sonido",
-        "person": "A confirmar"
+        "person": "Santiago"
       }
     ],
     "voces": [
-      "Heidy Fariña",
-      "Damaris Ayala",
-      "Gustavo Ayala"
+      "Rubén",
+      "Cecia",
+      "Luz"
     ],
     "sections": [
       {
         "title": "INICIO",
         "songs": [
           {
-            "name": "Fue por amor (Cfa Music)",
-            "source": "Db (Re bemol)",
-            "lead": "Heidy",
+            "name": "Gozo del Señor",
+            "source": "Cfa Music",
+            "lead": "Cecia",
             "note": ""
           }
         ]
@@ -577,32 +577,26 @@ export const exampleServices: Record<string, Service> = {
         "title": "ALABANZAS",
         "songs": [
           {
-            "name": "Glorioso dia (Passion, Kristian Stanfill)",
-            "source": "D (Re)",
-            "lead": "Gustavo",
+            "name": "Cristo basta",
+            "source": "Marco Barrientos",
+            "lead": "Rubén",
             "note": ""
           },
           {
-            "name": "Celebraremos (Cfa Music)",
-            "source": "F# (Fa sostenido)",
-            "lead": "Heidy",
-            "note": ""
-          },
-          {
-            "name": "Cristo eres hermoso (Toma tu lugar)",
-            "source": "D (Re)",
-            "lead": "Gustavo - Damaris",
+            "name": "Nada me separa",
+            "source": "Elevation Worship",
+            "lead": "Luz",
             "note": ""
           }
         ]
       },
       {
-        "title": "ADORACIÓN",
+        "title": "ADORACIONES",
         "songs": [
           {
-            "name": "Lo Harás Otra vez (Elevation Worship)",
-            "source": "Bb (Si bemol)",
-            "lead": "Gustavo",
+            "name": "Santo Espíritu",
+            "source": "Casa de alabanza",
+            "lead": "Cecia - Rubén",
             "note": ""
           }
         ]
@@ -611,20 +605,9 @@ export const exampleServices: Record<string, Service> = {
         "title": "DIEZMOS Y OFRENDAS",
         "songs": [
           {
-            "name": "Aleluya (Ingrid Rosario)",
-            "source": "E (Mi)",
-            "lead": "Damaris",
-            "note": ""
-          }
-        ]
-      },
-      {
-        "title": "SANTA CENA",
-        "songs": [
-          {
-            "name": "Admirable (Julio Melgar ft Cristine D'Clario)",
-            "source": "C (Do)",
-            "lead": "Gustavo - Damaris",
+            "name": "Mi ofrenda",
+            "source": "Cfa Music",
+            "lead": "Luz",
             "note": ""
           }
         ]
