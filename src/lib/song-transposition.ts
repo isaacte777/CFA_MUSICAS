@@ -7,6 +7,11 @@ export type LyricsLine = { text: string; chords: ChordToken[]; verse: string | n
 const shape = /^([A-G](?:#|b)?)([^/]*)(?:\/([A-G](?:#|b)?))?$/;
 const flats = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const sharps = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+// Pasted chord sheets can contain zero-width formatting characters. They have
+// no visible column, so remove them only from the display/parser copy.
+function visibleText(text: string): string {
+  return text.replace(/[\u200B\u200C\u200D\u2060\uFEFF]/g, '');
+}
 
 export function isChord(text: string): boolean {
   const match = shape.exec(text);
@@ -25,7 +30,7 @@ export function transposeChord(text: string, semitones: number, preferFlats = te
 }
 
 export function chordTokens(line: string): ChordToken[] {
-  const tokens = [...line.matchAll(/\S+/g)];
+  const tokens = [...visibleText(line).matchAll(/\S+/g)];
   const chords: ChordToken[] = [];
   for (const token of tokens) {
     if (/^[|:()[\]{}]+$/.test(token[0])) continue;
@@ -37,7 +42,7 @@ export function chordTokens(line: string): ChordToken[] {
 }
 
 export function parseLyrics(lyrics: string): LyricsLine[] {
-  const lines = lyrics.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n');
+  const lines = visibleText(lyrics).replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n');
   const result: LyricsLine[] = [];
   for (let i = 0; i < lines.length; i++) {
     const text = lines[i] ?? '';
@@ -51,14 +56,14 @@ export function parseLyrics(lyrics: string): LyricsLine[] {
 }
 
 export function originalKey(lyrics: string): string | null {
-  const declared = /^\s*(?:Tono|Tonalidad|Key)\s*:\s*([A-G](?:#|b)?(?:m|maj|min)?)(?=\s|$)/im.exec(lyrics)?.[1];
+  const declared = /^\s*(?:Tono|Tonalidad|Key)\s*:\s*([A-G](?:#|b)?(?:m|maj|min)?)(?=\s|$)/im.exec(visibleText(lyrics))?.[1];
   if (declared && isChord(declared)) return declared;
   const first = parseLyrics(lyrics).flatMap(line => line.chords)[0]?.text;
   return first?.match(/^[A-G](?:#|b)?/)?.[0] ?? null;
 }
 
 export function transposeKeyLine(line: string, semitones: number, preferFlats: boolean): string {
-  return line.replace(/^(\s*(?:Tono|Tonalidad|Key)\s*:\s*)([A-G](?:#|b)?(?:m|maj|min)?)(?=\s|$)/i,
+  return visibleText(line).replace(/^(\s*(?:Tono|Tonalidad|Key)\s*:\s*)([A-G](?:#|b)?(?:m|maj|min)?)(?=\s|$)/i,
     (_, prefix: string, key: string) => `${prefix}${transposeChord(key, semitones, preferFlats)}`);
 }
 
