@@ -1,0 +1,36 @@
+name: Publicar en Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: cloudflare-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      # Usa la misma fuente de datos (Supabase) que el despliegue de GitHub Pages,
+      # para que ambas páginas muestren las mismas listas, canciones y datos.
+      VITE_SUPABASE_URL: https://hwbekfsmhjoiwftxjipz.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_jhlRtmLnrTGH_4omBceMDA_MXbjIcOR
+      # Cloudflare Pages sirve el sitio desde la raíz (/), no desde un subdirectorio.
+      PAGES_BASE: /
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install
+      - run: bunx vite build --config vite.pages.config.ts
+      - run: mkdir -p gh-pages-dist/reset-password gh-pages-dist/admin && cp gh-pages-dist/index.html gh-pages-dist/404.html && cp gh-pages-dist/index.html gh-pages-dist/reset-password/index.html && cp gh-pages-dist/index.html gh-pages-dist/admin/index.html && touch gh-pages-dist/.nojekyll
+      - name: Deploy a Cloudflare Pages (proyecto cfa-musicas)
+        run: bunx wrangler pages deploy gh-pages-dist --project-name cfa-musicas
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
