@@ -624,5 +624,81 @@ export const exampleServices: Record<string, Service> = {
         ]
       }
     ]
+  },
+  "2026-12-13": {
+    "roles": [
+      { "name": "Teclado", "person": "Track" },
+      { "name": "Guitarra Eléctrica", "person": "Track" },
+      { "name": "Guitarra Acústica", "person": "Rubén" },
+      { "name": "Batería", "person": "Track" },
+      { "name": "Bajo", "person": "Isaac" },
+      { "name": "Multimedia", "person": "Yoel" },
+      { "name": "Redes", "person": "Equipo Creativo" },
+      { "name": "Sonido", "person": "Santiago" }
+    ],
+    "voces": ["Cecia", "Rubén", "Giuli"],
+    "sections": [
+      { "title": "INICIO", "songs": [{ "name": "Aleluya", "source": "Cfa Music", "lead": "Cecia", "note": "" }] },
+      { "title": "ALABANZAS", "songs": [
+        { "name": "Hosanna", "source": "Hillsong", "lead": "Rubén", "note": "" },
+        { "name": "Rey de gloria", "source": "Passion", "lead": "Giuli", "note": "" },
+        { "name": "Digno es el Señor", "source": "Hillsong", "lead": "Rubén", "note": "" }
+      ]},
+      { "title": "ADORACIONES", "songs": [
+        { "name": "Espíritu Santo ven", "source": "Toma tu lugar", "lead": "Cecia - Rubén", "note": "" }
+      ]},
+      { "title": "DIEZMOS Y OFRENDAS", "songs": [{ "name": "Tu fidelidad", "source": "Marcos Witt", "lead": "Rubén", "note": "" }] },
+      { "title": "FINAL", "songs": [{ "name": "A conversar", "source": "", "lead": "Cecia", "note": "" }] }
+    ]
+  },
+  "2026-12-20": {
+    "roles": [
+      { "name": "Teclado", "person": "Track" },
+      { "name": "Guitarra Eléctrica", "person": "Track" },
+      { "name": "Guitarra Acústica", "person": "Rubén" },
+      { "name": "Batería", "person": "Track" },
+      { "name": "Bajo", "person": "Isaac" },
+      { "name": "Multimedia", "person": "Yoel" },
+      { "name": "Redes", "person": "Equipo Creativo" },
+      { "name": "Sonido", "person": "Santiago" }
+    ],
+    "voces": ["Heidy", "Cecia", "Rubén", "Gustavo"],
+    "sections": [
+      { "title": "INICIO", "songs": [{ "name": "Navidad es Jesús", "source": "Cfa Music", "lead": "Heidy", "note": "" }] },
+      { "title": "ALABANZAS", "songs": [
+        { "name": "Ángeles cantando están", "source": "Tradicional", "lead": "Cecia", "note": "" },
+        { "name": "El Salvador nació", "source": "Cfa Music", "lead": "Rubén", "note": "" }
+      ]},
+      { "title": "ADORACIONES", "songs": [
+        { "name": "Noche de paz", "source": "Villancico", "lead": "Gustavo - Heidy", "note": "" }
+      ]},
+      { "title": "DIEZMOS Y OFRENDAS", "songs": [{ "name": "Doy gracias", "source": "Cfa Music", "lead": "Rubén", "note": "" }] },
+      { "title": "FINAL", "songs": [{ "name": "Felicitaciones", "source": "", "lead": "Todo el equipo", "note": "" }] }
+    ]
+  },
+  "2026-12-27": {
+    "roles": [
+      { "name": "Teclado", "person": "Track" },
+      { "name": "Guitarra Eléctrica", "person": "Track" },
+      { "name": "Guitarra Acústica", "person": "Rubén" },
+      { "name": "Batería", "person": "Track" },
+      { "name": "Bajo", "person": "Isaac" },
+      { "name": "Multimedia", "person": "Yoel" },
+      { "name": "Redes", "person": "Equipo Creativo" },
+      { "name": "Sonido", "person": "Santiago" }
+    ],
+    "voces": ["Rubén", "Cecia", "Luz"],
+    "sections": [
+      { "title": "INICIO", "songs": [{ "name": "Cuan grande es Él", "source": "Tradicional", "lead": "Rubén", "note": "" }] },
+      { "title": "ALABANZAS", "songs": [
+        { "name": "Temprano yo te buscaré", "source": "Marcos Witt", "lead": "Cecia", "note": "" },
+        { "name": "Poderoso Dios", "source": "Miel San Marcos", "lead": "Luz", "note": "" }
+      ]},
+      { "title": "ADORACIONES", "songs": [
+        { "name": "Tú eres mi refugio", "source": "Cfa Music", "lead": "Rubén - Luz", "note": "" }
+      ]},
+      { "title": "DIEZMOS Y OFRENDAS", "songs": [{ "name": "Ofrenda de amor", "source": "Cfa Music", "lead": "Cecia", "note": "" }] },
+      { "title": "FINAL", "songs": [{ "name": "A conversar", "source": "", "lead": "", "note": "" }] }
+    ]
   }
 };
