@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Library, Music2, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Library, LockKeyhole, Music2, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import {
   addPerson,
   addRole,
@@ -60,7 +60,17 @@ function Repertorio() {
       </header>
 
       <main className="repertorio-main">
-        {!mounted ? (
+        {!auth.isAdmin ? (
+          <div className="repertorio-locked">
+            <div className="locked-card">
+              <LockKeyhole className="locked-icon" />
+              <h2>Acceso de administrador</h2>
+              <p>El repertorio de canciones y convocados está disponible para administradores. Iniciá sesión para ver, editar y reutilizar el material del ministerio.</p>
+              <Link to="/" className="primary-btn">Volver al calendario</Link>
+              <p className="locked-hint">Usá “Administrar” en la cabecera para iniciar sesión.</p>
+            </div>
+          </div>
+        ) : !mounted ? (
           <p className="hint">Cargando repertorio…</p>
         ) : (
           <>
@@ -143,7 +153,7 @@ function SongsTab({
       {songs.length === 0 ? (
         <p className="hint">{query ? `No hay canciones para “${query}”.` : 'Aún no hay canciones en el repertorio.'}</p>
       ) : (
-        <div className="song-grid">
+        <div className={`song-grid ${songs.length >= 12 ? 'is-scroll' : ''}`}>
           {songs.map(song => (
             <article className="song-card" key={song.id}>
               <div className="song-card-head">

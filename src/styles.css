@@ -2493,3 +2493,47 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .song-form-grid { grid-template-columns: 1fr; }
   .song-grid { grid-template-columns: 1fr; }
 }
+
+/* Grid de canciones con scroll a partir de 12 elementos */
+.song-grid.is-scroll {
+  max-height: 76vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 3px 8px 3px 3px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.song-grid.is-scroll::-webkit-scrollbar { width: 10px; }
+.song-grid.is-scroll::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 999px; border: 3px solid var(--canvas); }
+.song-grid.is-scroll::-webkit-scrollbar-thumb:hover { background: var(--ink-4); }
+.song-grid.is-scroll::-webkit-scrollbar-track { background: transparent; }
+
+/* Acceso bloqueado para no administradores */
+.repertorio-locked { display: grid; place-items: center; min-height: 60vh; padding: 24px; }
+.locked-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 36px 32px;
+  max-width: 460px;
+  text-align: center;
+  box-shadow: var(--shadow-xs);
+}
+.locked-icon {
+  width: 46px; height: 46px;
+  margin: 0 auto 16px;
+  display: grid; place-items: center;
+  border-radius: 13px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.locked-icon .icon { width: 22px; height: 22px; }
+.locked-card h2 { margin: 0 0 10px; font-family: var(--font-display); font-size: 21px; font-weight: 700; }
+.locked-card p { margin: 0 0 18px; color: var(--ink-3); font-size: 14px; line-height: 1.6; }
+.locked-card .primary-btn { width: 100%; justify-content: center; }
+.locked-hint { margin-top: 14px !important; font-size: 12.5px !important; color: var(--ink-4) !important; }
+
+@media (max-width: 640px) {
+  .song-grid.is-scroll { max-height: 68vh; }
+  .locked-card { padding: 28px 22px; }
+}
