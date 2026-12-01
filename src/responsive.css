@@ -1,0 +1,25 @@
+/* Loaded after styles.css (see __root.tsx): sign-in window and phone layout fixes. */
+/* Administrator sign-in window: floats over the calendar with a soft blurred backdrop. */
+.overlay.admin-overlay { z-index: 120; align-items: center; justify-content: center; padding: 24px 16px; background: color-mix(in oklab, var(--ink) 22%, transparent); backdrop-filter: blur(12px) saturate(1.1); }
+.admin-modal { width: min(420px, 100%); margin: auto; }
+.admin-modal .login-card { width: 100%; margin: 0; max-height: calc(100dvh - 48px); overflow-y: auto; }
+.login-card { box-sizing: border-box; max-width: 100%; }
+.login-card h1 { margin: 16px 0 6px; font-family: var(--font-display); font-size: 22px; font-weight: 700; line-height: 1.25; color: var(--ink); }
+.login-card .account-link { width: 100%; }
+@media (max-width: 640px) {
+  .overlay.admin-overlay { padding: 16px 14px; }
+  .login-card { width: 100%; margin: auto; }
+  .admin-modal .login-card { padding: 26px 20px; max-height: calc(100dvh - 32px); }
+  .auth-page { padding: 16px 14px; }
+}
+@media print { .admin-overlay { display: none !important; } }
+
+/* "Escuchar" stays compact on phones so it never squeezes or overlaps the song name. */
+.cfa-song > span { flex: 1 1 auto; overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .song-go { width: 30px; height: 30px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+  .song-go .icon { width: 14px; height: 14px; }
+  .cfa-song { gap: 6px; }
+  .mini-song .song-go { width: 24px; height: 24px; padding: 0; font-size: 0; vertical-align: middle; }
+}
+.admin-modal-host { display: contents; }

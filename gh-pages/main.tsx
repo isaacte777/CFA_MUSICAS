@@ -6,6 +6,7 @@ import { routeTree } from '@/routeTree.gen';
 import { AdminAuthProvider } from '@/components/AdminAuthProvider';
 import { AdminDialog } from '@/components/AdminDialog';
 import '@/styles.css';
+import '@/responsive.css';
 
 // The static document already owns html/head/body; keep the SSR shell out of this React root.
 routeTree.options.shellComponent = ({ children }: { children: ReactNode }) => children;

@@ -20,10 +20,12 @@ vi.mock('@/components/AdminAuthProvider', () => ({
 describe('Administrator sign-in', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('offers no public account creation or password recovery action', () => {
+  it('offers only sign-in: no account creation, first visit or password recovery', () => {
     render(<AdminDialog onClose={vi.fn()} />);
     expect(screen.queryByRole('button', { name: /crear cuenta/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /contraseña/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Primera visita' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /olvidé mi contraseña/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Volver al calendario' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Iniciar sesión' })).toBeEnabled();
   });
 

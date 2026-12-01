@@ -11,7 +11,9 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import { AdminAuthProvider } from "@/components/AdminAuthProvider";
+import { AdminModalHost } from "@/components/AdminModalHost";
 import appCss from "../styles.css?url";
+import responsiveCss from "../responsive.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -95,6 +97,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "stylesheet", href: responsiveCss },
       { rel: "icon", href: `${import.meta.env.BASE_URL}favicon.png`, type: "image/png" },
     ],
   }),
@@ -124,7 +127,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <AdminAuthProvider><Outlet /></AdminAuthProvider>
+      <AdminAuthProvider><AdminModalHost><Outlet /></AdminModalHost></AdminAuthProvider>
     </QueryClientProvider>
   );
 }
