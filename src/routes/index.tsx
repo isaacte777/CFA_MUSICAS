@@ -1,6 +1,6 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil, Save, Trash2, Copy, RotateCcw } from 'lucide-react';
+import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil, Save, Trash2, Copy, RotateCcw, Library } from 'lucide-react';
 import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
@@ -12,6 +12,7 @@ import { ScheduleEditor } from '@/components/ScheduleEditor';
 import { SongLyricsButton } from '@/components/SongLyrics';
 import logo from '@/assets/cfa-logo.png.asset.json';
 import { MONTHS, DAYS, defaults, weekendDays, serviceSongs, dateKey, parseDate, longDate, songLink, type Service } from '@/lib/cfa-data';
+import { recordService } from '@/lib/library-data';
 
 export const Route = createFileRoute('/')({
   head: () => ({ meta: [
@@ -60,7 +61,7 @@ function Index() {
     <header className="app-header"><div className="header-inner">
       <div className="brand"><div className="brand-logo"><img src={logo.url} alt="CFA Artes" className="logo-img" /></div><div className="brand-text"><h1>CFA Músicas</h1><p>Calendario de Ministerio · Artes Caacupé</p></div></div>
       <nav className="main-nav" role="tablist" aria-label="Secciones">{nav.map(item => <SourceButton key={item.key} className={`nav-btn ${tab === item.key ? 'active' : ''}`} role="tab" aria-selected={tab === item.key} aria-controls={`tab-${item.key}`} onClick={() => setTab(item.key)}><item.icon className="icon" />{item.label}</SourceButton>)}</nav>
-      <div className="header-actions"><SourceButton className="ghost-btn" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" />Imprimir</SourceButton><SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`}><LockKeyhole className="icon" />{auth.isAdmin ? "Administradores" : "Administrar"}</a></SourceButton></div>
+      <div className="header-actions"><SourceButton className="ghost-btn" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" />Imprimir</SourceButton><SourceButton asChild className="ghost-btn rep-open"><Link to="/repertorio"><Library className="icon" />Repertorio</Link></SourceButton><SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`}><LockKeyhole className="icon" />{auth.isAdmin ? "Administradores" : "Administrar"}</a></SourceButton></div>
     </div></header>
     <div className="sub-bar"><div className="sub-bar-inner"><div className="period-nav">
       <SourceButton className="arrow-btn" aria-label="Anterior" onClick={() => move(-1)}><ChevronLeft className="icon" /></SourceButton>
@@ -121,6 +122,7 @@ function ServiceViewer({ date, service, version, isAdmin, onClose, onSaved }: { 
     setError(''); setMessage(''); setBusy(true);
     try {
       const result = await save({ data: { date: copy ? copyDate : targetDate, content: display, originalDate: copy ? null : service ? date : null, expectedUpdatedAt: copy ? null : version } });
+      recordService(display);
       setChanged(false); setCopyOpen(false);
       await queryClient.invalidateQueries({ queryKey: ['services'] });
       await queryClient.ensureQueryData(servicesOptions(parseDate(result.date).getFullYear()));

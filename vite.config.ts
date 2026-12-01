@@ -15,4 +15,8 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  // Accept requests from the preview proxy host (sandbox preview environment).
+  vite: {
+    server: { host: true, allowedHosts: true },
+  },
 });
