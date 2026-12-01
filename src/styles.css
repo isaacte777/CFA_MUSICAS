@@ -302,14 +302,15 @@
 }
 
 * { box-sizing: border-box; }
-html {
-  scroll-behavior: smooth;
-  -webkit-text-size-adjust: 100%;
-  -webkit-tap-highlight-color: transparent;
+html, body, #root {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
 }
 
 body {
-  margin: 0;
   font-family: var(--font);
   background: var(--canvas);
   color: var(--ink);
@@ -585,9 +586,11 @@ code {
 
 /* ─────────── MAIN / TABS ─────────── */
 .app-main {
+  flex: 1;
   max-width: 1240px;
   margin: 0 auto;
   padding: 28px 26px 44px;
+  width: 100%;
 }
 .tab-panel { display: none; animation: fade 0.28s ease; }
 .tab-panel.active { display: block; }
