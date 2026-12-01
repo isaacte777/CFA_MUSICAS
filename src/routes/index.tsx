@@ -31,7 +31,7 @@ function SourceButton(props: ComponentProps<typeof Button>) {
   return <Button variant="source" size="source" {...props} />;
 }
 
-type Tab = 'calendar' | 'month' | 'year';
+type Tab = 'calendar' | 'year';
 function Index() {
   const [period, setPeriod] = useState({ year: 2026, month: 10 });
   const [tab, setTab] = useState<Tab>('calendar');
@@ -56,7 +56,7 @@ function Index() {
     setPeriod(p => { const next = new Date(p.year, p.month + delta, 1); return { year: next.getFullYear(), month: next.getMonth() }; });
   }
   function today() { const now = new Date(); setPeriod({ year: now.getFullYear(), month: now.getMonth() }); }
-  const nav = [{ key: 'calendar' as const, label: 'Calendario', icon: CalendarDays }, { key: 'month' as const, label: 'Lista del mes', icon: List }, { key: 'year' as const, label: 'Año completo', icon: Grid2X2 }];
+  const nav = [{ key: 'calendar' as const, label: 'Calendario', icon: CalendarDays }, { key: 'year' as const, label: 'Año completo', icon: Grid2X2 }];
   return <>
     <header className="app-header"><div className="header-inner">
       <div className="brand"><div className="brand-logo"><img src={logo.url} alt="CFA Artes" className="logo-img" /></div><div className="brand-text"><h1>CFA Músicas</h1><p>Calendario de Ministerio · Artes Caacupé</p></div></div>
@@ -81,12 +81,6 @@ function Index() {
           return <SourceButton key={key} className={`m-day ${service ? 'has-list' : ''}`} aria-label={longDate(date)} onClick={() => setSelected(key)}><span className="m-day-num">{date.getDate()}</span><span className="m-day-info"><span className={`m-day-dow ${dow}`}>{DAYS[date.getDay()]} · {date.getDate()} de {MONTHS[period.month]}</span><span className="m-day-sub">{service ? `${songs.length} canciones · ${songs.slice(0,2).map(s => s.name).join(' · ')}` : 'Sin lista todavía'}</span></span><span className={`m-day-status ${service ? 'ok' : ''}`}>{service ? <Check className="icon" /> : <ChevronRight className="icon" />}</span></SourceButton>;
         })}</div>{!filtered.length && <p className="hint">No hay servicios que coincidan con los filtros seleccionados.</p>}
       </section>}
-      {tab === 'month' && <section key={`m-${period.year}-${period.month}`} id="tab-month" className="tab-panel active" role="tabpanel"><div className="month-list">{days.map(date => {
-        const key = dateKey(date), service = services[key], songs = serviceSongs(service), isOpen = expanded === key;
-        return <article key={key} className={`month-item ${isOpen ? 'open' : ''}`}><SourceButton className="month-item-head" aria-expanded={isOpen} aria-controls={`month-body-${key}`} onClick={() => setExpanded(isOpen ? null : key)}><div className="date-chip"><div className="dow">{date.getDay() === 0 ? 'DOM' : 'SÁB'}</div><div className="dnum">{date.getDate()}</div></div><div className="month-item-title"><h3>{longDate(date)}</h3><p>{service ? `${songs.length} canciones · ${service.roles.filter(r => r.person).length} en equipo` : 'Aún no se cargó la lista'}</p></div><span className={`status-pill ${service ? 'ok' : 'empty'}`}>{service && <Check className="icon" />}{service ? 'Cargada' : 'Pendiente'}</span><span className="chev"><ChevronDown className="icon" /></span></SourceButton><div className="month-item-body" id={`month-body-${key}`}>
-          {service ? <><div className="mini-people">{service.roles.filter(r => r.person).map((r,i) => <div key={i}><strong>{r.name}:</strong> {r.person}</div>)}<div><strong>Voces:</strong> {service.voces.filter(Boolean).join(', ')}</div></div><div className="mini-songs">{songs.map((s,i) => <span className="mini-song" key={i}><Music2 className="icon" />{s.name}{s.source && <em>({s.source})</em>}<SongLyricsButton song={s} />{s.lead && ` · ${s.lead}`}</span>)}</div><SourceButton className="primary-btn mt-3" onClick={() => setSelected(key)}>Abrir planilla completa</SourceButton></> : <p className="hint">Esta fecha todavía no tiene lista cargada.</p>}
-        </div></article>;
-      })}</div></section>}
       {tab === 'year' && <section key={`y-${period.year}`} id="tab-year" className="tab-panel active" role="tabpanel"><div className="year-grid">{MONTHS.map((month,m) => {
         const monthDays = monthDates(period.year,m), filled = monthDays.filter(d => services[dateKey(d)]).length;
         return <article className="month-card" key={month}><div className="month-card-head"><h3>{month}</h3><span>{filled}/{monthDays.length} listas</span></div><div className="month-card-body">{monthDays.map(date => {
