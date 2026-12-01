@@ -2,7 +2,7 @@
 // Se guarda solo en el navegador (localStorage) para no depender del esquema de la
 // base de datos. Cada administrador construye su propio repertorio mientras carga listas;
 // el mismo dato alimenta el selector rápido dentro del editor de planillas.
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { exampleServices, type Service, type Song } from '@/lib/cfa-data';
 
 export type LibrarySong = {
@@ -55,7 +55,13 @@ function seedState(): LibraryState {
       for (const song of section.songs) {
         if (!str(song.name).trim()) continue;
         const key = songKey(song);
-        if (songs.some(s => songKey(s) === key)) continue;
+        const previous = songs.find(s => songKey(s) === key);
+        if (previous) {
+          for (const field of ['link', 'note', 'lyrics'] as const) {
+            if (str(song[field]).trim()) previous[field] = str(song[field]);
+          }
+          continue;
+        }
         songs.push({
           id: `seed:${key}`,
           name: str(song.name),
@@ -147,7 +153,7 @@ export function initLibrary() {
   emit();
 }
 
-if (typeof window !== 'undefined') initLibrary();
+const serverSnapshot = state;
 
 function commit(next: LibraryState) {
   state = next;
@@ -157,8 +163,11 @@ function commit(next: LibraryState) {
 
 // ── Mutations ──────────────────────────────────────────────────────────────────
 export function addSong(input: Omit<LibrarySong, 'id' | 'updatedAt'>): LibrarySong {
-  const song: LibrarySong = { ...input, id: uid('s'), updatedAt: Date.now() };
-  commit({ ...state, songs: sortByName([...state.songs, song]) });
+  initLibrary();
+  const songs = mergeServiceSongs(state.songs, [input], Date.now());
+  const song = songs.find(entry => songKey(entry) === songKey(input));
+  if (!song) throw new Error('Ingresa el nombre de la canción.');
+  if (songs !== state.songs) commit({ ...state, songs });
   return song;
 }
 
@@ -174,27 +183,48 @@ export function removeSong(id: string): void {
 /** Adds a song loaded inside a service to the repertoire, updating the existing
  *  entry when the song is already there. This way, lyrics (and other fields)
  *  entered directly in a service list are saved to the repertoire too. */
-export function upsertSongFromService(song: Song): void {
-  const name = str(song.name).trim();
-  if (!name) return;
-  const data = {
-    name,
-    source: str(song.source),
-    lead: str(song.lead),
-    note: str(song.note),
-    link: str(song.link),
-    lyrics: str(song.lyrics),
-  };
-  const existing = state.songs.find(s => songKey(s) === songKey(song));
-  if (existing) {
-    commit({
-      ...state,
-      songs: sortByName(state.songs.map(s => s.id === existing.id ? { ...s, ...data, updatedAt: Date.now() } : s)),
-    });
-    return;
+export function mergeServiceSongs(library: LibrarySong[], incoming: Song[], updatedAt: number): LibrarySong[] {
+  let next = library;
+  for (const song of incoming) {
+    if (!str(song.name).trim()) continue;
+    const data = toLibraryInput(song);
+    data.name = data.name.trim();
+    data.source = data.source.trim();
+    const existing = next.find(entry => songKey(entry) === songKey(data));
+    if (!existing) {
+      next = [...next, { ...data, id: `song:${songKey(data)}`, updatedAt }];
+      continue;
+    }
+    const merged = { ...existing };
+    for (const field of ['name', 'source', 'lead', 'note', 'link', 'lyrics'] as const) {
+      // A list without lyrics/video/key must never erase the complete repertoire entry.
+      if (data[field].trim() && (!existing[field].trim() || updatedAt >= existing.updatedAt)) {
+        merged[field] = data[field];
+      }
+    }
+    if (Object.keys(data).some(field => merged[field as keyof typeof data] !== existing[field as keyof typeof data])) {
+      merged.updatedAt = Math.max(existing.updatedAt, updatedAt);
+      next = next.map(entry => entry.id === existing.id ? merged : entry);
+    }
   }
-  const entry: LibrarySong = { id: uid('s'), ...data, updatedAt: Date.now() };
-  commit({ ...state, songs: sortByName([...state.songs, entry]) });
+  return next === library ? library : sortByName(next);
+}
+
+export function upsertSongFromService(song: Song): void {
+  initLibrary();
+  const songs = mergeServiceSongs(state.songs, [song], Date.now());
+  if (songs !== state.songs) commit({ ...state, songs });
+}
+
+/** Rebuild missing repertoire details from already-saved lists; never writes to the database. */
+export function recordSavedServices(rows: ReadonlyArray<{ content: Service; updatedAt: string }>): void {
+  initLibrary();
+  let songs = state.songs;
+  for (const row of [...rows].sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))) {
+    const version = Date.parse(row.updatedAt);
+    songs = mergeServiceSongs(songs, row.content.sections.flatMap(section => section.songs), Number.isFinite(version) ? version : 0);
+  }
+  if (songs !== state.songs) commit({ ...state, songs });
 }
 
 function upsertEntry(list: LibraryEntry[], name: string, prefix: string): LibraryEntry[] {
@@ -223,8 +253,9 @@ export function removeRole(id: string): void {
 
 /** Records every song, musician and role from a saved service into the repertoire. */
 export function recordService(service: Service): void {
-  let next = state;
-  for (const section of service.sections) for (const song of section.songs) upsertSongFromService(song);
+  initLibrary();
+  const songs = mergeServiceSongs(state.songs, service.sections.flatMap(section => section.songs), Date.now());
+  let next = songs === state.songs ? state : { ...state, songs };
   for (const role of service.roles) {
     next = { ...next, roles: upsertEntry(next.roles, role.name, 'r'), people: upsertEntry(next.people, role.person, 'p') };
   }
@@ -252,7 +283,8 @@ function getSnapshot(): LibraryState {
 /** Reactive access to the repertoire. Returns the seeded state on the server and
  *  the persisted state after the client has mounted. */
 export function useLibrary(): LibraryState {
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  useEffect(() => initLibrary(), []);
+  return useSyncExternalStore(subscribe, getSnapshot, () => serverSnapshot);
 }
 
 export function useLibrarySongs(): LibrarySong[] {
