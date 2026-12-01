@@ -35,8 +35,7 @@ type Tab = 'calendar' | 'month' | 'year';
 function Index() {
   const [period, setPeriod] = useState({ year: 2026, month: 10 });
   const [tab, setTab] = useState<Tab>('calendar');
-  const [saturdays, setSaturdays] = useState(true);
-  const [sundays, setSundays] = useState(true);
+  const [dayFilter, setDayFilter] = useState<'sunday' | 'saturday'>('sunday');
   const [selected, setSelected] = useState<string | null>(null);
   const auth = useAdminAuth();
   const { data: rows } = useSuspenseQuery(servicesOptions(period.year));
@@ -51,7 +50,7 @@ function Index() {
   const [expanded, setExpanded] = useState<string | null>(null);
   useEffect(() => { const now = new Date(); setPeriod({ year: now.getFullYear(), month: now.getMonth() }); }, []);
   const days = monthDates(period.year, period.month);
-  const filtered = days.filter(d => d.getDay() === 0 ? sundays : d.getDay() === 6 ? saturdays : true);
+  const filtered = days.filter(d => (d.getDay() === 0 ? 'sunday' : d.getDay() === 6 ? 'saturday' : '') === dayFilter);
   function move(delta: number) {
     if (tab === 'year') { setPeriod(p => ({ ...p, year: p.year + delta })); return; }
     setPeriod(p => { const next = new Date(p.year, p.month + delta, 1); return { year: next.getFullYear(), month: next.getMonth() }; });
@@ -71,7 +70,7 @@ function Index() {
     </div><div className="legend"><span className="legend-item"><i className="dot sunday" />Domingo</span><span className="legend-item"><i className="dot saturday" />Sábado</span><span className="legend-item"><i className="dot filled" />Con lista cargada</span></div></div></div>
     <main className="app-main">
       {auth.isAdmin && <div className="calendar-admin-bar"><div><strong>Calendario de servicios</strong><span>Administrador</span></div><SourceButton className="primary-btn" onClick={() => { const day = days.find(d => !services[dateKey(d)]) ?? new Date(period.year, period.month + 1, 1); setSelected(dateKey(day)); }}><Plus className="icon" />Nueva lista</SourceButton></div>}
-      {tab === 'calendar' && <section key={`c-${period.year}-${period.month}`} id="tab-calendar" className="tab-panel active" role="tabpanel"><div className="cal-filter-bar"><SourceButton className={`filter-btn ${saturdays ? 'active' : ''}`} aria-pressed={saturdays} onClick={() => setSaturdays(s => !s)}><span className="dot saturday" />Sábados</SourceButton><SourceButton className={`filter-btn ${sundays ? 'active' : ''}`} aria-pressed={sundays} onClick={() => setSundays(s => !s)}><span className="dot sunday" />Domingos</SourceButton></div>
+      {tab === 'calendar' && <section key={`c-${period.year}-${period.month}`} id="tab-calendar" className="tab-panel active" role="tabpanel"><div className="cal-filter-bar"><div className="day-toggle" role="group" aria-label="Filtrar por día"><SourceButton className={`filter-btn primary ${dayFilter === 'sunday' ? 'active' : ''}`} aria-pressed={dayFilter === 'sunday'} onClick={() => setDayFilter('sunday')}><span className="dot sunday" />Domingos</SourceButton><SourceButton className={`filter-btn ${dayFilter === 'saturday' ? 'active' : ''}`} aria-pressed={dayFilter === 'saturday'} onClick={() => setDayFilter('saturday')}><span className="dot saturday" />Sábados</SourceButton></div></div>
         <div className="calendar-grid">{filtered.map(date => {
           const key = dateKey(date), service = services[key], songs = serviceSongs(service), dow = date.getDay() === 0 ? 'sunday' : 'saturday';
           const leads = [...new Set(songs.map(s => s.lead).filter(Boolean))];
