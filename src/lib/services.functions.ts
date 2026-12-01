@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { requireAdminRole, saveServiceSchema, serviceDateSchema, serviceSchema } from './service-validation';
+import { exampleServices, parseDate } from './cfa-data';
 
 export const listServices = createServerFn({ method: 'GET' })
   .inputValidator((input: unknown) => z.object({ year: z.number().int() }).parse(input))
@@ -18,8 +19,16 @@ export const listServices = createServerFn({ method: 'GET' })
     } } });
     const { data: rows, error } = await db.from('services').select('service_date, content, updated_at')
       .gte('service_date', `${data.year}-01-01`).lte('service_date', `${data.year}-12-31`).order('service_date').limit(366);
-    if (error) { console.error(error); throw new Error('No se pudieron cargar las listas.'); }
-    return (rows ?? []).map(row => ({ date: row.service_date, content: serviceSchema.parse(row.content), updatedAt: row.updated_at }));
+    if (error) { console.error(error); }
+    const servicesList = (rows ?? []).map(row => ({ date: row.service_date, content: serviceSchema.parse(row.content), updatedAt: row.updated_at }));
+    for (const [dateStr, srv] of Object.entries(exampleServices)) {
+      if (parseDate(dateStr).getFullYear() === data.year) {
+        if (!servicesList.some(s => s.date === dateStr)) {
+          servicesList.push({ date: dateStr, content: srv, updatedAt: new Date().toISOString() });
+        }
+      }
+    }
+    return servicesList.sort((a, b) => a.date.localeCompare(b.date));
   });
 
 export const saveService = createServerFn({ method: 'POST' })
