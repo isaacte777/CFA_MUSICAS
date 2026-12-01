@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ExternalLink, Music2, ScrollText, X, Minus, Plus, RotateCcw } from 'lucide-react';
+import { ExternalLink, Music2, ScrollText, X, Minus, Plus, RotateCcw, Minimize2, Maximize2 } from 'lucide-react';
 import { songLink, youtubeId, type Song } from '@/lib/cfa-data';
 import { Button } from '@/components/ui/button';
 import { chordSegments, originalKey, parseLyrics, transposeChord, transposeKeyLine } from '@/lib/song-transposition';
@@ -11,13 +11,14 @@ export function SongLyricsButton({ song }: { song: Song }) {
   const [open, setOpen] = useState(false);
   if (!song.name) return null;
   return <>
-    <Button variant="source" size="source" type="button" className="song-go song-lyrics" aria-label={`Ver letra de ${song.name}`} title="Ver letra" onClick={e => { e.stopPropagation(); setOpen(true); }}><ScrollText className="icon" />Letra</Button>
+    <Button variant="source" size="source" type="button" className="song-go song-lyrics" aria-label={`Ver letra de ${song.name}`} title="Ver letra" onClick={e => { e.stopPropagation(); setOpen(true); }}><ScrollText className="icon" /></Button>
     {open && createPortal(<LyricsWindow song={song} onClose={() => setOpen(false)} />, document.body)}
   </>;
 }
 
 function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
   const [semitones, setSemitones] = useState(0);
+  const [mini, setMini] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const close = useRef(onClose); close.current = onClose;
   useEffect(() => {
@@ -60,7 +61,9 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
       <div className="lyrics-body">
         {link && <div className="lyrics-media">
           {video
-            ? <div className="lyrics-video"><iframe src={`https://www.youtube-nocookie.com/embed/${video}?rel=0`} title={`Video de ${song.name}`} allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div>
+            ? <div className={`lyrics-player ${mini ? 'is-mini' : ''}`}><div className="lyrics-video"><iframe src={`https://www.youtube-nocookie.com/embed/${video}?rel=0`} title={`Video de ${song.name}`} allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div>
+              <div className="mini-info" aria-hidden={!mini}><span className="mini-eq"><i /><i /><i /><i /></span><span className="mini-text"><strong>{song.name}</strong>{song.source && <small>{song.source}</small>}</span></div>
+              <Button variant="source" size="source" type="button" className="mini-toggle" aria-label={mini ? 'Mostrar video' : 'Achicar video'} title={mini ? 'Mostrar video' : 'Achicar video'} onClick={() => setMini(m => !m)}>{mini ? <Maximize2 className="icon" /> : <Minimize2 className="icon" />}</Button></div>
             : <p className="lyrics-novideo">El enlace de esta canción no es de YouTube, así que no se puede reproducir aquí.</p>}
           <div className="lyrics-meta">
             {song.lead && <span className="lyrics-chip"><strong>Voces</strong>{song.lead}</span>}

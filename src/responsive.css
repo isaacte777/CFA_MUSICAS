@@ -75,3 +75,24 @@
 .ed-lyrics textarea { display: block; box-sizing: border-box; width: 100%; min-height: 120px; margin-top: 6px; padding: 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; font-size: 15px; line-height: 1.5; resize: vertical; }
 .ed-lyrics textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; }
 @media (max-width: 600px) { .ed-lyrics textarea { font-size: 16px; } }
+
+/* Icon-only lyrics button */
+.song-go.song-lyrics { width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 999px; flex: none; }
+/* Compact player: the same iframe keeps playing while shrunk */
+.lyrics-player { position: relative; display: grid; grid-template-columns: 1fr; gap: 10px; align-items: center; }
+.lyrics-player .lyrics-video { width: 100%; transition: border-radius .45s; }
+.lyrics-player .mini-info { display: none; }
+.mini-toggle { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 999px; background: color-mix(in oklab, var(--ink) 70%, transparent); color: #fff; border: 0; }
+.lyrics-player.is-mini { grid-template-columns: 120px minmax(0, 1fr) 34px; padding: 8px; border-radius: 16px; background: var(--ink); color: #fff; box-shadow: var(--shadow); animation: miniIn .45s cubic-bezier(.2,.8,.2,1); }
+.lyrics-player.is-mini .lyrics-video { border-radius: 10px; box-shadow: none; }
+.lyrics-player.is-mini .mini-info { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.lyrics-player.is-mini .mini-toggle { position: static; background: color-mix(in oklab, #fff 15%, transparent); }
+.mini-text { display: flex; flex-direction: column; min-width: 0; }
+.mini-text strong, .mini-text small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-text small { opacity: .7; }
+.mini-eq { display: flex; gap: 3px; align-items: flex-end; height: 18px; flex: none; }
+.mini-eq i { width: 3px; height: 6px; background: var(--song-go, #2aa); border-radius: 2px; animation: eq 1s ease-in-out infinite; }
+.mini-eq i:nth-child(2) { animation-delay: -.3s; } .mini-eq i:nth-child(3) { animation-delay: -.6s; } .mini-eq i:nth-child(4) { animation-delay: -.15s; }
+@keyframes eq { 0%, 100% { height: 4px; } 50% { height: 18px; } }
+@keyframes miniIn { from { opacity: .4; transform: scale(.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mini-eq i, .lyrics-player.is-mini { animation: none; } }
