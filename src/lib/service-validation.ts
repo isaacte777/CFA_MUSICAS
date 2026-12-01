@@ -10,6 +10,7 @@ export const serviceSchema = z.object({
       if (!value?.trim()) return true;
       try { return ['https:', 'http:'].includes(new URL(value).protocol); } catch { return false; }
     }, 'El enlace debe comenzar con https:// o http://'),
+    lyrics: z.string().max(20000, 'La letra es demasiado larga').default(''),
   })) })),
 });
 export const serviceDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => {

@@ -6,7 +6,7 @@ describe('Administrator list rules', () => {
     expect(() => requireAdminRole(true)).not.toThrow();
   });
   it('allows adding, changing, removing and reordering every list field', () => {
-    const list = { roles: [{ name: 'Sonido', person: 'Ana' }], voces: ['María'], sections: [{ title: 'FINAL', songs: [{ name: 'Nueva canción', source: 'CFA', lead: 'María', note: 'En Sol', link: 'https://youtube.com/watch?v=123' }] }] };
+    const list = { roles: [{ name: 'Sonido', person: 'Ana' }], voces: ['María'], sections: [{ title: 'FINAL', songs: [{ name: 'Nueva canción', source: 'CFA', lead: 'María', note: 'En Sol', link: 'https://youtube.com/watch?v=123', lyrics: 'Primera línea' }] }] };
     expect(serviceSchema.parse(list)).toEqual(list);
     expect(serviceSchema.parse({ roles: [], voces: [], sections: [] })).toEqual({ roles: [], voces: [], sections: [] });
   });

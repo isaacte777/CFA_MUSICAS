@@ -1,9 +1,19 @@
-export type Song = { name: string; source: string; lead: string; note: string; link?: string };
+export type Song = { name: string; source: string; lead: string; note: string; link?: string; lyrics?: string };
 /** Returns the song link only when it is a safe http(s) URL. */
 export function songLink(song: Song): string | null {
   const raw = (song.link ?? "").trim();
   if (!raw) return null;
   try { const u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`); return u.protocol === "https:" || u.protocol === "http:" ? u.href : null; } catch { return null; }
+}
+/** Returns the YouTube video id of the song link, or null when the link is missing or not a YouTube video. */
+export function youtubeId(song: Song): string | null {
+  const href = songLink(song);
+  if (!href) return null;
+  const url = new URL(href), host = url.hostname.replace(/^(www\.|m\.|music\.)/, ""), parts = url.pathname.split("/");
+  let id: string | null | undefined = null;
+  if (host === "youtu.be") id = parts[1];
+  else if (host === "youtube.com" || host === "youtube-nocookie.com") id = parts[1] === "watch" ? url.searchParams.get("v") : ["embed", "shorts", "live", "v"].includes(parts[1] ?? "") ? parts[2] : null;
+  return id && /^[\w-]{6,20}$/.test(id) ? id : null;
 }
 export type Service = { roles: { name: string; person: string }[]; voces: string[]; sections: { title: string; songs: Song[] }[] };
 export const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];

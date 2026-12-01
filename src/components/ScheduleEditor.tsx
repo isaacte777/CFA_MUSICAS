@@ -54,13 +54,17 @@ export function ScheduleEditor({ value, onChange }: Props) {
             <input aria-label="Voces de la canción" value={song.lead} placeholder="Voces" onChange={e => setSong(s, j, { lead: e.target.value })} />
             <input className="ed-link" type="url" inputMode="url" aria-label="Link de la canción" value={song.link ?? ''} placeholder="Link (YouTube, Spotify…)" onChange={e => setSong(s, j, { link: e.target.value })} />
             <input className="ed-song-note" aria-label="Nota de la canción" value={song.note} placeholder="Nota / tonalidad" onChange={e => setSong(s, j, { note: e.target.value })} />
+            <details className="ed-lyrics" open={Boolean(song.lyrics) || undefined}>
+              <summary>Letra{song.lyrics?.trim() ? ' · cargada' : ' · sin cargar'}</summary>
+              <textarea aria-label="Letra de la canción" rows={6} maxLength={20000} value={song.lyrics ?? ''} placeholder="Pega aquí la letra de la canción" onChange={e => setSong(s, j, { lyrics: e.target.value })} />
+            </details>
             <div className="ed-song-actions">
               <IconBtn label="Subir" onClick={() => set({ sections: value.sections.map((x, k) => k === s ? { ...x, songs: move(x.songs, j, -1) } : x) })}><ArrowUp /></IconBtn>
               <IconBtn label="Bajar" onClick={() => set({ sections: value.sections.map((x, k) => k === s ? { ...x, songs: move(x.songs, j, 1) } : x) })}><ArrowDown /></IconBtn>
               <IconBtn label="Quitar canción" danger onClick={() => set({ sections: value.sections.map((x, k) => k === s ? { ...x, songs: x.songs.filter((_, m) => m !== j) } : x) })}><Trash2 /></IconBtn>
             </div>
           </div>)}
-          <Button variant="source" size="source" type="button" className="ed-add" onClick={() => set({ sections: value.sections.map((x, k) => k === s ? { ...x, songs: [...x.songs, { name: '', source: '', lead: '', note: '', link: '' }] } : x) })}><Plus />Agregar canción</Button>
+          <Button variant="source" size="source" type="button" className="ed-add" onClick={() => set({ sections: value.sections.map((x, k) => k === s ? { ...x, songs: [...x.songs, { name: '', source: '', lead: '', note: '', link: '', lyrics: '' }] } : x) })}><Plus />Agregar canción</Button>
         </section>)}
         <Button variant="source" size="source" type="button" className="ed-add ed-add-big" onClick={() => set({ sections: [...value.sections, { title: 'NUEVA SECCIÓN', songs: [] }] })}><Plus />Agregar sección</Button>
       </div>
