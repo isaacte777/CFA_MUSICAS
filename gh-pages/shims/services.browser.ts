@@ -5,11 +5,11 @@ import { exampleServices, parseDate } from '@/lib/cfa-data';
 
 export async function listServices({ data }: { data: { year: number } }) {
   const { data: rows, error } = await supabase.from('services').select('service_date, content, updated_at').gte('service_date', `${data.year}-01-01`).lte('service_date', `${data.year}-12-31`).order('service_date').limit(366);
-  const servicesList = (rows ?? []).map(row => ({ date: row.service_date, content: serviceSchema.parse(row.content), updatedAt: row.updated_at }));
+  const servicesList = (rows ?? []).map(row => ({ date: row.service_date, content: serviceSchema.parse(row.content), updatedAt: row.updated_at, isExample: false }));
   for (const [dateStr, srv] of Object.entries(exampleServices)) {
     if (parseDate(dateStr).getFullYear() === data.year) {
       if (!servicesList.some(s => s.date === dateStr)) {
-        servicesList.push({ date: dateStr, content: srv, updatedAt: new Date().toISOString() });
+        servicesList.push({ date: dateStr, content: srv, updatedAt: new Date().toISOString(), isExample: true });
       }
     }
   }
