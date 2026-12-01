@@ -19,8 +19,8 @@ jobs:
     env:
       # Usa la misma fuente de datos (Supabase) que el despliegue de GitHub Pages,
       # para que ambas páginas muestren las mismas listas, canciones y datos.
-      VITE_SUPABASE_URL: https://hwbekfsmhjoiwftxjipz.supabase.co
-      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_jhlRtmLnrTGH_4omBceMDA_MXbjIcOR
+      VITE_SUPABASE_URL: https://wsdsbvenudpgfibgyteb.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_66pphr4r-xDR6KX-6SrcvQ_NOm0KCsF
       # Cloudflare Pages sirve el sitio desde la raíz (/), no desde un subdirectorio.
       PAGES_BASE: /
     steps:

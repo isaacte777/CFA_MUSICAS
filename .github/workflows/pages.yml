@@ -18,8 +18,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     env:
-      VITE_SUPABASE_URL: https://hwbekfsmhjoiwftxjipz.supabase.co
-      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_jhlRtmLnrTGH_4omBceMDA_MXbjIcOR
+      VITE_SUPABASE_URL: https://wsdsbvenudpgfibgyteb.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_66pphr4r-xDR6KX-6SrcvQ_NOm0KCsF
       PAGES_BASE: /${{ github.event.repository.name }}/
       PAGES_ARTIFACT: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
