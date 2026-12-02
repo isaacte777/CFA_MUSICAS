@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { chordSegments, isChord, originalKey, parseLyrics, transposeChord, transposeKeyLine } from '@/lib/song-transposition';
 
 describe('Song transposition', () => {
+  it('recognizes every chord after Intro without changing its column', () => {
+    const line = parseLyrics('Intro: Bbm  Gb')[0];
+    expect(line?.chords).toEqual([{ text: 'Bbm', column: 7 }, { text: 'Gb', column: 12 }]);
+    expect(line?.chords.map(c => transposeChord(c.text, 2, true))).toEqual(['Cm', 'Ab']);
+  });
   it('recognizes the invisible characters in the published Fue por amor lyrics without moving syllables', () => {
     const lyrics = '\u200BTono:  Db\n\n\u200BBbm       Db\n\u200BFue por amor';
     const line = parseLyrics(lyrics)[2];

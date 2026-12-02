@@ -26,8 +26,6 @@ export function ChordDiagram({ name, size = 'md' }: { name: string; size?: 'sm' 
 function ChordDiagramShape({ shape, size }: { shape: ChordShape; size: 'sm' | 'md' | 'lg' }) {
   const { frets, fingers, barre, baseFret = 1 } = shape;
 
-  // Number of fret rows to draw: enough to cover the highest pressed fret,
-  // with a little headroom, capped so the diagram stays compact.
   const highestFret = Math.max(...frets.filter((f) => f > 0), baseFret);
   const rows = Math.min(5, Math.max(4, highestFret - baseFret + 1));
   const showNut = baseFret === 1;
@@ -35,60 +33,30 @@ function ChordDiagramShape({ shape, size }: { shape: ChordShape; size: 'sm' | 'm
   return (
     <div className={`chord-diagram chord-diagram--${size}`}>
       <div className="chord-diagram-name">{shape.name}</div>
-      <div className="chord-diagram-grid" role="img" aria-label={`Cifras de guitarra para ${shape.name}`}>
-        {/* String labels row (open/muted markers sit above the nut) */}
-        <div className="chord-row chord-row--markers">
-          {frets.map((f, i) => (
-            <span key={i} className="chord-marker">
-              {f === -1 ? '×' : f === 0 ? '○' : ''}
-            </span>
-          ))}
-        </div>
-
-        {/* Fret rows */}
-        <div className="chord-body">
-          {/* Nut or starting-fret label */}
-          <div className={`chord-row chord-row--nut ${showNut ? 'is-nut' : ''}`}>
-            <span className="chord-fret-label">{showNut ? '' : baseFret}</span>
-            {Array.from({ length: 6 }, (_, i) => (
-              <span key={i} className="chord-cell">
-                {showNut ? '' : ''}
-              </span>
-            ))}
-          </div>
-          {Array.from({ length: rows }, (_, r) => {
-            const fretNumber = baseFret + r;
-            return (
-              <div key={r} className="chord-row chord-row--fret">
-                <span className="chord-fret-label">{r === 0 && !showNut ? baseFret : fretNumber}</span>
-                {frets.map((f, i) => {
-                  const isDot = f === fretNumber;
-                  const finger = fingers[i];
-                  return (
-                    <span key={i} className="chord-cell">
-                      {isDot && <span className="chord-dot">{fingerLabel(finger) || ''}</span>}
-                    </span>
-                  );
-                })}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* String names row */}
-        <div className="chord-row chord-row--strings">
-          {['E', 'A', 'D', 'G', 'B', 'e'].map((s, i) => (
-            <span key={i} className="chord-string-label">{s}</span>
-          ))}
-        </div>
-      </div>
+      <svg className="chord-diagram-grid" viewBox="0 0 190 204" role="img" aria-label={`Posiciones de guitarra para ${shape.name}`}>
+        <title>{frets.map((f, i) => `Cuerda ${6 - i}: ${f < 0 ? 'no tocar' : f === 0 ? 'al aire' : `traste ${f}, dedo ${fingers[i]}`}`).join('; ')}</title>
+        {Array.from({ length: rows + 1 }, (_, r) => <line key={`fret-${r}`} className={r === 0 && showNut ? 'guitar-nut' : 'guitar-fret'} x1="35" x2="165" y1={30 + r * 30} y2={30 + r * 30} />)}
+        {frets.map((f, i) => <g key={i}>
+          <line className="guitar-string" x1={35 + i * 26} x2={35 + i * 26} y1="30" y2={30 + rows * 30} />
+          <text className="guitar-marker" x={35 + i * 26} y="19">{f < 0 ? '×' : f === 0 ? '○' : ''}</text>
+          <text className="guitar-string-name" x={35 + i * 26} y={49 + rows * 30}>{['E', 'A', 'D', 'G', 'B', 'e'][i]}</text>
+        </g>)}
+        {barre && <line className="guitar-barre" x1={35 + barre.from * 26} x2={35 + barre.to * 26} y1={45 + (barre.fret - baseFret) * 30} y2={45 + (barre.fret - baseFret) * 30} />}
+        {Array.from({ length: rows }, (_, r) => <text key={r} className="guitar-fret-number" x="15" y={49 + r * 30}>{baseFret + r}</text>)}
+        {frets.map((f, i) => f > 0 ? <g key={`finger-${i}`}>
+          <circle className="guitar-dot" cx={35 + i * 26} cy={45 + (f - baseFret) * 30} r="10" />
+          <text className="guitar-finger" x={35 + i * 26} y={49 + (f - baseFret) * 30}>{fingerLabel(fingers[i])}</text>
+        </g> : null)}
+      </svg>
       {barre && (
         <p className="chord-diagram-hint">
           {barre.from === 0 && barre.to === 5
-            ? `Pulsadón en el traste ${barre.fret} con el dedo 1.`
-            : `Pulsadón en el traste ${barre.fret} (cuerdas ${barre.from + 1}–${barre.to + 1}).`}
+            ? `Cejilla en el traste ${barre.fret} con el dedo 1.`
+            : `Cejilla en el traste ${barre.fret} (cuerdas ${6 - barre.to}–${6 - barre.from}).`}
         </p>
       )}
+      <dl className="guitar-finger-legend"><div><dt>1</dt><dd>Índice</dd></div><div><dt>2</dt><dd>Medio</dd></div><div><dt>3</dt><dd>Anular</dd></div><div><dt>4</dt><dd>Meñique</dd></div></dl>
+      <p className="chord-diagram-hint">× No tocar · ○ Al aire{fingers.includes('T') ? ' · T Pulgar' : ''}</p>
     </div>
   );
 }

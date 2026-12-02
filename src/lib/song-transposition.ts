@@ -30,7 +30,8 @@ export function transposeChord(text: string, semitones: number, preferFlats = te
 }
 
 export function chordTokens(line: string): ChordToken[] {
-  const tokens = [...visibleText(line).matchAll(/\S+/g)];
+  const textLine = visibleText(line).replace(/^(\s*(?:Intro|Interludio|Outro|Coro|Verso|Puente)\s*:\s*)/i, prefix => ' '.repeat(prefix.length));
+  const tokens = [...textLine.matchAll(/\S+/g)];
   const chords: ChordToken[] = [];
   for (const token of tokens) {
     if (/^[|:()[\]{}]+$/.test(token[0])) continue;

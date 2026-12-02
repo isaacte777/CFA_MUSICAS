@@ -21,7 +21,7 @@ import { songLink, youtubeId, type Song } from '@/lib/cfa-data';
 import { Button } from '@/components/ui/button';
 import { chordSegments, originalKey, parseLyrics, transposeChord, transposeKeyLine } from '@/lib/song-transposition';
 import { capoFrets, capoLabel, capoTransposition, musicianKeys, scrollPosition } from '@/lib/musician-viewer';
-import { ChordDiagram } from '@/components/ChordDiagram';
+import { GuitarChordButton } from '@/components/GuitarChordButton';
 import '@/song-transposition.css';
 import '@/components/chord-diagram.css';
 
@@ -55,7 +55,10 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
     ref.current?.querySelector<HTMLElement>('button')?.focus();
     // Capture phase: this window sits above the song sheet, so its keys must not reach the sheet's own dialog.
     function keydown(event: KeyboardEvent) {
-      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close.current(); return; }
+      if (event.key === 'Escape') {
+        if (ref.current?.querySelector('[data-chord-popover]')) return;
+        event.preventDefault(); event.stopPropagation(); close.current(); return;
+      }
       if (event.key !== 'Tab') return;
       event.stopPropagation();
       const elements = Array.from(ref.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],iframe,input,select') ?? []).filter(e => e.getClientRects().length > 0);
@@ -78,6 +81,8 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
   const currentKey = key ? transposeChord(key, semitones, preferFlats) : '';
   const playingKey = key ? transposeChord(key, chordShift, preferFlats) : '';
   const speedLabel = speed <= 24 ? 'Suave' : speed <= 40 ? 'Media' : 'Rápida';
+
+  useEffect(() => { setSelectedChord(null); }, [semitones, capo]);
 
   function scrollArea() { return window.matchMedia('(max-width: 820px)').matches ? bodyRef.current : textRef.current; }
   function toStart() { setPlaying(false); const area = scrollArea(); if (area) area.scrollTop = 0; }
@@ -167,20 +172,10 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
         <div className="lyrics-text-wrap" ref={textRef} data-font-size={fontSize}>
           {lyrics
             ? hasChords ? <div className="chord-sheet">{lines.map((line, i) => line.chords.length ? <div className="chord-line" key={i}>
-              {line.chords[0] && line.chords[0].column > 0 && <span className="chord-segment"><span className="chord-symbol">{' '.repeat(line.chords[0].column)}</span><span>{(line.verse ?? '').slice(0, line.chords[0].column)}</span></span>}
-              {chordSegments(line).map((segment, j) => { const label = transposeChord(segment.text, chordShift, preferFlats); return <span className="chord-segment" key={j} style={{ minWidth: `${segment.width}ch` }}><button type="button" className="chord-symbol chord-symbol-btn" title={`Ver cifra de ${label}`} aria-label={`Ver cifra de guitarra de ${label}`} onClick={() => setSelectedChord(c => (c === label ? null : label))}><span className="chord-symbol-text">{label}</span></button><span>{segment.verse || '\u00a0'}</span></span>; })}
+              {line.chords[0] && line.chords[0].column > 0 && <span className="chord-segment"><span className="chord-symbol">{line.text.slice(0, line.chords[0].column)}</span><span>{(line.verse ?? '').slice(0, line.chords[0].column)}</span></span>}
+              {chordSegments(line).map((segment, j) => { const label = transposeChord(segment.text, chordShift, preferFlats); const id = `${i}-${j}`; return <span className="chord-segment" key={j} style={{ minWidth: `${segment.width}ch` }}><GuitarChordButton name={label} open={selectedChord === id} onOpenChange={open => setSelectedChord(c => open ? id : c === id ? null : c)} /><span>{segment.verse || '\u00a0'}</span></span>; })}
             </div> : <div className="chord-prose" key={i}>{transposeKeyLine(line.text, semitones, preferFlats) || '\u00a0'}</div>)}</div> : <p className="lyrics-text">{lyrics}</p>
             : <div className="lyrics-empty"><span className="lyrics-empty-icon"><ScrollText className="icon" /></span><strong>Aún no se agregó la letra de esta canción</strong><span>Cuando un administrador la cargue, va a aparecer aquí.</span></div>}
-          {hasChords && selectedChord && (
-            <div className="chord-diagram-panel" role="region" aria-label={`Diagrama de cifra de ${selectedChord}`}>
-              <div className="chord-diagram-panel-head">
-                <span className="chord-diagram-panel-title">Cifras de guitarra</span>
-                <button type="button" className="chord-diagram-close" aria-label="Cerrar diagrama" onClick={() => setSelectedChord(null)}><X className="icon" /></button>
-              </div>
-              <ChordDiagram name={selectedChord} size="md" />
-              <p className="chord-diagram-tip">Pulsá un acorde de la letra para ver su cifra y la posición de los dedos.</p>
-            </div>
-          )}
         </div>
       </div>
 

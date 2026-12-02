@@ -45,17 +45,17 @@ export const CHORD_SHAPES: Record<string, ChordShape> = {
   Em: { name: 'Em', frets: [0, 2, 2, 0, 0, 0], fingers: [0, 2, 3, 0, 0, 0] },
   Dm: { name: 'Dm', frets: [-1, -1, 0, 2, 3, 1], fingers: [0, 0, 0, 2, 3, 1] },
   Fm: { name: 'Fm', frets: [1, 3, 3, 1, 1, 1], fingers: [1, 3, 4, 1, 1, 1], barre: { fret: 1, from: 0, to: 5 }, baseFret: 1 },
-  Bm: { name: 'Bm', frets: [-1, 2, 4, 4, 3, 2], fingers: [0, 1, 3, 4, 2, 1], baseFret: 2 },
-  Cm: { name: 'Cm', frets: [-1, 3, 5, 5, 4, 3], fingers: [0, 1, 3, 4, 2, 1], baseFret: 3 },
+  Bm: { name: 'Bm', frets: [-1, 2, 4, 4, 3, 2], fingers: [0, 1, 3, 4, 2, 1], barre: { fret: 2, from: 1, to: 5 }, baseFret: 2 },
+  Cm: { name: 'Cm', frets: [-1, 3, 5, 5, 4, 3], fingers: [0, 1, 3, 4, 2, 1], barre: { fret: 3, from: 1, to: 5 }, baseFret: 3 },
   Gm: { name: 'Gm', frets: [3, 5, 5, 3, 3, 3], fingers: [1, 3, 4, 1, 1, 1], barre: { fret: 3, from: 0, to: 5 }, baseFret: 3 },
 
   // ── 7th chords ───────────────────────────────────────────────────────────
   C7:  { name: 'C7',  frets: [-1, 3, 2, 3, 1, 0], fingers: [0, 3, 2, 4, 1, 0] },
   G7:  { name: 'G7',  frets: [3, 2, 0, 0, 0, 1], fingers: [2, 1, 0, 0, 0, 1] },
   D7:  { name: 'D7',  frets: [-1, -1, 0, 2, 1, 2], fingers: [0, 0, 0, 2, 1, 3] },
-  E7:  { name: 'E7',  frets: [0, 2, 2, 1, 0, 0], fingers: [0, 2, 3, 1, 0, 0] },
-  A7:  { name: 'A7',  frets: [-1, 0, 2, 2, 1, 0], fingers: [0, 0, 2, 3, 1, 0] },
-  B7:  { name: 'B7',  frets: [-1, 2, 1, 2, 0, 2], fingers: [0, 1, 1, 3, 0, 2] },
+  E7:  { name: 'E7',  frets: [0, 2, 0, 1, 0, 0], fingers: [0, 2, 0, 1, 0, 0] },
+  A7:  { name: 'A7',  frets: [-1, 0, 2, 0, 2, 0], fingers: [0, 0, 1, 0, 2, 0] },
+  B7:  { name: 'B7',  frets: [-1, 2, 1, 2, 0, 2], fingers: [0, 2, 1, 3, 0, 4] },
 
   // ── Maj7 ───────────────────────────────────────────────────────────────
   Cmaj7: { name: 'Cmaj7', frets: [-1, 3, 2, 0, 0, 0], fingers: [0, 3, 2, 0, 0, 0] },
@@ -68,35 +68,35 @@ export const CHORD_SHAPES: Record<string, ChordShape> = {
   // ── Min7 ───────────────────────────────────────────────────────────────
   Am7:  { name: 'Am7',  frets: [-1, 0, 2, 0, 1, 0], fingers: [0, 0, 2, 0, 1, 0] },
   Em7:  { name: 'Em7',  frets: [0, 2, 2, 0, 3, 0], fingers: [0, 2, 3, 0, 4, 0] },
-  Dm7:  { name: 'Dm7',  frets: [-1, -1, 0, 2, 3, 1], fingers: [0, 0, 0, 2, 3, 1] },
-  Bm7:  { name: 'Bm7',  frets: [-1, 2, 4, 4, 3, 2], fingers: [0, 1, 3, 4, 2, 1], baseFret: 2 },
-  Fm7:  { name: 'Fm7',  frets: [-1, 3, 5, 5, 3, 3], fingers: [0, 1, 3, 4, 2, 1], baseFret: 3 },
-  Cm7:  { name: 'Cm7',  frets: [-1, 3, 5, 3, 5, 3], fingers: [0, 1, 3, 1, 4, 3], baseFret: 3 },
-  Gm7:  { name: 'Gm7',  frets: [3, 5, 5, 3, 3, 3], fingers: [1, 3, 4, 1, 1, 1], barre: { fret: 3, from: 0, to: 5 }, baseFret: 3 },
+  Dm7:  { name: 'Dm7',  frets: [-1, -1, 0, 2, 1, 1], fingers: [0, 0, 0, 2, 1, 1], barre: { fret: 1, from: 4, to: 5 } },
+  Bm7:  { name: 'Bm7',  frets: [-1, 2, 4, 2, 3, 2], fingers: [0, 1, 3, 1, 2, 1], barre: { fret: 2, from: 1, to: 5 }, baseFret: 2 },
+  Fm7:  { name: 'Fm7',  frets: [1, 3, 1, 1, 1, 1], fingers: [1, 3, 1, 1, 1, 1], barre: { fret: 1, from: 0, to: 5 }, baseFret: 1 },
+  Cm7:  { name: 'Cm7',  frets: [-1, 3, 5, 3, 4, 3], fingers: [0, 1, 3, 1, 2, 1], barre: { fret: 3, from: 1, to: 5 }, baseFret: 3 },
+  Gm7:  { name: 'Gm7',  frets: [3, 5, 3, 3, 3, 3], fingers: [1, 3, 1, 1, 1, 1], barre: { fret: 3, from: 0, to: 5 }, baseFret: 3 },
 
   // ── Sus / add variants ─────────────────────────────────────────────────
-  Csus4:  { name: 'Csus4',  frets: [-1, 3, 3, 0, 1, 0], fingers: [0, 3, 4, 0, 1, 0] },
-  Csus2:  { name: 'Csus2',  frets: [-1, 3, 5, 0, 3, 0], fingers: [0, 1, 3, 0, 2, 0] },
+  Csus4:  { name: 'Csus4',  frets: [-1, 3, 3, 0, 1, 1], fingers: [0, 3, 4, 0, 1, 1], barre: { fret: 1, from: 4, to: 5 } },
+  Csus2:  { name: 'Csus2',  frets: [-1, 3, 0, 0, 1, 3], fingers: [0, 3, 0, 0, 1, 4] },
   Dsus4:  { name: 'Dsus4',  frets: [-1, -1, 0, 2, 3, 3], fingers: [0, 0, 0, 1, 2, 3] },
   Dsus2:  { name: 'Dsus2',  frets: [-1, -1, 0, 2, 3, 0], fingers: [0, 0, 0, 1, 2, 0] },
   Esus4:  { name: 'Esus4',  frets: [0, 2, 2, 2, 0, 0], fingers: [0, 1, 2, 3, 0, 0] },
   Asus4:  { name: 'Asus4',  frets: [-1, 0, 2, 2, 3, 0], fingers: [0, 0, 1, 2, 3, 0] },
   Asus2:  { name: 'Asus2',  frets: [-1, 0, 2, 2, 0, 0], fingers: [0, 0, 1, 2, 0, 0] },
-  Gsus4:  { name: 'Gsus4',  frets: [3, 0, 0, 0, 0, 3], fingers: [3, 0, 0, 0, 0, 4] },
-  Gsus2:  { name: 'Gsus2',  frets: [3, 0, 0, 2, 0, 3], fingers: [3, 0, 0, 1, 0, 4] },
+  Gsus4:  { name: 'Gsus4',  frets: [3, 3, 0, 0, 1, 3], fingers: [2, 3, 0, 0, 1, 4] },
+  Gsus2:  { name: 'Gsus2',  frets: [3, 0, 0, 2, 3, 3], fingers: [2, 0, 0, 1, 3, 4] },
   Cadd9:  { name: 'Cadd9',  frets: [-1, 3, 2, 0, 3, 0], fingers: [0, 3, 2, 0, 4, 0] },
-  Gadd9:  { name: 'Gadd9',  frets: [3, 0, 0, 0, 2, 3], fingers: [3, 0, 0, 0, 1, 4] },
-  Dadd9:  { name: 'Dadd9',  frets: [-1, -1, 0, 2, 3, 2], fingers: [0, 0, 0, 1, 3, 2] },
+  Gadd9:  { name: 'Gadd9',  frets: [3, 0, 0, 2, 0, 3], fingers: [2, 0, 0, 1, 0, 3] },
+  Dadd9:  { name: 'Dadd9',  frets: [-1, 5, 4, 2, 3, 0], fingers: [0, 4, 3, 1, 2, 0], baseFret: 2 },
   Aadd9:  { name: 'Aadd9',  frets: [-1, 0, 2, 4, 2, 0], fingers: [0, 0, 1, 3, 2, 0] },
 
   // ── Slash chords (base shape + bass note) ─────────────────────────────
-  'C/G':   { name: 'C/G',  frets: [3, 2, 0, 0, 1, 0], fingers: [3, 2, 0, 0, 1, 0] },
-  'D/F#':  { name: 'D/F#', frets: [-1, -1, 2, 2, 2, 2], fingers: [0, 0, 1, 2, 3, 4] },
+  'C/G':   { name: 'C/G',  frets: [3, 3, 2, 0, 1, 0], fingers: [3, 4, 2, 0, 1, 0] },
+  'D/F#':  { name: 'D/F#', frets: [2, -1, 0, 2, 3, 2], fingers: ['T', 0, 0, 1, 3, 2] },
   'G/B':   { name: 'G/B',  frets: [-1, 2, 0, 0, 0, 3], fingers: [0, 1, 0, 0, 0, 3] },
   'A/C#':  { name: 'A/C#', frets: [-1, 4, 2, 2, 2, 0], fingers: [0, 2, 1, 3, 4, 0], baseFret: 2 },
-  'E/G#':  { name: 'E/G#', frets: [4, 2, 2, 1, 0, 0], fingers: [2, 1, 3, 1, 0, 0], baseFret: 2 },
-  'F/A':   { name: 'F/A',  frets: [-1, 0, 2, 2, 1, 1], fingers: [0, 0, 2, 3, 1, 1], barre: { fret: 1, from: 4, to: 5 }, baseFret: 1 },
-  'Em/G':  { name: 'Em/G', frets: [3, 0, 0, 0, 0, 0], fingers: [3, 0, 0, 0, 0, 0] },
+  'E/G#':  { name: 'E/G#', frets: [4, 2, 2, 1, 0, 0], fingers: [4, 2, 3, 1, 0, 0], baseFret: 1 },
+  'F/A':   { name: 'F/A',  frets: [-1, 0, 3, 2, 1, 1], fingers: [0, 0, 3, 2, 1, 1], barre: { fret: 1, from: 4, to: 5 }, baseFret: 1 },
+  'Em/G':  { name: 'Em/G', frets: [3, 2, 2, 0, 0, 0], fingers: [3, 1, 2, 0, 0, 0] },
 };
 
 /**
@@ -108,11 +108,11 @@ export const CHORD_SHAPES: Record<string, ChordShape> = {
 export const BARRE_TEMPLATES: Record<string, { frets: ChordShape['frets']; fingers: ChordShape['fingers']; barre?: ChordBarre }> = {
   maj:  { frets: [1, 3, 3, 2, 1, 1], fingers: [1, 3, 4, 2, 1, 1], barre: { fret: 1, from: 0, to: 5 } },
   min:  { frets: [1, 3, 3, 1, 1, 1], fingers: [1, 3, 4, 1, 1, 1], barre: { fret: 1, from: 0, to: 5 } },
-  '7':  { frets: [1, 3, 2, 1, 1, 1], fingers: [1, 3, 2, 1, 1, 1], barre: { fret: 1, from: 0, to: 5 } },
+  '7':  { frets: [1, 3, 1, 2, 1, 1], fingers: [1, 3, 1, 2, 1, 1], barre: { fret: 1, from: 0, to: 5 } },
   maj7: { frets: [1, 3, 2, 2, 1, 1], fingers: [1, 3, 2, 4, 1, 1], barre: { fret: 1, from: 0, to: 5 } },
-  min7: { frets: [1, 3, 1, 2, 1, 1], fingers: [1, 3, 1, 2, 1, 1], barre: { fret: 1, from: 0, to: 5 } },
+  min7: { frets: [1, 3, 1, 1, 1, 1], fingers: [1, 3, 1, 1, 1, 1], barre: { fret: 1, from: 0, to: 5 } },
   sus4: { frets: [1, 3, 3, 3, 1, 1], fingers: [1, 3, 4, 2, 1, 1], barre: { fret: 1, from: 0, to: 5 } },
-  sus2: { frets: [1, 3, 5, 3, 1, 1], fingers: [1, 2, 4, 3, 1, 1], barre: { fret: 1, from: 0, to: 5 } },
+  sus2: { frets: [1, 3, 5, 5, 1, 1], fingers: [1, 2, 4, 4, 1, 1], barre: { fret: 1, from: 0, to: 5 } },
 };
 
 /** Chromatic value (0–11) of each note name, C = 0. */
@@ -130,6 +130,8 @@ export function getChordShape(name: string): ChordShape | null {
   const clean = name.trim();
   if (CHORD_SHAPES[clean]) return CHORD_SHAPES[clean];
 
+  // Unknown inversions must not silently display the root-position bass.
+  if (clean.includes('/')) return null;
   const root = rootOf(clean);
   if (!root) return null;
 
@@ -145,7 +147,7 @@ export function getChordShape(name: string): ChordShape | null {
 export function rootOf(name: string): string | null {
   const match = /^([A-G])(#|b)?/.exec(name);
   if (!match) return null;
-  return match[2] ? `${match[1]}${match[2]}` : match[1];
+  return match[2] ? `${match[1]}${match[2]}` : match[1] ?? null;
 }
 
 /** Extract the quality part of a chord name (after the root, before any slash). */
@@ -172,7 +174,7 @@ function applyBarreTemplate(
 ): ChordShape {
   // Low-E string is open E (semitone 4). Fret that produces the root.
   const rootSemitone = NOTE_SEMITONE[root] ?? 0;
-  const rootFret = ((rootSemitone - 4) % 12 + 12) % 12 + 1;
+  const rootFret = ((rootSemitone - 4 + 12) % 12) || 12;
   const shift = rootFret - 1;
   const frets = template.frets.map((f) => (f <= 0 ? f : f + shift)) as ChordShape['frets'];
   const highest = Math.max(...frets.filter((f) => f > 0));
