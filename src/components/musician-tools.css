@@ -1,0 +1,41 @@
+/* Bounded disclosure keeps the video and reading area in the main workspace. */
+.musician-tools { flex-shrink: 0; min-width: 0; background: var(--canvas); border-bottom: 1px solid var(--line); }
+.musician-tools-trigger { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 0 22px; color: var(--ink-2); font-size: 12px; font-weight: 650; text-align: left; border-radius: 0; }
+.musician-tools-trigger:hover { background: var(--accent-soft); color: var(--song-go); }
+.musician-tools-trigger:focus-visible { outline: 2px solid var(--song-go); outline-offset: -3px; }
+.musician-tools-trigger svg { width: 15px; height: 15px; flex-shrink: 0; }
+.musician-tools-chevron { margin-left: auto; transition: transform .18s ease; }
+.musician-tools-trigger[data-state="open"] .musician-tools-chevron { transform: rotate(180deg); }
+.musician-tools-content { max-height: min(250px, 32dvh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.musician-tools-content[data-state="open"] { animation: tools-reveal .18s ease-out; }
+.musician-tools .musician-toolbar { gap: 10px; padding: 12px 22px; border-top: 1px solid var(--line); border-bottom: 0; }
+.musician-tools .musician-tone { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.musician-tools .musician-tone > span { min-height: 20px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.musician-tools .musician-scrollbar { padding: 10px 22px; gap: 12px; box-shadow: none; }
+.musician-tools .musician-scroll-toggle { min-width: 112px; height: 32px; border-radius: 6px; font-size: 12px; }
+.musician-tools .musician-start { height: 32px; border-radius: 6px; }
+@keyframes tools-reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 820px) {
+  .musician-tools-trigger { padding-inline: 16px; }
+  .musician-tools .musician-toolbar { padding: 10px 16px; }
+  .musician-tools .musician-scrollbar { padding: 10px 16px; }
+}
+@media (max-width: 640px) {
+  .musician-tools-trigger { min-height: 36px; padding-inline: 12px; }
+  .musician-tools .musician-toolbar { padding: 10px 12px; }
+  .musician-tools .musician-controls { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 8px; }
+  .musician-tools .musician-control-label { display: flex; font-size: 9px; }
+  .musician-tools .musician-tone { flex-wrap: wrap; gap: 4px 12px; }
+  .musician-tools .musician-scrollbar { padding: 8px 12px; }
+  .musician-tools .musician-start { width: 32px; }
+}
+@media (max-width: 360px) {
+  .musician-tools .musician-font-control { grid-column: 1; grid-row: 2; }
+  .musician-tools .musician-capo-control { grid-column: 2; grid-row: 2; flex-direction: column; align-items: stretch; gap: 6px; }
+  .musician-tools .musician-capo-control .musician-control-row { width: 110px; }
+  .musician-tools .musician-key-control { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .musician-tools-chevron { transition: none; }
+  .musician-tools-content[data-state="open"] { animation: none; }
+}

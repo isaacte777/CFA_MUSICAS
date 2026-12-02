@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowUp,
+  ChevronDown,
+  SlidersHorizontal,
   ExternalLink,
   Guitar,
   Minus,
@@ -17,11 +19,13 @@ import {
 } from 'lucide-react';
 import { songLink, youtubeId, type Song } from '@/lib/cfa-data';
 import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { chordSegments, originalKey, parseLyrics, transposeChord, transposeKeyLine } from '@/lib/song-transposition';
 import { capoFrets, capoLabel, capoTransposition, musicianKeys, scrollPosition } from '@/lib/musician-viewer';
 import { GuitarChordButton } from '@/components/GuitarChordButton';
 import { SongVideoPanel } from '@/components/SongVideoPanel';
 import '@/song-transposition.css';
+import '@/components/musician-tools.css';
 import '@/components/chord-diagram.css';
 
 /** "Letra" button for a song row; opens a window with the title, artist, lyrics and YouTube video. */
@@ -35,6 +39,7 @@ export function SongLyricsButton({ song }: { song: Song }) {
 }
 
 function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [semitones, setSemitones] = useState(0);
   const [capo, setCapo] = useState(0);
   const [fontSize, setFontSize] = useState(2);
@@ -108,6 +113,13 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
         <Button variant="source" size="source" type="button" className="lyrics-close" aria-label="Cerrar letra" onClick={onClose}><X className="icon" /></Button>
       </header>
 
+      <Collapsible className="musician-tools" open={toolsOpen} onOpenChange={setToolsOpen}>
+        <CollapsibleTrigger asChild>
+          <Button variant="source" size="source" type="button" className="musician-tools-trigger">
+            <SlidersHorizontal /><span>Herramientas</span><ChevronDown className="musician-tools-chevron" />
+          </Button>
+        </CollapsibleTrigger>
+        <CollapsibleContent className="musician-tools-content">
       <section className="musician-toolbar" aria-label="Ajustes de interpretación">
         <div className="musician-controls">
           {hasChords && <>
@@ -149,6 +161,18 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
           <span className={capo ? 'has-capo' : ''}><Guitar className="icon" />{capo ? `Capo ${capo} · ` : ''}Acordes en <strong>{playingKey || '—'}</strong></span>
         </output>}
       </section>
+      {lyrics && <div className="musician-scrollbar">
+        <Button variant="source" size="source" type="button" className={`musician-scroll-toggle ${playing ? 'is-playing' : ''}`} aria-label={playing ? 'Pausar desplazamiento' : 'Iniciar desplazamiento'} aria-pressed={playing} onClick={() => { const area = scrollArea(); if (!playing && area && area.scrollTop >= area.scrollHeight - area.clientHeight - 1) area.scrollTop = 0; setPlaying(p => !p); }}>
+          {playing ? <Pause /> : <Play />}<span>{playing ? 'Pausar' : 'Auto-scroll'}</span>
+        </Button>
+        <label className="musician-speed">
+          <span>Velocidad <output>{speedLabel}</output></span>
+          <input aria-label="Velocidad de desplazamiento" type="range" min="12" max="60" step="2" value={speed} onChange={e => setSpeed(Number(e.target.value))} />
+        </label>
+        <Button variant="source" size="source" type="button" className="musician-start" aria-label="Volver al inicio" title="Volver al inicio" onClick={toStart}><ArrowUp /><span>Inicio</span></Button>
+      </div>}
+        </CollapsibleContent>
+      </Collapsible>
 
       <div className="lyrics-body" ref={bodyRef} onWheel={() => setPlaying(false)} onTouchStart={() => setPlaying(false)}>
         {link && <div className="lyrics-media">
@@ -171,16 +195,7 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
         </div>
       </div>
 
-      {lyrics && <footer className="musician-scrollbar">
-        <Button variant="source" size="source" type="button" className={`musician-scroll-toggle ${playing ? 'is-playing' : ''}`} aria-label={playing ? 'Pausar desplazamiento' : 'Iniciar desplazamiento'} aria-pressed={playing} onClick={() => { const area = scrollArea(); if (!playing && area && area.scrollTop >= area.scrollHeight - area.clientHeight - 1) area.scrollTop = 0; setPlaying(p => !p); }}>
-          {playing ? <Pause /> : <Play />}<span>{playing ? 'Pausar' : 'Auto-scroll'}</span>
-        </Button>
-        <label className="musician-speed">
-          <span>Velocidad <output>{speedLabel}</output></span>
-          <input aria-label="Velocidad de desplazamiento" type="range" min="12" max="60" step="2" value={speed} onChange={e => setSpeed(Number(e.target.value))} />
-        </label>
-        <Button variant="source" size="source" type="button" className="musician-start" aria-label="Volver al inicio" title="Volver al inicio" onClick={toStart}><ArrowUp /><span>Inicio</span></Button>
-      </footer>}
+
     </div>
   </div>;
 }

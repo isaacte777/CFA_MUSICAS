@@ -27,6 +27,7 @@ describe('Chord selection in a song', () => {
     expect(screen.queryByRole('dialog', { name: 'Diagrama de cifra de Bbm' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Ver cifra de guitarra de Db' }));
     expect(screen.getByRole('dialog', { name: 'Diagrama de cifra de Db' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Herramientas' }));
     fireEvent.click(screen.getByRole('button', { name: 'Subir medio tono' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Diagrama de cifra de Db' })).not.toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: 'Ver cifra de guitarra de D' }));
