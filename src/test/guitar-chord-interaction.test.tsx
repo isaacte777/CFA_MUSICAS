@@ -5,6 +5,16 @@ import { SongLyricsButton } from '@/components/SongLyrics';
 beforeEach(() => vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} }));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 describe('Chord selection in a song', () => {
+  it('transposes dotted and inline chords and opens their matching diagram', () => {
+    render(<SongLyricsButton song={{ name: 'Formatos', source: '', lead: '', note: '', lyrics: 'INTRO E F#m C#m A //\nESTROFA\nE. F#m. C#m. A\nEres fiel\n[E]Cantamos [A]hoy' }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver letra de Formatos' }));
+    expect(screen.getAllByRole('button', { name: 'Ver cifra de guitarra de F#m' })).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Herramientas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Subir medio tono' }));
+    expect(screen.queryByRole('button', { name: 'Ver cifra de guitarra de F#m' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Ver cifra de guitarra de Gm' })[0] ?? screen.getByRole('button', { name: 'Ver cifra de guitarra de Dm' }));
+    expect(screen.getByRole('dialog', { name: 'Diagrama de cifra de Gm' })).toBeInTheDocument();
+  });
   it('dismisses the chord on lyrics scroll without resetting the reading position', async () => {
     const { container } = render(<SongLyricsButton song={{ name: 'Lectura', source: '', lead: '', note: '', lyrics: 'Tono: Db\nBbm Db\nFue por amor' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Ver letra de Lectura' }));
