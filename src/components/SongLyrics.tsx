@@ -161,7 +161,7 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
             <a className="lyrics-open" href={link} target="_blank" rel="noopener noreferrer"><ExternalLink className="icon" />{video ? 'Abrir en YouTube' : 'Abrir enlace'}</a>
           </div>
         </div>}
-        <div className="lyrics-text-wrap" ref={textRef} data-font-size={fontSize}>
+        <div className="lyrics-text-wrap" ref={textRef} data-font-size={fontSize} onScroll={() => setSelectedChord(null)}>
           {lyrics
             ? hasChords ? <div className="chord-sheet">{lines.map((line, i) => line.chords.length ? <div className="chord-line" key={i}>
               {line.chords[0] && line.chords[0].column > 0 && <span className="chord-segment"><span className="chord-symbol">{line.text.slice(0, line.chords[0].column)}</span><span>{(line.verse ?? '').slice(0, line.chords[0].column)}</span></span>}

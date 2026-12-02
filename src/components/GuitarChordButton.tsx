@@ -1,14 +1,16 @@
 import * as Popover from '@radix-ui/react-popover';
+import { useRef } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ChordDiagram } from '@/components/ChordDiagram';
 
 export function GuitarChordButton({ name, open, onOpenChange, boundary }: { name: string; open: boolean; onOpenChange: (open: boolean) => void; boundary?: HTMLElement | null }) {
+  const triggerRef = useRef<HTMLButtonElement>(null);
   return <Popover.Root open={open} onOpenChange={onOpenChange}>
     <Popover.Trigger asChild>
-      <Button variant="source" size="source" className="chord-symbol chord-symbol-btn" title={`Ver cifra de ${name}`} aria-label={`Ver cifra de guitarra de ${name}`}><span className="chord-symbol-text">{name}</span></Button>
+      <Button ref={triggerRef} variant="source" size="source" className="chord-symbol chord-symbol-btn" title={`Ver cifra de ${name}`} aria-label={`Ver cifra de guitarra de ${name}`}><span className="chord-symbol-text">{name}</span></Button>
     </Popover.Trigger>
-    <Popover.Content className="chord-diagram-panel" data-chord-popover side="right" align="start" sideOffset={6} collisionPadding={8} {...(boundary ? { collisionBoundary: boundary } : {})} aria-label={`Diagrama de cifra de ${name}`}>
+    <Popover.Content className="chord-diagram-panel" data-chord-popover side="right" align="start" sideOffset={6} collisionPadding={8} onCloseAutoFocus={event => { event.preventDefault(); triggerRef.current?.focus({ preventScroll: true }); }} {...(boundary ? { collisionBoundary: boundary } : {})} aria-label={`Diagrama de cifra de ${name}`}>
       <div className="chord-diagram-panel-head">
         <span className="chord-diagram-panel-title">Guitarra</span>
         <Popover.Close asChild><Button variant="source" size="source" className="chord-diagram-close" aria-label="Cerrar diagrama"><X className="icon" /></Button></Popover.Close>
