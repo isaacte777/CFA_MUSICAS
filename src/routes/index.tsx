@@ -64,7 +64,7 @@ function Index() {
       <nav className="main-nav" aria-label="Secciones">
         <div className="main-nav-tabs" role="tablist" aria-label="Vistas del calendario">{nav.map(item => <SourceButton key={item.key} className={`nav-btn ${tab === item.key ? 'active' : ''}`} role="tab" aria-selected={tab === item.key} aria-controls={`tab-${item.key}`} onClick={() => setTab(item.key)}><item.icon className="icon" /><span className="nav-label">{item.label}</span></SourceButton>)}</div>
           {auth.isAdmin && <SourceButton asChild className="nav-btn rep-open"><Link to="/repertorio" aria-label="Abrir repertorio"><Library className="icon" /><span className="nav-label">Repertorio</span></Link></SourceButton>}
-          <SourceButton asChild className="nav-btn rep-open"><Link to="/playback" aria-label="Abrir control de Playback"><PlugZap className="icon" /><span className="nav-label">Playback</span></Link></SourceButton>
+          {auth.isAdmin && !auth.loading && !auth.error && <SourceButton asChild className="nav-btn rep-open"><Link to="/playback" aria-label="Abrir control de Playback"><PlugZap className="icon" /><span className="nav-label">Playback</span></Link></SourceButton>}
         </nav>
       <div className="header-actions"><SourceButton className="ghost-btn" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" />Imprimir</SourceButton><SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`}><LockKeyhole className="icon" /><span className="admin-label-full">{auth.isAdmin ? "Administradores" : "Administrar"}</span><span className="admin-label-short">Admin</span></a></SourceButton></div>
     </div></header>

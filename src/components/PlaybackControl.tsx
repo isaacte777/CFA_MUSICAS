@@ -79,7 +79,7 @@ export function PlaybackControl({ songName }: { songName?: string }) {
         <div className="pb-head-title">
           <PlugZap className="pb-head-icon" />
           <div>
-            <h2>Control de Playback</h2>
+            <h2>Control en vivo</h2>
             {songName && <p className="pb-head-sub">Canción activa: <strong>{songName}</strong></p>}
           </div>
         </div>
@@ -374,7 +374,6 @@ function ControlButton({
     >
       <Icon className="icon" />
       <span>{label}</span>
-      <span className="pb-ctrl-id">{id}</span>
     </Button>
   );
 }

@@ -13,3 +13,11 @@
 
 ## Repositorio
 - [x] Subir el código actual a github.com/isaacte777/CFA_MUSICAS sin archivos privados.
+
+## Web y app sincronizadas
+- [x] Mantener una sola interfaz y un solo diseño para web, Android e iOS.
+- [x] Hacer que la app instalada refleje la web publicada y sus cambios compartidos.
+- [x] Preparar la app de iPhone con proyecto nativo de Xcode y la misma estructura Capacitor que el Android existente.
+- [x] Verificar la compilación web y la sincronización nativa sin modificar la base de datos.
+- [ ] Subir los cambios al repositorio.
+- [ ] Compilar y firmar el archivo instalable en una Mac con Xcode y una cuenta de Apple Developer.

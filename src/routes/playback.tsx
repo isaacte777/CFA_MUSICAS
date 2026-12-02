@@ -1,7 +1,10 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { ArrowLeft, Download, PlugZap } from 'lucide-react';
+import { CalendarDays, Download, Library, LockKeyhole, Music2, PlugZap, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PlaybackControl } from '@/components/PlaybackControl';
+import { PlaybackAccess } from '@/components/PlaybackAccess';
+import { useAdminAuth } from '@/components/AdminAuthProvider';
+import logo from '@/assets/cfa-logo.png.asset.json';
 import '@/components/playback-control.css';
 import bridgePackage from '@/assets/cfa-playback-bridge.zip.asset.json';
 
@@ -30,44 +33,45 @@ export const Route = createFileRoute('/playback')({
 });
 
 function PlaybackPage() {
+  const auth = useAdminAuth();
+  const allowed = auth.isAdmin && !auth.loading && !auth.error;
   return (
     <div className="pb-page">
-      <header className="pb-page-header">
-        <div className="pb-page-inner">
-          <Link to="/" className="ghost-btn" aria-label="Volver al calendario">
-            <ArrowLeft className="icon" />Calendario
-          </Link>
+      <header className="app-header pb-site-header">
+        <div className="header-inner">
           <div className="brand">
+            <div className="brand-logo"><img src={logo.url} alt="CFA Artes" className="logo-img" /></div>
             <div className="brand-text">
               <h1>CFA ARTES</h1>
-              <p>Control de Playback · MIDI en red</p>
+              <p>Calendario de Ministerio · Artes Caacupé</p>
             </div>
           </div>
+          <nav className="main-nav" aria-label="Secciones">
+            <Button asChild variant="source" size="source" className="nav-btn"><Link to="/"><CalendarDays className="icon" />Calendario</Link></Button>
+            {allowed && <>
+              <Button asChild variant="source" size="source" className="nav-btn"><Link to="/repertorio"><Library className="icon" />Repertorio</Link></Button>
+              <Button asChild variant="source" size="source" className="nav-btn active"><Link to="/playback" aria-current="page"><PlugZap className="icon" />Playback</Link></Button>
+            </>}
+          </nav>
+          <div className="header-actions"><Button asChild variant="source" size="source" className={`admin-btn ${allowed ? 'is-admin' : ''}`}><a href={`${import.meta.env.BASE_URL}admin`}><LockKeyhole className="icon" /><span className="admin-label-full">{allowed ? 'Administradores' : 'Administrar'}</span><span className="admin-label-short">Admin</span></a></Button></div>
         </div>
       </header>
 
       <main className="pb-page-main">
+        <PlaybackAccess>
         <div className="pb-page-intro">
-          <PlugZap className="pb-page-intro-icon" />
           <div>
-            <h2>Control de Playback</h2>
-            <p>
-              Envío de comandos de transporte y disparadores de sección a la app
-              <strong> Playback</strong> (Secuencias.com / MultiTracks) en el iPhone o iPad, mediante un
-              puente local que traduce los eventos a mensajes MIDI por Network MIDI / RTP-MIDI.
-            </p>
-            <p className="pb-page-warn">
-              El puente local debe estar levantado en una PC o Mac de la misma red Wi-Fi, y el iPhone/iPad
-              enlazado por Network MIDI. Si el indicador muestra <strong>Desconectado</strong>, revisa el
-              puente y la conexión de red.
-            </p>
+            <p className="pb-eyebrow">CFA ARTES · SECUENCIAS</p>
+            <h2>Playback</h2>
+            <p>Secuencias.com / MultiTracks · Network MIDI</p>
           </div>
+          <span className="pb-admin-badge"><ShieldCheck className="icon" />Administrador</span>
         </div>
 
         <PlaybackControl />
 
-        <section className="pb-guide" aria-labelledby="playback-guide-title">
-          <h2 id="playback-guide-title">Conectar con Playback</h2>
+        <details className="pb-guide">
+          <summary>Conectar con Playback</summary>
           <div className="pb-guide-actions"><Button asChild variant="outline"><a href={bridgePackage.url} download><Download className="icon" />Descargar puente Node.js</a></Button></div>
           <ol>
             <li><strong>PC/Mac + iPhone/iPad en la misma red.</strong> Descomprime el puente, instala Node.js 20 o superior y ejecuta <code>npm install</code> y <code>npm start</code> dentro de la carpeta. Lee el código local de <code>pairing.txt</code>; no lo compartas.</li>
@@ -77,13 +81,15 @@ function PlaybackPage() {
             <li><strong>Comprueba la llegada.</strong> Usa Modo prueba y un monitor MIDI. “MIDI enviado” confirma la salida del ordenador, no la recepción por el iPhone/iPad. Si la red se corta, reconecta sin repetir comandos anteriores.</li>
           </ol>
           <p className="pb-hint">El puente controla Playback; no reproduce canciones ni controla los faders de la consola de mezclas.</p>
-        </section>
+        </details>
         <div className="pb-page-foot">
           <Button variant="outline" size="sm" asChild>
             <Link to="/repertorio">Ver repertorio de canciones</Link>
           </Button>
         </div>
+        </PlaybackAccess>
       </main>
+      <footer className="app-footer"><div className="footer-mark"><Music2 className="icon" /></div><p>CFA ARTES · Ministerio de alabanza y adoración</p></footer>
     </div>
   );
 }
