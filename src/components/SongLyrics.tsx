@@ -21,7 +21,9 @@ import { songLink, youtubeId, type Song } from '@/lib/cfa-data';
 import { Button } from '@/components/ui/button';
 import { chordSegments, originalKey, parseLyrics, transposeChord, transposeKeyLine } from '@/lib/song-transposition';
 import { capoFrets, capoLabel, capoTransposition, musicianKeys, scrollPosition } from '@/lib/musician-viewer';
+import { ChordDiagram } from '@/components/ChordDiagram';
 import '@/song-transposition.css';
+import '@/components/chord-diagram.css';
 
 /** "Letra" button for a song row; opens a window with the title, artist, lyrics and YouTube video. */
 export function SongLyricsButton({ song }: { song: Song }) {
@@ -40,6 +42,7 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
   const [fontSize, setFontSize] = useState(2);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(24);
+  const [selectedChord, setSelectedChord] = useState<string | null>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -165,9 +168,19 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
           {lyrics
             ? hasChords ? <div className="chord-sheet">{lines.map((line, i) => line.chords.length ? <div className="chord-line" key={i}>
               {line.chords[0] && line.chords[0].column > 0 && <span className="chord-segment"><span className="chord-symbol">{' '.repeat(line.chords[0].column)}</span><span>{(line.verse ?? '').slice(0, line.chords[0].column)}</span></span>}
-              {chordSegments(line).map((segment, j) => <span className="chord-segment" key={j} style={{ minWidth: `${segment.width}ch` }}><span className="chord-symbol">{transposeChord(segment.text, chordShift, preferFlats)}</span><span>{segment.verse || '\u00a0'}</span></span>)}
+              {chordSegments(line).map((segment, j) => { const label = transposeChord(segment.text, chordShift, preferFlats); return <span className="chord-segment" key={j} style={{ minWidth: `${segment.width}ch` }}><button type="button" className="chord-symbol chord-symbol-btn" title={`Ver cifra de ${label}`} aria-label={`Ver cifra de guitarra de ${label}`} onClick={() => setSelectedChord(c => (c === label ? null : label))}><span className="chord-symbol-text">{label}</span></button><span>{segment.verse || '\u00a0'}</span></span>; })}
             </div> : <div className="chord-prose" key={i}>{transposeKeyLine(line.text, semitones, preferFlats) || '\u00a0'}</div>)}</div> : <p className="lyrics-text">{lyrics}</p>
             : <div className="lyrics-empty"><span className="lyrics-empty-icon"><ScrollText className="icon" /></span><strong>Aún no se agregó la letra de esta canción</strong><span>Cuando un administrador la cargue, va a aparecer aquí.</span></div>}
+          {hasChords && selectedChord && (
+            <div className="chord-diagram-panel" role="region" aria-label={`Diagrama de cifra de ${selectedChord}`}>
+              <div className="chord-diagram-panel-head">
+                <span className="chord-diagram-panel-title">Cifras de guitarra</span>
+                <button type="button" className="chord-diagram-close" aria-label="Cerrar diagrama" onClick={() => setSelectedChord(null)}><X className="icon" /></button>
+              </div>
+              <ChordDiagram name={selectedChord} size="md" />
+              <p className="chord-diagram-tip">Pulsá un acorde de la letra para ver su cifra y la posición de los dedos.</p>
+            </div>
+          )}
         </div>
       </div>
 
