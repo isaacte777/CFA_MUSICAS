@@ -62,4 +62,26 @@ describe('Song tools disclosure', () => {
     expect(screen.getByRole('combobox', { name: 'Posición del capo' })).toHaveValue('2');
     expect(screen.getByRole('slider', { name: 'Velocidad de desplazamiento' })).toHaveValue('30');
   });
+  it('changes songs with horizontal swipes but leaves vertical scrolling alone', () => {
+    const songs = [
+      { name: 'Deslizar primera', source: 'Prueba', lead: '', note: '', lyrics: 'Tono: D\nD A\nPrimera letra' },
+      { name: 'Deslizar segunda', source: 'Prueba', lead: '', note: '', lyrics: 'Tono: G\nG D\nSegunda letra' },
+    ];
+    render(<SongLyricsButton song={songs[0]} songs={songs} songIndex={0} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver letra de Deslizar primera' }));
+    const body = document.querySelector('.lyrics-body');
+    if (!(body instanceof HTMLElement)) throw new Error('Missing lyrics body');
+
+    fireEvent.touchStart(body, { touches: [{ identifier: 1, target: body, clientX: 220, clientY: 100 }] });
+    fireEvent.touchEnd(body, { changedTouches: [{ identifier: 1, target: body, clientX: 120, clientY: 106 }] });
+    expect(screen.getByRole('heading', { name: 'Deslizar segunda' })).toBeInTheDocument();
+
+    fireEvent.touchStart(body, { touches: [{ identifier: 1, target: body, clientX: 100, clientY: 100 }] });
+    fireEvent.touchEnd(body, { changedTouches: [{ identifier: 1, target: body, clientX: 205, clientY: 105 }] });
+    expect(screen.getByRole('heading', { name: 'Deslizar primera' })).toBeInTheDocument();
+
+    fireEvent.touchStart(body, { touches: [{ identifier: 1, target: body, clientX: 100, clientY: 100 }] });
+    fireEvent.touchEnd(body, { changedTouches: [{ identifier: 1, target: body, clientX: 125, clientY: 180 }] });
+    expect(screen.getByRole('heading', { name: 'Deslizar primera' })).toBeInTheDocument();
+  });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type TouchEvent as ReactTouchEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowUp,
@@ -119,6 +119,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
   const bodyRef = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLDivElement>(null);
   const close = useRef(onClose); close.current = onClose;
+  const swipeStart = useRef<{ x: number; y: number; at: number } | null>(null);
 
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -186,6 +187,33 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
       setSettingsError(saved.error);
     }
     setSongIndex(index);
+  }
+
+  function onLyricsTouchStart(event: ReactTouchEvent<HTMLDivElement>) {
+    setPlaying(false);
+    const touch = event.touches[0];
+    if (event.touches.length !== 1 || !touch) {
+      swipeStart.current = null;
+      return;
+    }
+    if (event.target instanceof Element && event.target.closest('a, button, input, select, textarea, iframe, .chord-sheet, [data-chord-popover]')) {
+      swipeStart.current = null;
+      return;
+    }
+    swipeStart.current = { x: touch.clientX, y: touch.clientY, at: Date.now() };
+  }
+
+  function onLyricsTouchEnd(event: ReactTouchEvent<HTMLDivElement>) {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    const touch = event.changedTouches[0];
+    if (!start || !touch || Date.now() - start.at > 800) return;
+
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+    event.preventDefault();
+    selectSong(songIndex + (dx < 0 ? 1 : -1));
   }
 
   function scrollArea() { return textRef.current; }
@@ -293,7 +321,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
         </CollapsibleContent>
       </Collapsible>
 
-      <div className="lyrics-body" ref={bodyRef} onWheel={() => setPlaying(false)} onTouchStart={() => setPlaying(false)}>
+      <div className="lyrics-body" ref={bodyRef} onWheel={() => setPlaying(false)} onTouchStart={onLyricsTouchStart} onTouchEnd={onLyricsTouchEnd} onTouchCancel={() => { swipeStart.current = null; }}>
         {link && <div className="lyrics-media">
           {video
             ? <SongVideoPanel video={video} name={song.name} />
