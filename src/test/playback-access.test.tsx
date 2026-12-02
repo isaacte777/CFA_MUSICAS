@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEffect } from 'react';
 import { PlaybackAccess } from '@/components/PlaybackAccess';
+import { AdminModalHost } from '@/components/AdminModalHost';
 
 const mocks = vi.hoisted(() => ({ auth: { email: '', isAdmin: false, loading: false, error: '', refresh: vi.fn() }, mount: vi.fn(), disconnect: vi.fn(), verifyPin: vi.fn() }));
 vi.mock('@/components/AdminAuthProvider', () => ({ useAdminAuth: () => mocks.auth }));
@@ -20,6 +21,15 @@ describe('Playback access', () => {
   it('does not start Playback for a signed-out visitor', () => {
     render(<PlaybackAccess><LocalConnection /></PlaybackAccess>);
     expect(mocks.mount).not.toHaveBeenCalled();
+  });
+  it('opens administrator sign-in in a modal from Playback access', () => {
+    render(
+      <AdminModalHost>
+        <PlaybackAccess><LocalConnection /></PlaybackAccess>
+      </AdminModalHost>,
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'Iniciar sesión como administrador' }));
+    expect(screen.getByRole('dialog', { name: 'Acceso de administrador' })).toBeInTheDocument();
   });
   it('does not start Playback for a signed-in non-administrator', () => {
     mocks.auth.email = 'member@example.test';
