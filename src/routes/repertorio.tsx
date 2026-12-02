@@ -40,7 +40,12 @@ export const Route = createFileRoute('/repertorio')({
 type Tab = 'songs' | 'people';
 type Editing = { mode: 'new' } | { mode: 'edit'; song: LibrarySong } | null;
 
-function Repertorio() {
+/**
+ * Contenido del repertorio (tabs Canciones/Convocados + herramientas).
+ * Se exporta para poder reutilizarlo inline en la página principal (nav tab)
+ * sin necesidad de navegar a una ruta aparte.
+ */
+export function RepertorioContent() {
   const { songs, people, roles } = useLibrary();
   const auth = useAdminAuth();
   const queryClient = useQueryClient();
@@ -65,34 +70,9 @@ function Repertorio() {
   }, [songs, query]);
 
   return (
-    <div className="repertorio-page">
-      <header className="repertorio-header">
-        <div className="repertorio-inner">
-          <div className="brand">
-            <div className="brand-logo"><img src={logo.url} alt="CFA Artes" className="logo-img" /></div>
-            <div className="brand-text"><h1>CFA ARTES</h1><p>Repertorio del ministerio</p></div>
-          </div>
-          <Link to="/" className="ghost-btn" aria-label="Volver al calendario"><ArrowLeft className="icon" />Calendario</Link>
-        </div>
-      </header>
-
-      <main className="repertorio-main">
-        {!auth.isAdmin ? (
-          <div className="repertorio-locked">
-            <div className="locked-card">
-              <LockKeyhole className="locked-icon" />
-              <h2>Acceso de administrador</h2>
-              <p>El repertorio de canciones y convocados está disponible para administradores. Iniciá sesión para ver, editar y reutilizar el material del ministerio.</p>
-              <Link to="/" className="primary-btn">Volver al calendario</Link>
-              <p className="locked-hint">Usá “Administrar” en la cabecera para iniciar sesión.</p>
-            </div>
-          </div>
-        ) : !mounted ? (
-          <p className="hint">Cargando repertorio…</p>
-        ) : (
-          <>
-            <div className="repertorio-tabs" role="tablist" aria-label="Secciones del repertorio">
-              <Button variant="source" size="source" className={`rep-tab ${tab === 'songs' ? 'active' : ''}`} role="tab" aria-selected={tab === 'songs'} onClick={() => setTab('songs')}>
+    <>
+      <div className="repertorio-tabs" role="tablist" aria-label="Secciones del repertorio">
+          <Button variant="source" size="source" className={`rep-tab ${tab === 'songs' ? 'active' : ''}`} role="tab" aria-selected={tab === 'songs'} onClick={() => setTab('songs')}>
                 <Music2 className="icon" />Canciones <span className="rep-count">{songs.length}</span>
               </Button>
               <Button variant="source" size="source" className={`rep-tab ${tab === 'people' ? 'active' : ''}`} role="tab" aria-selected={tab === 'people'} onClick={() => setTab('people')}>
@@ -121,8 +101,41 @@ function Repertorio() {
             ) : (
               <ConvocadosTab people={people} roles={roles} isAdmin={auth.isAdmin} />
             )}
-          </>
-        )}
+      </>
+    );
+}
+
+/**
+ * Página completa de repertorio (header + contenido). Se mantiene para el
+ * acceso directo a la ruta /repertorio; el nav principal usa <RepertorioContent/>
+ * inline en la pantalla principal.
+ */
+function Repertorio() {
+  const auth = useAdminAuth();
+  return (
+    <div className="repertorio-page">
+      <header className="repertorio-header">
+        <div className="repertorio-inner">
+          <div className="brand">
+            <div className="brand-logo"><img src={logo.url} alt="CFA Artes" className="logo-img" /></div>
+            <div className="brand-text"><h1>CFA ARTES</h1><p>Repertorio del ministerio</p></div>
+          </div>
+          <Link to="/" className="ghost-btn" aria-label="Volver al calendario"><ArrowLeft className="icon" />Calendario</Link>
+        </div>
+      </header>
+
+      <main className="repertorio-main">
+        {!auth.isAdmin ? (
+          <div className="repertorio-locked">
+            <div className="locked-card">
+              <LockKeyhole className="locked-icon" />
+              <h2>Acceso de administrador</h2>
+              <p>El repertorio de canciones y convocados está disponible para administradores. Iniciá sesión para ver, editar y reutilizar el material del ministerio.</p>
+              <Link to="/" className="primary-btn">Volver al calendario</Link>
+              <p className="locked-hint">Usá “Administrar” en la cabecera para iniciar sesión.</p>
+            </div>
+          </div>
+        ) : <RepertorioContent />}
       </main>
     </div>
   );
