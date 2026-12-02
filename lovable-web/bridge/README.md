@@ -1,8 +1,25 @@
-# Puente local Playback · CFA Músicas
+# Puente local Playback y Yamaha DM3 · CFA Músicas
 
 Panel web → WebSocket autenticado → Node.js/node-midi (RtMidi) → puerto del sistema → Network MIDI / RTP-MIDI → Playback en iPhone/iPad.
 
-No reproduce audio, no lee el estado real de Playback y no controla una consola de mezclas. La confirmación de envío acredita bytes entregados al puerto del ordenador, no recepción por Playback. Las capturas de Playback y de la consola son referencias; no se copian como controles de audio ficticios.
+No reproduce audio ni lee el estado real de Playback. Playback usa MIDI; Yamaha DM3 usa un adaptador OSC independiente. La confirmación de envío acredita bytes entregados al ordenador, no recepción por Playback o la consola.
+
+## Yamaha DM3 (control OSC)
+
+Implementación basada en [DM3 Series OSC Specifications v1.0.0](https://docs3.mxevenement.com/PIEC24-11351.pdf): OSC UDP **49900**, entradas **1–16** y salida **ST 1**, con nivel, pan/balance y encendido/apagado. No usa Dante ni MIDI. Solo, escenas, medidores y lectura de cambios hechos en la consola no están implementados.
+
+1. Conecta el puerto **NETWORK** de la DM3 y el ordenador del puente a la misma red privada. En la DM3, SETUP → NETWORK → **For Mixer Control**, configura una IP estática y máscara correctas. Usa esa IP, no la IP Dante.
+2. En `config.json` del ordenador modifica `console`:
+   ```json
+   "console": { "model": "yamaha-dm3", "enabled": true, "host": "192.168.1.100" }
+   ```
+   La IP es solo un ejemplo: reemplázala por la de tu consola. Se aceptan IP privadas IPv4. El destino no puede cambiarse desde un mensaje web. Reinicia el puente. Permite salida UDP 49900 en el cortafuegos, sin exponerla a Internet.
+3. Configura WSS y orígenes exactos como se indica abajo. En la página, Consola digital → Conexión de consola, introduce la dirección del **ordenador del puente**, no la DM3, y el código de `pairing.txt`.
+4. Confirma **Habilitar envío de cambios a la DM3**. Conectar no envía niveles, ni escenas, ni encendido. El ensayo desconecta el puente y nunca envía comandos.
+5. Un fader envía el valor absoluto al soltarlo; pan usa −63…63; silenciar envía On=0 y activar On=1. Nivel se envía como entero en centésimas de dB (−12 dB → −1200, 0 dB → 0, +10 dB → 1000); el extremo inferior envía −32768 (−∞).
+6. **Verifica físicamente la DM3 antes del servicio.** “OSC enviado” solo confirma el envío UDP desde el ordenador: no verifica que la consola esté encendida, que haya recibido el mensaje o que haya cambiado el audio. Los números son los últimos valores enviados, no lecturas de la DM3.
+
+Los clientes emparejados al **mismo puente** comparten los últimos comandos enviados, sin reenviarlos al conectarse. Cambios físicos en la consola no se sincronizan. No hay colas offline ni repetición automática; después de una desconexión vuelve a conectar y habilitar envío. El estado se pierde al reiniciar el puente. Esto tampoco actualiza por sí solo las aplicaciones nativas ya instaladas: sigue siendo necesaria la publicación permanente y su recompilación.
 
 ## Inicio rápido
 

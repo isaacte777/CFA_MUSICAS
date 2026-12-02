@@ -6,8 +6,8 @@ beforeAll(() => { vi.stubGlobal('ResizeObserver', class { observe() {} unobserve
 describe('Isolated console rehearsal', () => {
   it('does not allow changing a disconnected console', () => {
     render(<DigitalConsole />);
-    expect(screen.getByRole('button', { name: 'Silenciar Drums' })).toBeDisabled();
-    expect(screen.getByRole('slider', { name: 'Nivel Drums' })).toHaveAttribute('data-disabled');
+    expect(screen.getByRole('button', { name: 'Silenciar CH 01' })).toBeDisabled();
+    expect(screen.getByRole('slider', { name: 'Nivel CH 01' })).toHaveAttribute('data-disabled');
   });
   it('updates rehearsal level with a keyboard and resets on exit', () => {
     render(<DigitalConsole />);

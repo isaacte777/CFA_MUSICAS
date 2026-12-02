@@ -8,6 +8,15 @@
 .dc-scene strong { font-size: 13px; }
 .dc-settings { padding: 16px 0; border-top: 1px solid var(--border); margin-bottom: 16px; }
 .dc-settings p { font-size: 13px; line-height: 1.6; color: var(--muted-foreground); max-width: 640px; }
+.dc-arm { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; margin-block: 14px; }
+.dc-arm input { accent-color: var(--primary); width: 18px; height: 18px; }
+.dc-banks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.dc-banks > span { margin-left: auto; color: var(--muted-foreground); font-size: 11px; }
+.dc-connection { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: end; gap: 14px; margin-block: 18px; }
+.dc-connection label { display: flex; flex-direction: column; gap: 7px; font-size: 12px; font-weight: 700; min-width: 0; }
+.dc-connection input { width: 100%; min-width: 0; height: 42px; padding: 9px 12px; background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: 4px; font-size: 14px; font-weight: 400; }
+.dc-connection input:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.dc-connection button { min-height: 42px; }
 .dc-bank { display: grid; grid-template-columns: repeat(8, minmax(94px, 1fr)) minmax(106px, 1.12fr); gap: 5px; overflow-x: auto; padding-bottom: 10px; overscroll-behavior-x: contain; }
 .dc-strip { --channel-color: var(--accent); min-width: 94px; background: var(--card); border-inline: 1px solid var(--border); border-top: 3px solid var(--channel-color); }
 .dc-rhythm { --channel-color: var(--accent); }

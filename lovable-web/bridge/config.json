@@ -61,10 +61,15 @@
       "velocity": 100
     }
   },
+  "console": {
+    "model": "yamaha-dm3",
+    "enabled": false,
+    "host": ""
+  },
   "host": "127.0.0.1",
   "allowedOrigins": [
     "http://localhost:8080",
     "http://127.0.0.1:8080",
-    "https://id-preview--e225b66a-b444-402d-91f9-4f6818723dea.lovable.app"
+    "https://id-preview--c9863672-4c6e-4527-98ca-f57a262ae137.lovable.app"
   ]
 }

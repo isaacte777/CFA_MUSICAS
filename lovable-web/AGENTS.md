@@ -36,5 +36,6 @@ use the editor.
 - Keep the MIDI bridge in a separate desktop package; native MIDI cannot execute in the hosted web runtime.
 - Preserve native wrappers under native-source for a separate user-managed rebuild; do not replace the supported web bootstrap with native tooling.
 - Generate offline caching with vite-plugin-pwa and register only through the guarded wrapper outside previews; never cache account pages or OAuth navigation.
-- Isolate console rehearsal from hardware commands until a model-specific adapter is configured; MIDI transport does not imply mixer support.
+- Keep Yamaha mixer OSC in the desktop bridge, separate from Playback MIDI; only authenticated local clients can send validated commands to the configured private IP, because the hosted app cannot open local UDP.
+- Treat DM3 OSC state as last transmitted commands, never hardware telemetry; rehearsal sends nothing and connection/reconnection must never write stored levels to the mixer.
 - Native cutover must target a validated permanent HTTPS publication and require an explicit device rebuild; preview URLs are not production destinations.

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
 import { command, createMidiSender } from './protocol.js';
+import { createDM3, dm3Command } from './dm3.js';
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
 export function tokenMatches(input,expected) {
@@ -18,11 +19,12 @@ export function portNames(output) {
   return Array.from({length:output.getPortCount()},(_,id)=>({id,name:output.getPortName(id)}));
 }
 
-export function createBridge({ config, output=null, token, tls, log=console.log }) {
+export function createBridge({ config, output=null, token, tls, log=console.log, dm3Factory=createDM3 }) {
   let ready=false, sender=null, stopped=false;
+  const dm3=dm3Factory(config.console), lastCommands=new Map();
   const clients=new Set(), pendingNotes=new Set();
   const send=(ws,value)=>{if(ws.readyState===WebSocket.OPEN) ws.send(JSON.stringify(value));};
-  const status=()=>({type:'status',state:'connected',midiReady:ready,midiPortName:config.midi.outputPortName});
+  const status=()=>({type:'status',state:'connected',midiReady:ready,midiPortName:config.midi.outputPortName,dm3Configured:dm3.configured,dm3Host:dm3.host,dm3LastCommands:[...lastCommands.values()]});
   const broadcast=()=>{for(const ws of clients) if(ws.authenticated) send(ws,status());};
   function failed(error) {
     ready=false; sender=null;
@@ -69,7 +71,7 @@ export function createBridge({ config, output=null, token, tls, log=console.log 
     const expiry=setTimeout(()=>{if(!ws.authenticated)ws.close(4001,'Emparejamiento requerido');},5000);
     ws.on('pong',()=>{ws.alive=true;});
     const seen=new Set();let windowStart=Date.now(),received=0;
-    ws.on('message',raw=>{
+    ws.on('message',async raw=>{
       try {
         const value=JSON.parse(String(raw));
         if(!ws.authenticated){
@@ -78,6 +80,18 @@ export function createBridge({ config, output=null, token, tls, log=console.log 
         }
         if(Date.now()-windowStart>1000){windowStart=Date.now();received=0;}
         if(++received>30)throw new Error('Demasiados comandos.');
+        if(value.type==='dm3:set') {
+          const parsed=dm3Command(value);
+          if(seen.has(parsed.id))throw new Error('Comando duplicado.');
+          seen.add(parsed.id);if(seen.size>256)seen.delete(seen.values().next().value);
+          await dm3.send(parsed);
+          if(stopped)return;
+          const c=parsed.command;
+          lastCommands.set(`${c.group}:${c.channel}:${c.parameter}`,c);
+          send(ws,{type:'dm3:ack',id:parsed.id});
+          for(const client of clients)if(client.authenticated)send(client,{type:'dm3:sent',command:c});
+          return;
+        }
         const parsed=command(value,config.assignments);
         if(seen.has(parsed.id))throw new Error('Comando duplicado.');
         seen.add(parsed.id);if(seen.size>256)seen.delete(seen.values().next().value);
@@ -99,7 +113,7 @@ export function createBridge({ config, output=null, token, tls, log=console.log 
       await Promise.all([listen(httpServer),listen(socketServer)]);
       return {httpPort:httpServer.address().port,websocketPort:socketServer.address().port};
     },
-    async close(){stopped=true;clearInterval(health);for(const timer of pendingNotes)clearTimeout(timer);for(const ws of clients)ws.terminate();try{output?.closePort();}catch{}await Promise.all([new Promise(r=>wss.close(r)),new Promise(r=>httpServer.close(r)),new Promise(r=>socketServer.close(r))]);}
+    async close(){stopped=true;dm3.close();clearInterval(health);for(const timer of pendingNotes)clearTimeout(timer);for(const ws of clients)ws.terminate();try{output?.closePort();}catch{}await Promise.all([new Promise(r=>wss.close(r)),new Promise(r=>httpServer.close(r)),new Promise(r=>socketServer.close(r))]);}
   };
 }
 

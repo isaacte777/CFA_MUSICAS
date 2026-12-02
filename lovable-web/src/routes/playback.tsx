@@ -8,7 +8,7 @@ import { PlaybackAccess } from '@/components/PlaybackAccess';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
 import logo from '@/assets/cfa-logo.png.asset.json';
 import '@/components/playback-control.css';
-import bridgePackage from '@/assets/cfa-playback-bridge.zip.asset.json';
+import bridgePackage from '@/assets/cfa-dm3-playback-bridge.zip.asset.json';
 
 /**
  * Página del apartado de Control de Playback.
@@ -66,7 +66,7 @@ function PlaybackPage() {
           <div>
             <p className="pb-eyebrow">CFA ARTES · SECUENCIAS</p>
             <h2>Playback</h2>
-            <p>Mezcla · Secuencias · Control en vivo</p>
+            <p>Yamaha DM3 · Secuencias · Control en vivo</p>
           </div>
           <span className="pb-admin-badge"><ShieldCheck className="icon" />Administrador</span>
         </div>
@@ -77,6 +77,7 @@ function PlaybackPage() {
         </div>
         {view === 'console' ? <DigitalConsole /> : <PlaybackControl />}
 
+        <div className="pb-guide-actions"><Button asChild variant="outline"><a href={bridgePackage.url} download><Download className="icon" />Descargar puente DM3 + Playback</a></Button></div>
         <details className="pb-guide">
           <summary>Conectar con Playback</summary>
           <div className="pb-guide-actions"><Button asChild variant="outline"><a href={bridgePackage.url} download><Download className="icon" />Descargar puente Node.js</a></Button></div>
@@ -87,7 +88,7 @@ function PlaybackPage() {
             <li><strong>MIDI Learn en Playback.</strong> Activa MIDI In y MIDI Learn si tu versión/plan lo permite. Selecciona la acción, ajusta canal (1–16), nota/CC y velocidad/valor en Mapeo MIDI, y pulsa su botón. Repite para transporte y secciones. Los valores editados se envían en cada comando; no tienes que copiarlos al puente.</li>
             <li><strong>Comprueba la llegada.</strong> Usa Modo prueba y un monitor MIDI. “MIDI enviado” confirma la salida del ordenador, no la recepción por el iPhone/iPad. Si la red se corta, reconecta sin repetir comandos anteriores.</li>
           </ol>
-          <p className="pb-hint">El puente controla Playback; no reproduce canciones ni controla los faders de la consola de mezclas.</p>
+          <p className="pb-hint">Playback usa MIDI. La Yamaha DM3 usa el adaptador OSC del mismo puente, con configuración independiente.</p>
         </details>
         <div className="pb-page-foot">
           <Button variant="outline" size="sm" asChild>
