@@ -1,6 +1,6 @@
 # CFA Músicas: web y app instalada
 
-La app conservada carga `server.url` en Capacitor. Actualmente apunta al sitio original; no apunta a esta nueva publicación. No se puede actualizar a distancia la dirección de una app que ya fue instalada.
+La app carga `server.url` en Capacitor. La nueva configuración apunta a `https://cfa-music-service-diary.lovable.app/`, publicación validada el 2 de diciembre de 2026. Las versiones ya instaladas siguen abriendo el sitio original: instala la nueva compilación para cambiarlo; no se puede actualizar a distancia esa dirección.
 
 ## Cambiar a la misma publicación
 1. Publica este proyecto y confirma la dirección HTTPS permanente.
