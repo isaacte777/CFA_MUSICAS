@@ -1935,22 +1935,43 @@ code {
 
   .main-nav {
     justify-content: stretch;
-    padding: 4px;
-    gap: 4px;
-    border-radius: 10px;
+    padding: 0;
+    gap: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
     overflow: visible;
   }
-  .main-nav-tabs { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; }
+  .main-nav-tabs {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
   .main-nav > .rep-open { flex: 0 1 auto; }
   .nav-btn {
     flex: 1;
+    width: 100%;
     min-width: 0;
     justify-content: center;
-    padding: 10px 6px;
+    padding: 10px 8px;
     font-size: 12px;
-    gap: 6px;
-    border-radius: 7px;
-    min-height: 42px;
+    gap: 7px;
+    border: 1px solid color-mix(in oklch, white 12%, transparent);
+    border-radius: 11px;
+    background: color-mix(in oklch, white 7%, transparent);
+    min-height: 46px;
+    box-shadow: 0 2px 6px color-mix(in oklch, black 8%, transparent);
+  }
+  .nav-btn.active {
+    background: var(--source-tone-30);
+    border-color: var(--source-tone-30);
+    color: var(--navy);
+    box-shadow: 0 4px 12px color-mix(in oklch, black 16%, transparent);
+  }
+  .nav-btn:focus-visible {
+    outline: 2px solid var(--source-tone-30);
+    outline-offset: 2px;
   }
   .nav-btn .icon { width: 15px; height: 15px; flex-shrink: 0; }
 
@@ -2132,7 +2153,7 @@ code {
   .brand-text h1 { font-size: 15.5px; }
   .admin-btn { padding: 9px 11px; font-size: 12px; gap: 6px; }
 
-  .nav-btn { font-size: 11px; gap: 4px; padding: 9px 4px; }
+  .nav-btn { font-size: 11.5px; gap: 5px; padding: 10px 5px; }
   .nav-btn .icon { width: 14px; height: 14px; }
 
   .period-month { font-size: 15.5px; }
