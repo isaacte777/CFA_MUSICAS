@@ -10,12 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PlaybackRouteImport } from './routes/playback'
 import { Route as RepertorioRouteImport } from './routes/repertorio'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlaybackRoute = PlaybackRouteImport.update({
+  id: '/playback',
+  path: '/playback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RepertorioRoute = RepertorioRouteImport.update({
@@ -31,30 +37,34 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/playback': typeof PlaybackRoute
   '/repertorio': typeof RepertorioRoute
   '/reset-password': typeof ResetPasswordRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/playback': typeof PlaybackRoute
   '/repertorio': typeof RepertorioRoute
   '/reset-password': typeof ResetPasswordRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/playback': typeof PlaybackRoute
   '/repertorio': typeof RepertorioRoute
   '/reset-password': typeof ResetPasswordRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/repertorio' | '/reset-password'
+  fullPaths: '/' | '/playback' | '/repertorio' | '/reset-password'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/repertorio' | '/reset-password'
-  id: '__root__' | '/' | '/repertorio' | '/reset-password'
+  to: '/' | '/playback' | '/repertorio' | '/reset-password'
+  id: '__root__' | '/' | '/playback' | '/repertorio' | '/reset-password'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  PlaybackRoute: typeof PlaybackRoute
   RepertorioRoute: typeof RepertorioRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
 }
@@ -66,6 +76,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/playback': {
+      id: '/playback'
+      path: '/playback'
+      fullPath: '/playback'
+      preLoaderRoute: typeof PlaybackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/repertorio': {
@@ -87,6 +104,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  PlaybackRoute: PlaybackRoute,
   RepertorioRoute: RepertorioRoute,
   ResetPasswordRoute: ResetPasswordRoute,
 }

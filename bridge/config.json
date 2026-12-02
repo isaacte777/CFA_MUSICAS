@@ -1,0 +1,19 @@
+{
+  "websocketPort": 8787,
+  "httpPort": 8788,
+  "midi": {
+    "outputPortName": "CFA Playback Bridge",
+    "virtualPort": true
+  },
+  "assignments": {
+    "play": { "channel": 0, "kind": "note", "number": 72, "velocity": 100 },
+    "pause": { "channel": 0, "kind": "note", "number": 73, "velocity": 100 },
+    "previous": { "channel": 0, "kind": "cc", "number": 6, "velocity": 127 },
+    "next": { "channel": 0, "kind": "cc", "number": 6, "velocity": 0 },
+    "fadeOut": { "channel": 0, "kind": "cc", "number": 7, "velocity": 127 },
+    "section1": { "channel": 0, "kind": "note", "number": 60, "velocity": 100 },
+    "section2": { "channel": 0, "kind": "note", "number": 62, "velocity": 100 },
+    "section3": { "channel": 0, "kind": "note", "number": 64, "velocity": 100 },
+    "section4": { "channel": 0, "kind": "note", "number": 65, "velocity": 100 }
+  }
+}
