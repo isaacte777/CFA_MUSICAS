@@ -31,3 +31,9 @@ dist-ssr
 *.sln
 *.sw?
 gh-pages-dist
+
+# Supabase database backups
+backup_supabase_*.json
+backup_*.sql
+backup_*.json
+
