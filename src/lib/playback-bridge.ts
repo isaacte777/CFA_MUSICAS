@@ -103,7 +103,7 @@ export interface BridgeMidiOutbound {
  * a la IP/DNS interna del puente. Se puede forzar con VITE_PLAYBACK_BRIDGE.
  */
 export function bridgeUrl(): string {
-  const override = import.meta.env.VITE_PLAYBACK_BRIDGE as string | undefined;
+  const override = import.meta.env['VITE_PLAYBACK_BRIDGE'] as string | undefined;
   if (override) return override;
   // En local el puente suele escuchar en :8787. En producción, sin override,
   // no hay puente accesible desde la red pública -> se muestra "desconectado".

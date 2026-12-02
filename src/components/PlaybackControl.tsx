@@ -222,86 +222,118 @@ export function PlaybackControl({ songName }: { songName?: string }) {
 
       {/* Panel de mapeo MIDI editable */}
       {editing && (
-        <div className="pb-map">
-          <div className="pb-map-head">
-            <h3 className="pb-group-title">Mapeo MIDI — <strong>{CONTROL_DEFS.find((c) => c.id === editing)?.label}</strong></h3>
-            <Button variant="ghost" size="sm" onClick={() => setEditing(null)}>Cerrar</Button>
-          </div>
-          <div className="pb-map-selects">
-            <label>
-              Canal (0-15)
-              <input
-                type="number"
-                min={0}
-                max={15}
-                value={assignments[editing].channel}
-                onChange={(e) => updateAssignment(editing, { channel: clamp(Number(e.target.value), 0, 15) })}
-              />
-            </label>
-            <label>
-              Tipo
-              <select
-                value={assignments[editing].kind}
-                onChange={(e) => updateAssignment(editing, { kind: e.target.value as MidiKind })}
-              >
-                <option value="note">Nota</option>
-                <option value="cc">CC</option>
-                <option value="cc-toggle">CC Toggle</option>
-                <option value="program">Program Change</option>
-              </select>
-            </label>
-            <label>
-              {assignments[editing].kind === 'cc' || assignments[editing].kind === 'cc-toggle' ? 'Nº CC (0-127)' : 'Nº Nota (0-127)'}
-              <input
-                type="number"
-                min={0}
-                max={127}
-                value={assignments[editing].number}
-                onChange={(e) => updateAssignment(editing, { number: clamp(Number(e.target.value), 0, 127) })}
-              />
-            </label>
-            {assignments[editing].kind === 'note' && (
-              <label>
-                Velocidad (0-127)
-                <input
-                  type="number"
-                  min={0}
-                  max={127}
-                  value={assignments[editing].velocity}
-                  onChange={(e) => updateAssignment(editing, { velocity: clamp(Number(e.target.value), 0, 127) })}
-                />
-              </label>
-            )}
-          </div>
-          <div className="pb-map-nav">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                const idx = CONTROL_DEFS.findIndex((c) => c.id === editing);
-                setEditing(CONTROL_DEFS[(idx - 1 + CONTROL_DEFS.length) % CONTROL_DEFS.length].id);
-              }}
-            >
-              ← Anterior
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                const idx = CONTROL_DEFS.findIndex((c) => c.id === editing);
-                setEditing(CONTROL_DEFS[(idx + 1) % CONTROL_DEFS.length].id);
-              }}
-            >
-              Siguiente →
-            </Button>
-          </div>
-          <p className="pb-hint">
-            Ajuste el canal, nota/CC y velocidad que recibirá Playback. Luego, en Playback active el
-            <strong> MIDI Learn</strong> y pulse el botón correspondiente para asignar la señal.
-          </p>
-        </div>
+        <MappingPanel
+          controlId={editing}
+          assignment={assignments[editing]}
+          onUpdate={(patch) => updateAssignment(editing, patch)}
+          onClose={() => setEditing(null)}
+          onNavigate={(next) => setEditing(next)}
+        />
       )}
     </section>
+  );
+}
+
+/** Panel de mapeo MIDI editable para un control concreto. */
+function MappingPanel({
+  controlId,
+  assignment,
+  onUpdate,
+  onClose,
+  onNavigate,
+}: {
+  controlId: ControlId;
+  assignment: MidiAssignment;
+  onUpdate: (patch: Partial<MidiAssignment>) => void;
+  onClose: () => void;
+  onNavigate: (next: ControlId) => void;
+}) {
+  const label = CONTROL_DEFS.find((c) => c.id === controlId)?.label ?? controlId;
+  return (
+    <div className="pb-map">
+      <div className="pb-map-head">
+        <h3 className="pb-group-title">
+          Mapeo MIDI — <strong>{label}</strong>
+        </h3>
+        <Button variant="ghost" size="sm" onClick={onClose}>
+          Cerrar
+        </Button>
+      </div>
+      <div className="pb-map-selects">
+        <label>
+          Canal (0-15)
+          <input
+            type="number"
+            min={0}
+            max={15}
+            value={assignment.channel}
+            onChange={(e) => onUpdate({ channel: clamp(Number(e.target.value), 0, 15) })}
+          />
+        </label>
+        <label>
+          Tipo
+          <select
+            value={assignment.kind}
+            onChange={(e) => onUpdate({ kind: e.target.value as MidiKind })}
+          >
+            <option value="note">Nota</option>
+            <option value="cc">CC</option>
+            <option value="cc-toggle">CC Toggle</option>
+            <option value="program">Program Change</option>
+          </select>
+        </label>
+        <label>
+          {assignment.kind === 'cc' || assignment.kind === 'cc-toggle' ? 'Nº CC (0-127)' : 'Nº Nota (0-127)'}
+          <input
+            type="number"
+            min={0}
+            max={127}
+            value={assignment.number}
+            onChange={(e) => onUpdate({ number: clamp(Number(e.target.value), 0, 127) })}
+          />
+        </label>
+        {assignment.kind === 'note' && (
+          <label>
+            Velocidad (0-127)
+            <input
+              type="number"
+              min={0}
+              max={127}
+              value={assignment.velocity}
+              onChange={(e) => onUpdate({ velocity: clamp(Number(e.target.value), 0, 127) })}
+            />
+          </label>
+        )}
+      </div>
+      <div className="pb-map-nav">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            const idx = CONTROL_DEFS.findIndex((c) => c.id === controlId);
+            const next = CONTROL_DEFS[(idx - 1 + CONTROL_DEFS.length) % CONTROL_DEFS.length];
+            if (next) onNavigate(next.id);
+          }}
+        >
+          ← Anterior
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            const idx = CONTROL_DEFS.findIndex((c) => c.id === controlId);
+            const next = CONTROL_DEFS[(idx + 1) % CONTROL_DEFS.length];
+            if (next) onNavigate(next.id);
+          }}
+        >
+          Siguiente →
+        </Button>
+      </div>
+      <p className="pb-hint">
+        Ajuste el canal, nota/CC y velocidad que recibirá Playback. Luego, en Playback active el
+        <strong> MIDI Learn</strong> y pulse el botón correspondiente para asignar la señal.
+      </p>
+    </div>
   );
 }
 
