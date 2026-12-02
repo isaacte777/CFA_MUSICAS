@@ -11,8 +11,7 @@ import { Button } from '@/components/ui/button';
 import { ScheduleEditor } from '@/components/ScheduleEditor';
 import { SongLyricsButton } from '@/components/SongLyrics';
 import { RepertorioContent } from '@/routes/repertorio';
-import { PlaybackControl } from '@/components/PlaybackControl';
-import '@/components/playback-control.css';
+import { PlaybackPanel } from '@/components/PlaybackPanel';
 import logo from '@/assets/cfa-logo.png.asset.json';
 import { MONTHS, DAYS, defaults, weekendDays, serviceSongs, dateKey, parseDate, longDate, songLink, type Service } from '@/lib/cfa-data';
 import { recordService, recordSavedServices } from '@/lib/library-data';
@@ -95,7 +94,7 @@ function Index() {
         })}</div></article>;
       })}</div></section>}
       {tab === 'repertorio' && <section id="tab-repertorio" className="tab-panel active" role="tabpanel"><RepertorioContent /></section>}
-      {tab === 'playback' && <section id="tab-playback" className="tab-panel active" role="tabpanel"><PlaybackControl /></section>}
+      {tab === 'playback' && <section id="tab-playback" className="tab-panel active" role="tabpanel"><PlaybackPanel /></section>}
     </main>
     <footer className="app-footer"><div className="footer-mark"><Music2 className="icon" /></div><p>CFA ARTES · Ministerio de alabanza y adoración</p></footer>
     {selected && <ServiceViewer key={selected} date={selected} service={services[selected]} version={versions[selected] ?? null} isExample={examples[selected] ?? false} isAdmin={auth.isAdmin} onClose={() => setSelected(null)} onSaved={key => { const d = parseDate(key); setPeriod({ year: d.getFullYear(), month: d.getMonth() }); setSelected(key); }} />}
