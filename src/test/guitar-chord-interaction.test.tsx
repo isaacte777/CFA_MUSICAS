@@ -5,6 +5,17 @@ import { SongLyricsButton } from '@/components/SongLyrics';
 beforeEach(() => vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} }));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 describe('Chord selection in a song', () => {
+  it('opens D5 and its transposed Eb5 power chord with a fingering', () => {
+    render(<SongLyricsButton song={{ name: 'Quintas', source: '', lead: '', note: '', lyrics: 'Tono: D\nD5 B5 G5\nMi vergüenza' }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver letra de Quintas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ver cifra de guitarra de D5' }));
+    expect(screen.getByRole('img', { name: 'Posiciones de guitarra para D5' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar diagrama' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Herramientas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Subir medio tono' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ver cifra de guitarra de D#5' }));
+    expect(screen.getByRole('img', { name: 'Posiciones de guitarra para D#5' })).toBeInTheDocument();
+  });
   it('transposes dotted and inline chords and opens their matching diagram', () => {
     render(<SongLyricsButton song={{ name: 'Formatos', source: '', lead: '', note: '', lyrics: 'INTRO E F#m C#m A //\nESTROFA\nE. F#m. C#m. A\nEres fiel\n[E]Cantamos [A]hoy' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Ver letra de Formatos' }));

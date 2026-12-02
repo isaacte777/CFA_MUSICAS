@@ -15,9 +15,36 @@ describe('Guitar chord fingerings', () => {
     expect(getChordShape('Gb')?.frets).toEqual([2, 4, 4, 3, 2, 2]);
     expect(getChordShape('Ab')?.frets).toEqual([4, 6, 6, 5, 4, 4]);
   });
-  it('never substitutes a different bass for an unsupported inversion', () => {
+  it('supports catalog inversions without substituting a different bass', () => {
+    const inversion = getChordShape('C/E');
+    expect(inversion).not.toBeNull();
+    const sounded = inversion?.frets.flatMap((fret, i) => fret < 0 ? [] : [(openStrings[i] ?? 0) + fret]) ?? [];
+    expect(Math.min(...sounded) % 12).toBe(4);
     expect(getChordShape('Db/F')).toBeNull();
     expect(getChordShape('D/F#')?.frets).toEqual([2, -1, 0, 2, 3, 2]);
+  });
+  it('shows the requested D5 power chord without a major or minor third', () => {
+    expect(getChordShape('D5')?.frets).toEqual([-1, -1, 0, 2, 3, -1]);
+    expect(getChordShape('D5')?.fingers).toEqual([0, 0, 0, 1, 3, 0]);
+  });
+  for (const root of ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']) {
+    for (const quality of ['5', 'dim', 'dim7', 'aug', '6', '7b5', '9', '7b9', '7#9', 'maj9', 'm6', 'm7b5', 'm9', 'm11', 'add9']) {
+      const name = `${root}${quality}`;
+      it(`provides a verified fingering for ${name}`, () => {
+        const shape = getChordShape(name);
+        expect(shape, name).not.toBeNull();
+        if (!shape) throw new Error(`Missing ${name}`);
+        const chord = get(name);
+        const pitches = chord.notes.map(note => chroma(note));
+        const actual = new Set(shape.frets.flatMap((fret, i) => fret < 0 ? [] : [((openStrings[i] ?? 0) + fret) % 12]));
+        expect([...actual].every(pitch => pitches.includes(pitch))).toBe(true);
+        chord.intervals.forEach((interval, index) => { if (interval !== '5P') expect(actual.has(pitches[index] ?? -1)).toBe(true); });
+      });
+    }
+  }
+  it('rejects invalid names and does not invent an impossible bass', () => {
+    expect(getChordShape('invalid')).toBeNull();
+    expect(getChordShape('C/invalid')).toBeNull();
   });
   for (const name of [...Object.keys(CHORD_SHAPES), 'Bbm', 'Db', 'Gb', 'Ab', 'F#7', 'Abm7', 'Bbsus2']) {
     it(`plays only chord tones and all required notes for ${name}`, () => {

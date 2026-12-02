@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { getChordShape, type ChordShape } from '@/lib/chord-shapes';
+import { chordNotes } from '@/lib/instrument-chords';
 
 /**
  * Renders a guitar chord diagram: the six strings, the frets, the dot for
@@ -12,10 +13,12 @@ export function ChordDiagram({ name, size = 'md', instrumentLabel = 'Guitarra' }
   const shape = useMemo(() => getChordShape(name), [name]);
 
   if (!shape) {
+    const chord = chordNotes(name);
     return (
       <div className={`chord-diagram chord-diagram--${size} chord-diagram--empty`}>
         <div className="chord-diagram-name">{name}</div>
-        <p className="chord-diagram-unavailable">Sin diagrama disponible para este acorde.</p>
+        {chord && <p className="instrument-chord-notes">{chord.notes.map(note => note.name).join(' · ')}</p>}
+        <p className="chord-diagram-unavailable">{chord ? 'Sin digitación verificada para este acorde.' : 'Sin diagrama disponible para este acorde.'}</p>
       </div>
     );
   }

@@ -14,6 +14,10 @@
  * user can see exactly how to position each finger.
  */
 
+import { get as getChord } from '@tonaljs/chord';
+import { chroma } from '@tonaljs/note';
+import guitarCatalog from '@tombatossals/chords-db/lib/guitar.json';
+
 export type ChordBarre = { fret: number; from: number; to: number };
 
 export type ChordShape = {
@@ -32,6 +36,9 @@ export type ChordShape = {
  * chords are listed with their bass note.
  */
 export const CHORD_SHAPES: Record<string, ChordShape> = {
+  D5: { name: 'D5', frets: [-1, -1, 0, 2, 3, -1], fingers: [0, 0, 0, 1, 3, 0] },
+  E5: { name: 'E5', frets: [0, 2, 2, -1, -1, -1], fingers: [0, 1, 3, 0, 0, 0] },
+  A5: { name: 'A5', frets: [-1, 0, 2, 2, -1, -1], fingers: [0, 0, 1, 3, 0, 0] },
   // ── Major (open + barre) ──────────────────────────────────────────────
   C:  { name: 'C',  frets: [-1, 3, 2, 0, 1, 0], fingers: [0, 3, 2, 0, 1, 0] },
   G:  { name: 'G',  frets: [3, 2, 0, 0, 0, 3], fingers: [2, 1, 0, 0, 0, 3] },
@@ -70,9 +77,9 @@ export const CHORD_SHAPES: Record<string, ChordShape> = {
   Em7:  { name: 'Em7',  frets: [0, 2, 2, 0, 3, 0], fingers: [0, 2, 3, 0, 4, 0] },
   Dm7:  { name: 'Dm7',  frets: [-1, -1, 0, 2, 1, 1], fingers: [0, 0, 0, 2, 1, 1], barre: { fret: 1, from: 4, to: 5 } },
   Bm7:  { name: 'Bm7',  frets: [-1, 2, 4, 2, 3, 2], fingers: [0, 1, 3, 1, 2, 1], barre: { fret: 2, from: 1, to: 5 }, baseFret: 2 },
-  Fm7:  { name: 'Fm7',  frets: [1, 3, 1, 1, 1, 1], fingers: [1, 3, 1, 1, 1, 1], barre: { fret: 1, from: 0, to: 5 }, baseFret: 1 },
-  Cm7:  { name: 'Cm7',  frets: [-1, 3, 5, 3, 4, 3], fingers: [0, 1, 3, 1, 2, 1], barre: { fret: 3, from: 1, to: 5 }, baseFret: 3 },
-  Gm7:  { name: 'Gm7',  frets: [3, 5, 3, 3, 3, 3], fingers: [1, 3, 1, 1, 1, 1], barre: { fret: 3, from: 0, to: 5 }, baseFret: 3 },
+  Fm7:  { name: 'Fm7', frets: [1, 3, 1, 1, 1, 1], fingers: [1, 3, 1, 1, 1, 1], barre: { fret: 1, from: 0, to: 5 }, baseFret: 1 },
+  Cm7:  { name: 'Cm7', frets: [-1, 3, 5, 3, 4, 3], fingers: [0, 1, 3, 1, 2, 1], barre: { fret: 3, from: 1, to: 5 }, baseFret: 3 },
+  Gm7:  { name: 'Gm7', frets: [3, 5, 3, 3, 3, 3], fingers: [1, 3, 1, 1, 1, 1], barre: { fret: 3, from: 0, to: 5 }, baseFret: 3 },
 
   // ── Sus / add variants ─────────────────────────────────────────────────
   Csus4:  { name: 'Csus4',  frets: [-1, 3, 3, 0, 1, 1], fingers: [0, 3, 4, 0, 1, 1], barre: { fret: 1, from: 4, to: 5 } },
@@ -106,6 +113,7 @@ export const CHORD_SHAPES: Record<string, ChordShape> = {
  * root sits at the fret that produces it on the low-E string.
  */
 export const BARRE_TEMPLATES: Record<string, { frets: ChordShape['frets']; fingers: ChordShape['fingers']; barre?: ChordBarre }> = {
+  '5': { frets: [1, 3, 3, -1, -1, -1], fingers: [1, 3, 4, 0, 0, 0] },
   maj:  { frets: [1, 3, 3, 2, 1, 1], fingers: [1, 3, 4, 2, 1, 1], barre: { fret: 1, from: 0, to: 5 } },
   min:  { frets: [1, 3, 3, 1, 1, 1], fingers: [1, 3, 4, 1, 1, 1], barre: { fret: 1, from: 0, to: 5 } },
   '7':  { frets: [1, 3, 1, 2, 1, 1], fingers: [1, 3, 1, 2, 1, 1], barre: { fret: 1, from: 0, to: 5 } },
@@ -127,11 +135,11 @@ const NOTE_SEMITONE: Record<string, number> = {
  * have no explicit entry, a movable barre shape is derived from the root.
  */
 export function getChordShape(name: string): ChordShape | null {
-  const clean = name.trim();
+  const clean = name.trim().replace(/♯/g, '#').replace(/♭/g, 'b').replace(/°/g, 'dim').replace(/Δ/g, 'maj');
   if (CHORD_SHAPES[clean]) return CHORD_SHAPES[clean];
 
   // Unknown inversions must not silently display the root-position bass.
-  if (clean.includes('/')) return null;
+  if (clean.includes('/')) return catalogShape(clean);
   const root = rootOf(clean);
   if (!root) return null;
 
@@ -139,6 +147,52 @@ export function getChordShape(name: string): ChordShape | null {
   const template = BARRE_TEMPLATES[quality];
   if (template) {
     return applyBarreTemplate(template, root, clean);
+  }
+  return catalogShape(clean);
+}
+
+const tuning = [40, 45, 50, 55, 59, 64];
+const catalog = Object.values(guitarCatalog.chords).flat();
+const catalogAliases: Record<string, string> = { major: '', minor: 'm', '69': '6add9', m69: 'm6add9', mmaj7: 'mMaj7', mmaj9: 'mMaj9', mmaj11: 'mMaj11' };
+
+/** Only accept published fingerings whose sounding notes match Tonal and the requested bass. */
+function catalogShape(name: string): ChordShape | null {
+  const [symbol = '', inversion] = name.split('/');
+  const chord = getChord(symbol);
+  const root = chord.tonic ? chroma(chord.tonic) : undefined;
+  const bass = chroma(inversion ?? chord.tonic ?? '');
+  if (chord.empty || root === undefined || bass === undefined) return null;
+  const pitches = chord.notes.map(note => chroma(note));
+  const optionalFifth = chord.intervals.indexOf('5P');
+  for (const entry of catalog) {
+    const entrySymbol = `${entry.key}${catalogAliases[entry.suffix] ?? entry.suffix}`;
+    const [entryBase = ''] = entrySymbol.split('/');
+    const reference = getChord(entryBase);
+    if (reference.empty || !reference.tonic || chroma(reference.tonic) !== root || reference.chroma !== chord.chroma) continue;
+    for (const position of entry.positions) {
+      if (position.frets.length !== 6 || position.fingers.length !== 6) continue;
+      // The catalog's positive fret numbers are relative to baseFret, not absolute.
+      const frets = position.frets.map(fret => fret > 0 ? fret + position.baseFret - 1 : fret) as ChordShape['frets'];
+      const sounded = frets.flatMap((fret, index) => {
+        const open = tuning[index];
+        return fret < 0 || open === undefined ? [] : [open + fret];
+      });
+      if (!sounded.length || Math.min(...sounded) % 12 !== bass) continue;
+      const actual = new Set(sounded.map(note => note % 12));
+      if ([...actual].some(pitch => !pitches.includes(pitch) && pitch !== bass)) continue;
+      if (pitches.some((pitch, index) => pitch === undefined || (!actual.has(pitch) && index !== optionalFifth))) continue;
+      const positive = frets.filter(fret => fret > 0);
+      if (Math.max(...positive) - Math.min(...positive) > 4) continue;
+      const fingers = position.fingers as ChordShape['fingers'];
+      const shape: ChordShape = { name, frets, fingers, baseFret: Math.min(...positive, position.baseFret) };
+      const relativeBarre = position.barres[0];
+      if (relativeBarre !== undefined) {
+        const fret = relativeBarre + position.baseFret - 1;
+        const strings = frets.flatMap((value, index) => value === fret && fingers[index] === 1 ? [index] : []);
+        if (strings.length > 1) shape.barre = { fret, from: Math.min(...strings), to: Math.max(...strings) };
+      }
+      return shape;
+    }
   }
   return null;
 }
