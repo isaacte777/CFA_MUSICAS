@@ -4,7 +4,7 @@
   "webDir": "gh-pages-dist",
   "bundledWebRuntime": false,
   "server": {
-    "url": "https://cfa-musicas.pages.dev/",
+    "url": "https://cfa-music-service-diary.lovable.app/",
     "cleartext": false
   },
   "ios": {

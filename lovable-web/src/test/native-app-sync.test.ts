@@ -9,10 +9,10 @@ const capacitor = JSON.parse(readFileSync(resolve(process.cwd(), 'native-source/
   server: { url: string; cleartext: boolean };
 };
 
-describe('Preserved native wrapper source awaiting cutover', () => {
-  it('retains the original app identity and server destination for rebuilding', () => {
+describe('Native wrapper configured for shared publication', () => {
+  it('keeps app identity and uses the validated shared HTTPS destination', () => {
     expect(capacitor.appId).toBe('com.cfamusicas.app');
-    expect(capacitor.server.url).toBe('https://cfa-musicas.pages.dev/');
+    expect(capacitor.server.url).toBe('https://cfa-music-service-diary.lovable.app/');
     expect(capacitor.server.cleartext).toBe(false);
     expect(capacitor.webDir).toBe('gh-pages-dist');
   });
