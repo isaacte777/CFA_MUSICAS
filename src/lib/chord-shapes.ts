@@ -90,13 +90,13 @@ export const CHORD_SHAPES: Record<string, ChordShape> = {
   Aadd9:  { name: 'Aadd9',  frets: [-1, 0, 2, 4, 2, 0], fingers: [0, 0, 1, 3, 2, 0] },
 
   // ── Slash chords (base shape + bass note) ─────────────────────────────
-  C/G:   { name: 'C/G',  frets: [3, 2, 0, 0, 1, 0], fingers: [3, 2, 0, 0, 1, 0] },
-  D/F#:  { name: 'D/F#', frets: [-1, -1, 2, 2, 2, 2], fingers: [0, 0, 1, 2, 3, 4] },
-  G/B:   { name: 'G/B',  frets: [-1, 2, 0, 0, 0, 3], fingers: [0, 1, 0, 0, 0, 3] },
-  A/C#:  { name: 'A/C#', frets: [-1, 4, 2, 2, 2, 0], fingers: [0, 2, 1, 3, 4, 0], baseFret: 2 },
-  E/G#:  { name: 'E/G#', frets: [4, 2, 2, 1, 0, 0], fingers: [2, 1, 3, 1, 0, 0], baseFret: 2 },
-  F/A:   { name: 'F/A',  frets: [-1, 0, 2, 2, 1, 1], fingers: [0, 0, 2, 3, 1, 1], barre: { fret: 1, from: 4, to: 5 }, baseFret: 1 },
-  Em/G:  { name: 'Em/G', frets: [3, 0, 0, 0, 0, 0], fingers: [3, 0, 0, 0, 0, 0] },
+  'C/G':   { name: 'C/G',  frets: [3, 2, 0, 0, 1, 0], fingers: [3, 2, 0, 0, 1, 0] },
+  'D/F#':  { name: 'D/F#', frets: [-1, -1, 2, 2, 2, 2], fingers: [0, 0, 1, 2, 3, 4] },
+  'G/B':   { name: 'G/B',  frets: [-1, 2, 0, 0, 0, 3], fingers: [0, 1, 0, 0, 0, 3] },
+  'A/C#':  { name: 'A/C#', frets: [-1, 4, 2, 2, 2, 0], fingers: [0, 2, 1, 3, 4, 0], baseFret: 2 },
+  'E/G#':  { name: 'E/G#', frets: [4, 2, 2, 1, 0, 0], fingers: [2, 1, 3, 1, 0, 0], baseFret: 2 },
+  'F/A':   { name: 'F/A',  frets: [-1, 0, 2, 2, 1, 1], fingers: [0, 0, 2, 3, 1, 1], barre: { fret: 1, from: 4, to: 5 }, baseFret: 1 },
+  'Em/G':  { name: 'Em/G', frets: [3, 0, 0, 0, 0, 0], fingers: [3, 0, 0, 0, 0, 0] },
 };
 
 /**
@@ -152,7 +152,12 @@ export function rootOf(name: string): string | null {
 function qualityOf(name: string): string {
   const root = rootOf(name);
   if (!root) return '';
-  return name.slice(root.length).replace(/\/.*$/, '');
+  let quality = name.slice(root.length).replace(/\/.*$/, '');
+  // Normalise common short forms to the template keys.
+  if (quality === 'm') quality = 'min';
+  if (quality === 'm7') quality = 'min7';
+  if (quality === '') quality = 'maj';
+  return quality;
 }
 
 /**
