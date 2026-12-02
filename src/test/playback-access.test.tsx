@@ -1,16 +1,21 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEffect } from 'react';
 import { PlaybackAccess } from '@/components/PlaybackAccess';
 
-const mocks = vi.hoisted(() => ({ auth: { email: '', isAdmin: false, loading: false, error: '', refresh: vi.fn() }, mount: vi.fn(), disconnect: vi.fn() }));
+const mocks = vi.hoisted(() => ({ auth: { email: '', isAdmin: false, loading: false, error: '', refresh: vi.fn() }, mount: vi.fn(), disconnect: vi.fn(), verifyPin: vi.fn() }));
 vi.mock('@/components/AdminAuthProvider', () => ({ useAdminAuth: () => mocks.auth }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: mocks.verifyPin } }));
 function LocalConnection() {
   useEffect(() => { mocks.mount(); return mocks.disconnect; }, []);
   return null;
 }
-describe('Playback administrator access', () => {
-  beforeEach(() => { vi.clearAllMocks(); Object.assign(mocks.auth, { email: '', isAdmin: false, loading: false, error: '' }); });
+describe('Playback access', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    Object.assign(mocks.auth, { email: '', isAdmin: false, loading: false, error: '' });
+    mocks.verifyPin.mockResolvedValue({ data: false, error: null });
+  });
   afterEach(cleanup);
   it('does not start Playback for a signed-out visitor', () => {
     render(<PlaybackAccess><LocalConnection /></PlaybackAccess>);
@@ -20,6 +25,36 @@ describe('Playback administrator access', () => {
     mocks.auth.email = 'member@example.test';
     render(<PlaybackAccess><LocalConnection /></PlaybackAccess>);
     expect(mocks.mount).not.toHaveBeenCalled();
+  });
+  it('mounts only the musician panel after server verification accepts the PIN', async () => {
+    mocks.verifyPin.mockResolvedValue({ data: true, error: null });
+    render(
+      <PlaybackAccess musicianChildren={<LocalConnection />}>
+        <p>Configuración de administrador</p>
+      </PlaybackAccess>,
+    );
+    fireEvent.change(screen.getByLabelText('Código de acceso para músicos'), { target: { value: '1234567' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ingresar código' }));
+    await waitFor(() => expect(mocks.mount).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText('Configuración de administrador')).not.toBeInTheDocument();
+    expect(mocks.verifyPin).toHaveBeenCalledWith('verify_playback_pin_public', { p_pin: '1234567' });
+  });
+  it('keeps the musician panel closed when the PIN is rejected', async () => {
+    render(
+      <PlaybackAccess musicianChildren={<LocalConnection />}>
+        <p>Configuración de administrador</p>
+      </PlaybackAccess>,
+    );
+    fireEvent.change(screen.getByLabelText('Código de acceso para músicos'), { target: { value: '1111111' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ingresar código' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Código incorrecto');
+    expect(mocks.mount).not.toHaveBeenCalled();
+  });
+  it('does not call the verifier for an invalid PIN shape', async () => {
+    render(<PlaybackAccess musicianChildren={<LocalConnection />}><div>Admin</div></PlaybackAccess>);
+    fireEvent.change(screen.getByLabelText('Código de acceso para músicos'), { target: { value: '123' } });
+    expect(screen.getByRole('button', { name: 'Ingresar código' })).toBeDisabled();
+    expect(mocks.verifyPin).not.toHaveBeenCalled();
   });
   it('waits for administrator verification before starting the connection', () => {
     Object.assign(mocks.auth, { isAdmin: true, loading: true });

@@ -74,6 +74,10 @@ export type Database = {
     }
     Functions: {
       claim_admin_access: { Args: never; Returns: boolean }
+      verify_playback_pin_public: {
+        Args: { p_pin: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
