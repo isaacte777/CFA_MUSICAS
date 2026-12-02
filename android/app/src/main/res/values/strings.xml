@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CFA Músicas</string>
+    <string name="title_activity_main">CFA Músicas</string>
+    <string name="package_name">com.cfamusicas.app</string>
+    <string name="custom_url_scheme">com.cfamusicas.app</string>
+</resources>

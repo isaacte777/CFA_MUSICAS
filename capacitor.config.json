@@ -1,0 +1,6 @@
+{
+  "appId": "com.cfamusicas.app",
+  "appName": "CFA Músicas",
+  "webDir": "gh-pages-dist",
+  "bundledWebRuntime": false
+}
