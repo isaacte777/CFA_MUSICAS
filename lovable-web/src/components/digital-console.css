@@ -1,0 +1,39 @@
+.dc-console { border-block: 1px solid var(--border); padding-block: 18px; min-width: 0; }
+.dc-toolbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+.dc-mode { display: flex; gap: 6px; }
+.dc-mode button { border-radius: 4px; text-transform: uppercase; font-size: 12px; font-weight: 700; }
+.dc-state { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; color: var(--muted-foreground); }
+.dc-scene { margin-left: auto; display: flex; flex-direction: column; min-width: 120px; }
+.dc-scene span { font-size: 10px; color: var(--muted-foreground); }
+.dc-scene strong { font-size: 13px; }
+.dc-settings { padding: 16px 0; border-top: 1px solid var(--border); margin-bottom: 16px; }
+.dc-settings p { font-size: 13px; line-height: 1.6; color: var(--muted-foreground); max-width: 640px; }
+.dc-bank { display: grid; grid-template-columns: repeat(8, minmax(94px, 1fr)) minmax(106px, 1.12fr); gap: 5px; overflow-x: auto; padding-bottom: 10px; overscroll-behavior-x: contain; }
+.dc-strip { --channel-color: var(--accent); min-width: 94px; background: var(--card); border-inline: 1px solid var(--border); border-top: 3px solid var(--channel-color); }
+.dc-rhythm { --channel-color: var(--accent); }
+.dc-strings { --channel-color: var(--chart-2); }
+.dc-keys { --channel-color: var(--chart-5); }
+.dc-voice { --channel-color: var(--chart-3); }
+.dc-master { --channel-color: var(--gold); border-inline: 2px solid var(--border); }
+.dc-strip-top { display: flex; justify-content: space-between; align-items: center; padding: 12px 9px 8px; color: var(--channel-color); font-size: 10px; font-weight: 700; }
+.dc-value { display: block; text-align: center; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; height: 30px; }
+.dc-fader-area { height: 260px; position: relative; display: flex; justify-content: center; margin: 8px 5px 14px; }
+.dc-scale { position: absolute; inset: 0 0 0 4px; display: flex; flex-direction: column; justify-content: space-between; color: var(--muted-foreground); font: 9px ui-monospace, monospace; pointer-events: none; }
+.dc-scale span { display: flex; align-items: center; gap: 5px; }
+.dc-scale span::after { content: ''; height: 1px; background: var(--border); flex: 1; }
+.dc-fader[data-orientation="vertical"] { height: 100%; width: 28px; flex-direction: column; margin-left: 18px; }
+.dc-fader > [data-orientation="vertical"] { width: 9px; height: 100%; background: var(--muted); border-radius: 3px; }
+.dc-fader > [data-orientation="vertical"] > span { width: 100%; background: var(--channel-color); opacity: 0.6; }
+.dc-fader [role="slider"] { width: 38px; height: 25px; border-radius: 4px; border: 1px solid var(--muted-foreground); background: var(--secondary); box-shadow: 0 2px 3px var(--border); position: relative; }
+.dc-fader [role="slider"]::after { content: ''; position: absolute; left: 3px; right: 3px; height: 2px; top: 11px; background: var(--channel-color); }
+.dc-fader[data-disabled] { opacity: 0.45; }
+.dc-strip-actions { display: flex; gap: 5px; justify-content: center; padding: 8px; border-top: 1px solid var(--border); }
+.dc-strip-actions button { flex: 1; min-width: 0; height: 29px; padding: 0; border-radius: 3px; font-weight: 700; }
+.dc-strip-actions button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+.dc-muted .dc-fader { opacity: 0.35; }
+.dc-channel-name { padding: 13px 4px; border-bottom: 5px solid var(--channel-color); text-align: center; background: var(--muted); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.dc-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.dc-footer > span { font-size: 12px; color: var(--muted-foreground); }
+.pb-view-tabs { display: flex; gap: 8px; }
+.pb-view-tabs button { border-radius: 4px; }
+@media (max-width:640px) { .dc-scene { min-width: 0; } .dc-toolbar { gap: 10px; } .dc-fader-area { height: 230px; } .dc-bank { grid-template-columns: repeat(8, 94px) 106px; } }
