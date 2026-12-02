@@ -14,8 +14,8 @@
 .chord-symbol-text { color: var(--song-go); font-weight: 700; }
 .chord-diagram-panel {
   z-index: 210;
-  width: 222px;
-  max-width: calc(100vw - 24px);
+  width: 168px;
+  max-width: min(calc(100vw - 16px), var(--radix-popover-content-available-width));
   max-height: var(--radix-popover-content-available-height);
   overflow-y: auto;
   box-sizing: border-box;
@@ -23,8 +23,8 @@
   color: var(--ink-2);
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 12px 14px;
-  box-shadow: var(--shadow-xs);
+  padding: 8px 10px;
+  box-shadow: var(--shadow);
   font-family: var(--font);
   font-size: 13px;
   line-height: 1.4;
@@ -36,9 +36,9 @@
 .chord-diagram-close { width: 28px; height: 28px; border: 0; background: transparent; color: var(--ink-3); border-radius: 4px; display: grid; place-items: center; padding: 0; }
 .chord-diagram-close:hover { background: var(--danger-soft); color: var(--danger); }
 .chord-diagram-close .icon { width: 15px; height: 15px; }
-.chord-diagram { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.chord-diagram-name { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--navy); }
-.chord-diagram-grid { display: block; width: 190px; height: 204px; max-width: 100%; flex-shrink: 0; }
+.chord-diagram { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.chord-diagram-name { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--navy); }
+.chord-diagram-grid { display: block; width: 124px; height: 134px; max-width: 100%; flex-shrink: 0; }
 .guitar-string, .guitar-fret { stroke: var(--ink-3); stroke-width: 1; }
 .guitar-nut { stroke: var(--ink-2); stroke-width: 4; }
 .guitar-barre { stroke: var(--navy); stroke-width: 18; stroke-linecap: round; }
@@ -47,7 +47,7 @@
 .guitar-marker, .guitar-fret-number, .guitar-string-name { fill: var(--ink-3); }
 .chord-diagram-grid .guitar-finger { fill: var(--paper); font-weight: 700; }
 .chord-diagram-hint, .chord-diagram-unavailable { margin: 0; font-size: 11px; text-align: center; color: var(--ink-3); }
-.guitar-finger-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 0; font-size: 11px; }
+.guitar-finger-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; margin: 0; font-size: 10px; }
 .guitar-finger-legend div { display: flex; gap: 5px; }
 .guitar-finger-legend dt { font-weight: 700; color: var(--navy); }
 .guitar-finger-legend dd { margin: 0; }

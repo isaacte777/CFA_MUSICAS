@@ -4,8 +4,6 @@ import {
   ArrowUp,
   ExternalLink,
   Guitar,
-  Maximize2,
-  Minimize2,
   Minus,
   Music2,
   Pause,
@@ -22,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { chordSegments, originalKey, parseLyrics, transposeChord, transposeKeyLine } from '@/lib/song-transposition';
 import { capoFrets, capoLabel, capoTransposition, musicianKeys, scrollPosition } from '@/lib/musician-viewer';
 import { GuitarChordButton } from '@/components/GuitarChordButton';
+import { SongVideoPanel } from '@/components/SongVideoPanel';
 import '@/song-transposition.css';
 import '@/components/chord-diagram.css';
 
@@ -38,7 +37,6 @@ export function SongLyricsButton({ song }: { song: Song }) {
 function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
   const [semitones, setSemitones] = useState(0);
   const [capo, setCapo] = useState(0);
-  const [mini, setMini] = useState(false);
   const [fontSize, setFontSize] = useState(2);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(24);
@@ -70,10 +68,6 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
     return () => { document.body.style.overflow = overflow; document.removeEventListener('keydown', keydown, true); previous?.focus(); };
   }, []);
 
-  useEffect(() => {
-    if (window.matchMedia('(max-width: 640px)').matches) setMini(true);
-  }, []);
-
   const video = youtubeId(song), link = songLink(song), lyrics = (song.lyrics ?? '').replace(/^\n+|\n+$/g, '');
   const lines = parseLyrics(lyrics), hasChords = lines.some(line => line.chords.length > 0);
   const key = originalKey(lyrics), preferFlats = key?.includes('b') ?? lyrics.includes('b');
@@ -84,7 +78,7 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
 
   useEffect(() => { setSelectedChord(null); }, [semitones, capo]);
 
-  function scrollArea() { return window.matchMedia('(max-width: 820px)').matches ? bodyRef.current : textRef.current; }
+  function scrollArea() { return textRef.current; }
   function toStart() { setPlaying(false); const area = scrollArea(); if (area) area.scrollTop = 0; }
 
   useEffect(() => {
@@ -159,9 +153,7 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
       <div className="lyrics-body" ref={bodyRef} onWheel={() => setPlaying(false)} onTouchStart={() => setPlaying(false)}>
         {link && <div className="lyrics-media">
           {video
-            ? <div className={`lyrics-player ${mini ? 'is-mini' : ''}`}><div className="lyrics-video"><iframe src={`https://www.youtube-nocookie.com/embed/${video}?rel=0`} title={`Video de ${song.name}`} allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div>
-              <div className="mini-info" aria-hidden={!mini}><span className="mini-eq"><i /><i /><i /><i /></span><span className="mini-text"><strong>{song.name}</strong>{song.source && <small>{song.source}</small>}</span></div>
-              <Button variant="source" size="source" type="button" className="mini-toggle" aria-label={mini ? 'Mostrar video' : 'Achicar video'} title={mini ? 'Mostrar video' : 'Achicar video'} onClick={() => setMini(m => !m)}>{mini ? <Maximize2 className="icon" /> : <Minimize2 className="icon" />}</Button></div>
+            ? <SongVideoPanel video={video} name={song.name} />
             : <p className="lyrics-novideo">El enlace de esta canción no es de YouTube, así que no se puede reproducir aquí.</p>}
           <div className="lyrics-meta">
             {song.lead && <span className="lyrics-chip"><strong>Voces</strong>{song.lead}</span>}
@@ -173,7 +165,7 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
           {lyrics
             ? hasChords ? <div className="chord-sheet">{lines.map((line, i) => line.chords.length ? <div className="chord-line" key={i}>
               {line.chords[0] && line.chords[0].column > 0 && <span className="chord-segment"><span className="chord-symbol">{line.text.slice(0, line.chords[0].column)}</span><span>{(line.verse ?? '').slice(0, line.chords[0].column)}</span></span>}
-              {chordSegments(line).map((segment, j) => { const label = transposeChord(segment.text, chordShift, preferFlats); const id = `${i}-${j}`; return <span className="chord-segment" key={j} style={{ minWidth: `${segment.width}ch` }}><GuitarChordButton name={label} open={selectedChord === id} onOpenChange={open => setSelectedChord(c => open ? id : c === id ? null : c)} /><span>{segment.verse || '\u00a0'}</span></span>; })}
+              {chordSegments(line).map((segment, j) => { const label = transposeChord(segment.text, chordShift, preferFlats); const id = `${i}-${j}`; return <span className="chord-segment" key={j} style={{ minWidth: `${segment.width}ch` }}><GuitarChordButton name={label} boundary={textRef.current} open={selectedChord === id} onOpenChange={open => setSelectedChord(c => open ? id : c === id ? null : c)} /><span>{segment.verse || '\u00a0'}</span></span>; })}
             </div> : <div className="chord-prose" key={i}>{transposeKeyLine(line.text, semitones, preferFlats) || '\u00a0'}</div>)}</div> : <p className="lyrics-text">{lyrics}</p>
             : <div className="lyrics-empty"><span className="lyrics-empty-icon"><ScrollText className="icon" /></span><strong>Aún no se agregó la letra de esta canción</strong><span>Cuando un administrador la cargue, va a aparecer aquí.</span></div>}
         </div>
