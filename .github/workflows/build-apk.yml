@@ -43,9 +43,11 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
+          cmdline-tools-version: '17093898'
           packages: 'platform-tools'
+          log-accepted-android-sdk-licenses: false
       - name: Install required Android SDK
-        run: sdkmanager 'platforms;android-36' 'build-tools;37.0.0'
+        run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
       - name: Sync Capacitor Android
         run: node node_modules/@capacitor/cli/bin/capacitor sync android
       - name: Build Android APK (Debug)
