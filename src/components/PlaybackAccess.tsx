@@ -1,8 +1,13 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { KeyRound, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
+
+const MUSICIAN_SESSION_KEY = 'cfa-playback-musician-session-v1';
+const MUSICIAN_IDLE_TIMEOUT_MS = 15 * 60 * 1000;
+const SESSION_SAVE_INTERVAL_MS = 30 * 1000;
+const ACTIVITY_THROTTLE_MS = 1000;
 
 /** Admin controls require verified auth; musicians require a server-verified PIN. */
 export function PlaybackAccess({ children, musicianChildren }: { children: ReactNode; musicianChildren?: ReactNode }) {
@@ -11,6 +16,88 @@ export function PlaybackAccess({ children, musicianChildren }: { children: React
   const [pinError, setPinError] = useState('');
   const [verifyingPin, setVerifyingPin] = useState(false);
   const [hasMusicianAccess, setHasMusicianAccess] = useState(false);
+  const lastActivityAt = useRef(0);
+  const lastSessionSaveAt = useRef(0);
+
+  useEffect(() => {
+    let savedActivity: string | null;
+    try {
+      savedActivity = window.sessionStorage.getItem(MUSICIAN_SESSION_KEY);
+    } catch {
+      setPinError('No se pudo recuperar la sesión de esta pestaña. Revisa la configuración de almacenamiento.');
+      return;
+    }
+
+    if (savedActivity === null) return;
+    const savedAt = Number(savedActivity);
+    const now = Date.now();
+    if (!Number.isSafeInteger(savedAt) || savedAt > now || now - savedAt >= MUSICIAN_IDLE_TIMEOUT_MS) {
+      try {
+        window.sessionStorage.removeItem(MUSICIAN_SESSION_KEY);
+      } catch {
+        setPinError('La sesión venció, pero no se pudo borrar del almacenamiento de esta pestaña.');
+      }
+      return;
+    }
+
+    lastActivityAt.current = savedAt;
+    lastSessionSaveAt.current = savedAt;
+    setHasMusicianAccess(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hasMusicianAccess) return;
+
+    let idleTimer: ReturnType<typeof window.setTimeout> | undefined;
+    function closeSession(message: string) {
+      try {
+        window.sessionStorage.removeItem(MUSICIAN_SESSION_KEY);
+        setPinError(message);
+      } catch {
+        setPinError(`${message} No se pudo borrar el registro de esta pestaña.`);
+      }
+      setHasMusicianAccess(false);
+    }
+
+    function scheduleExpiry() {
+      if (idleTimer !== undefined) window.clearTimeout(idleTimer);
+      const remaining = MUSICIAN_IDLE_TIMEOUT_MS - (Date.now() - lastActivityAt.current);
+      if (remaining <= 0) {
+        closeSession('La sesión de músico se cerró por 15 minutos de inactividad.');
+        return;
+      }
+      idleTimer = window.setTimeout(scheduleExpiry, remaining);
+    }
+
+    function recordActivity() {
+      const now = Date.now();
+      if (now - lastActivityAt.current >= MUSICIAN_IDLE_TIMEOUT_MS) {
+        closeSession('La sesión de músico se cerró por 15 minutos de inactividad.');
+        return;
+      }
+      if (now - lastActivityAt.current < ACTIVITY_THROTTLE_MS) return;
+
+      lastActivityAt.current = now;
+      if (now - lastSessionSaveAt.current >= SESSION_SAVE_INTERVAL_MS) {
+        try {
+          window.sessionStorage.setItem(MUSICIAN_SESSION_KEY, String(now));
+          lastSessionSaveAt.current = now;
+        } catch {
+          closeSession('No se pudo mantener la sesión en esta pestaña; vuelve a ingresar el código.');
+          return;
+        }
+      }
+      scheduleExpiry();
+    }
+
+    const activityEvents = ['pointerdown', 'pointermove', 'keydown', 'touchstart', 'wheel'] as const;
+    activityEvents.forEach(event => window.addEventListener(event, recordActivity, { passive: true }));
+    scheduleExpiry();
+    return () => {
+      if (idleTimer !== undefined) window.clearTimeout(idleTimer);
+      activityEvents.forEach(event => window.removeEventListener(event, recordActivity));
+    };
+  }, [hasMusicianAccess]);
 
   if (auth.loading) return <div className="pb-access" role="status"><div className="pb-access-loading"><ShieldCheck className="pb-access-icon" /><span>Verificando acceso…</span></div></div>;
   if (auth.isAdmin && !auth.error) return children;
@@ -32,6 +119,15 @@ export function PlaybackAccess({ children, musicianChildren }: { children: React
         setPinError('Código incorrecto o acceso temporalmente bloqueado.');
         return;
       }
+      const now = Date.now();
+      try {
+        window.sessionStorage.setItem(MUSICIAN_SESSION_KEY, String(now));
+      } catch {
+        setPinError('El código es válido, pero no se pudo guardar la sesión en esta pestaña. Habilita el almacenamiento e intenta de nuevo.');
+        return;
+      }
+      lastActivityAt.current = now;
+      lastSessionSaveAt.current = now;
       setPin('');
       setHasMusicianAccess(true);
     } catch {

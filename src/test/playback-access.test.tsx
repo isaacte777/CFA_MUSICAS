@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEffect } from 'react';
 import { PlaybackAccess } from '@/components/PlaybackAccess';
@@ -14,10 +14,16 @@ function LocalConnection() {
 describe('Playback access', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useRealTimers();
+    sessionStorage.clear();
     Object.assign(mocks.auth, { email: '', isAdmin: false, loading: false, error: '' });
     mocks.verifyPin.mockResolvedValue({ data: false, error: null });
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    sessionStorage.clear();
+    vi.useRealTimers();
+  });
   it('does not start Playback for a signed-out visitor', () => {
     render(<PlaybackAccess><LocalConnection /></PlaybackAccess>);
     expect(mocks.mount).not.toHaveBeenCalled();
@@ -48,6 +54,50 @@ describe('Playback access', () => {
     await waitFor(() => expect(mocks.mount).toHaveBeenCalledTimes(1));
     expect(screen.queryByText('Configuración de administrador')).not.toBeInTheDocument();
     expect(mocks.verifyPin).toHaveBeenCalledWith('verify_playback_pin_public', { p_pin: '1234567' });
+    expect(Number(sessionStorage.getItem('cfa-playback-musician-session-v1'))).toBeGreaterThan(0);
+  });
+  it('restores an unexpired musician session from this tab', () => {
+    sessionStorage.setItem('cfa-playback-musician-session-v1', String(Date.now()));
+    render(
+      <PlaybackAccess musicianChildren={<p>Controles de músico</p>}>
+        <p>Configuración de administrador</p>
+      </PlaybackAccess>,
+    );
+    expect(screen.getByText('Controles de músico')).toBeInTheDocument();
+    expect(mocks.verifyPin).not.toHaveBeenCalled();
+  });
+  it('closes the musician session after 15 minutes without activity', () => {
+    vi.useFakeTimers();
+    sessionStorage.setItem('cfa-playback-musician-session-v1', String(Date.now()));
+    render(
+      <PlaybackAccess musicianChildren={<p>Controles de músico</p>}>
+        <p>Configuración de administrador</p>
+      </PlaybackAccess>,
+    );
+    expect(screen.getByText('Controles de músico')).toBeInTheDocument();
+
+    act(() => vi.advanceTimersByTime(15 * 60 * 1000));
+
+    expect(screen.queryByText('Controles de músico')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('15 minutos de inactividad');
+    expect(sessionStorage.getItem('cfa-playback-musician-session-v1')).toBeNull();
+  });
+  it('renews the inactivity timeout when the musician interacts', () => {
+    vi.useFakeTimers();
+    sessionStorage.setItem('cfa-playback-musician-session-v1', String(Date.now()));
+    render(
+      <PlaybackAccess musicianChildren={<p>Controles de músico</p>}>
+        <p>Configuración de administrador</p>
+      </PlaybackAccess>,
+    );
+
+    act(() => vi.advanceTimersByTime(10 * 60 * 1000));
+    fireEvent.keyDown(window, { key: 'a' });
+    act(() => vi.advanceTimersByTime(10 * 60 * 1000));
+    expect(screen.getByText('Controles de músico')).toBeInTheDocument();
+
+    act(() => vi.advanceTimersByTime(5 * 60 * 1000));
+    expect(screen.queryByText('Controles de músico')).not.toBeInTheDocument();
   });
   it('keeps the musician panel closed when the PIN is rejected', async () => {
     render(
