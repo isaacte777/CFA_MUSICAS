@@ -39,3 +39,4 @@ use the editor.
 - Keep Yamaha mixer OSC in the desktop bridge, separate from Playback MIDI; only authenticated local clients can send validated commands to the configured private IP, because the hosted app cannot open local UDP.
 - Treat DM3 OSC state as last transmitted commands, never hardware telemetry; rehearsal sends nothing and connection/reconnection must never write stored levels to the mixer.
 - Native cutover must target a validated permanent HTTPS publication and require an explicit device rebuild; preview URLs are not production destinations.
+- Build native wrappers from the independent native-source package against the shared HTTPS publication, never a static build of the hosted app; this keeps server functions and calendar writes on the same origin.
