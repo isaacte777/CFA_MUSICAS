@@ -118,6 +118,12 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, onClose, on
   const [zoom, setZoom] = useState(1);
   const parsed = parseDate(targetDate);
   const [display, setDisplay] = useState<Service>(() => structuredClone(service ?? { roles: defaults.defaultRoles, voces: defaults.defaultVoces, sections: defaults.defaultSections }));
+  const lyricSongs = display.sections.flatMap(section => section.songs).filter(song => song.name);
+  function lyricSongIndex(sectionIndex: number, songIndex: number) {
+    const precedingSections = display.sections.slice(0, sectionIndex).reduce((count, section) => count + section.songs.filter(song => song.name).length, 0);
+    const precedingSongs = display.sections[sectionIndex]?.songs.slice(0, songIndex).filter(song => song.name).length ?? 0;
+    return precedingSections + precedingSongs;
+  }
   const [editing, setEditing] = useState(isAdmin && !service);
   async function persist(copy = false) {
     setError(''); setMessage(''); setBusy(true);
@@ -198,7 +204,7 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, onClose, on
         <div className="cfa-col cfa-right">
           {display.sections.map((section,i) => <div className="cfa-group" key={i}>
             <div className="cfa-row">{i === 0 ? <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell cfa-teal cfa-center cfa-bold">VOCES</div></> : <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell" /></>}</div>
-            {section.songs.map((song,j) => <div className="cfa-row" key={j}><div className="cfa-cell cfa-song"><span>{song.name || '—'}{song.source && ` (${song.source})`}{song.note && <small className="song-note">{song.note}</small>}</span><SongLyricsButton song={song} /></div><div className="cfa-cell cfa-center">{song.lead}</div></div>)}
+            {section.songs.map((song,j) => <div className="cfa-row" key={j}><div className="cfa-cell cfa-song"><span>{song.name || '—'}{song.source && ` (${song.source})`}{song.note && <small className="song-note">{song.note}</small>}</span><SongLyricsButton song={song} songs={lyricSongs} songIndex={lyricSongIndex(i, j)} /></div><div className="cfa-cell cfa-center">{song.lead}</div></div>)}
           </div>)}
           <div className="cfa-fill" />
         </div>

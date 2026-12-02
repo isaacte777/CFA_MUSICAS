@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import {
   ArrowUp,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   SlidersHorizontal,
   ExternalLink,
   Guitar,
@@ -18,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { songLink, youtubeId, type Song } from '@/lib/cfa-data';
+import { songKey } from '@/lib/library-data';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { chordSegments, originalKey, parseLyrics, transposeChord, transposeKeyLine } from '@/lib/song-transposition';
@@ -30,25 +33,88 @@ import '@/song-transposition.css';
 import '@/components/musician-tools.css';
 import '@/components/chord-diagram.css';
 
+type SongViewerSettings = {
+  semitones: number;
+  capo: number;
+  fontSize: number;
+  speed: number;
+  instrument: Instrument;
+};
+
+const SONG_SETTINGS_PREFIX = 'cfa-musician-song-settings-v1:';
+const DEFAULT_SONG_SETTINGS: SongViewerSettings = {
+  semitones: 0,
+  capo: 0,
+  fontSize: 2,
+  speed: 24,
+  instrument: 'guitar',
+};
+
+function songSettingsStorageKey(song: Song) {
+  return `${SONG_SETTINGS_PREFIX}${encodeURIComponent(songKey(song))}`;
+}
+
+function readSongSettings(song: Song): { settings: SongViewerSettings; error: string } {
+  let raw: string | null;
+  try {
+    raw = window.localStorage.getItem(songSettingsStorageKey(song));
+  } catch {
+    return { settings: { ...DEFAULT_SONG_SETTINGS }, error: 'No se pudieron leer los ajustes guardados de esta canción.' };
+  }
+  if (!raw) return { settings: { ...DEFAULT_SONG_SETTINGS }, error: '' };
+
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return { settings: { ...DEFAULT_SONG_SETTINGS }, error: 'Los ajustes guardados de esta canción no se pudieron interpretar.' };
+  }
+  if (!value || typeof value !== 'object') {
+    return { settings: { ...DEFAULT_SONG_SETTINGS }, error: 'Los ajustes guardados de esta canción no tienen un formato válido.' };
+  }
+
+  const saved = value as Record<string, unknown>;
+  const semitones = saved.semitones;
+  const capo = saved.capo;
+  const fontSize = saved.fontSize;
+  const speed = saved.speed;
+  return {
+    settings: {
+      semitones: typeof semitones === 'number' && Number.isSafeInteger(semitones) ? semitones : 0,
+      capo: typeof capo === 'number' && capoFrets.includes(capo) ? capo : 0,
+      fontSize: typeof fontSize === 'number' && Number.isInteger(fontSize) && fontSize >= 1 && fontSize <= 5 ? fontSize : 2,
+      speed: typeof speed === 'number' && Number.isInteger(speed) && speed >= 12 && speed <= 60 && (speed - 12) % 2 === 0 ? speed : 24,
+      instrument: isInstrument(saved.instrument) ? saved.instrument : 'guitar',
+    },
+    error: '',
+  };
+}
+
 /** "Letra" button for a song row; opens a window with the title, artist, lyrics and YouTube video. */
-export function SongLyricsButton({ song }: { song: Song }) {
+export function SongLyricsButton({ song, songs, songIndex }: { song: Song; songs?: Song[]; songIndex?: number }) {
   const [open, setOpen] = useState(false);
   if (!song.name) return null;
+  const playlist = songs?.length ? songs : [song];
+  const matchedIndex = playlist.indexOf(song);
+  const fallbackIndex = playlist.findIndex(item => songKey(item) === songKey(song));
+  const initialIndex = songIndex ?? (matchedIndex >= 0 ? matchedIndex : Math.max(fallbackIndex, 0));
   return <>
     <Button variant="source" size="source" type="button" className="song-go song-lyrics" aria-label={`Ver letra de ${song.name}`} title="Ver letra" onClick={e => { e.stopPropagation(); setOpen(true); }}><ScrollText className="icon" /></Button>
-    {open && createPortal(<LyricsWindow song={song} onClose={() => setOpen(false)} />, document.body)}
+    {open && createPortal(<LyricsWindow song={song} songs={playlist} initialIndex={initialIndex} onClose={() => setOpen(false)} />, document.body)}
   </>;
 }
 
-function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
+function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { song: Song; songs: Song[]; initialIndex: number; onClose: () => void }) {
+  const [songIndex, setSongIndex] = useState(initialIndex >= 0 && initialIndex < songs.length ? initialIndex : 0);
+  const song = songs[songIndex] ?? initialSong;
+  const [initialSettings] = useState(() => readSongSettings(song));
+  const [settingsBySong, setSettingsBySong] = useState<Record<string, SongViewerSettings>>(() => ({
+    [songKey(song)]: initialSettings.settings,
+  }));
+  const [settingsError, setSettingsError] = useState(initialSettings.error);
   const [toolsOpen, setToolsOpen] = useState(false);
-  const [semitones, setSemitones] = useState(0);
-  const [capo, setCapo] = useState(0);
-  const [fontSize, setFontSize] = useState(2);
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState(24);
   const [selectedChord, setSelectedChord] = useState<string | null>(null);
-  const [instrument, setInstrument] = useState<Instrument>('guitar');
   const textRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -77,6 +143,9 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
     return () => { document.body.style.overflow = overflow; document.removeEventListener('keydown', keydown, true); previous?.focus(); };
   }, []);
 
+  const activeSettingsKey = songKey(song);
+  const settings = settingsBySong[activeSettingsKey] ?? DEFAULT_SONG_SETTINGS;
+  const { semitones, capo, fontSize, speed, instrument } = settings;
   const video = youtubeId(song), link = songLink(song), lyrics = (song.lyrics ?? '').replace(/^\n+|\n+$/g, '');
   const lines = parseLyrics(lyrics), hasChords = lines.some(line => line.chords.length > 0);
   const key = originalKey(lyrics), preferFlats = key?.includes('b') ?? lyrics.includes('b');
@@ -88,6 +157,36 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
   const speedLabel = speed <= 24 ? 'Suave' : speed <= 40 ? 'Media' : 'Rápida';
 
   useEffect(() => { setSelectedChord(null); }, [semitones, capo, instrument]);
+  useEffect(() => {
+    setPlaying(false);
+    setSelectedChord(null);
+    if (textRef.current) textRef.current.scrollTop = 0;
+  }, [songIndex]);
+
+  function saveSettings(patch: Partial<SongViewerSettings>) {
+    const updated = { ...settings, ...patch };
+    setSettingsBySong(current => ({ ...current, [activeSettingsKey]: updated }));
+    try {
+      window.localStorage.setItem(songSettingsStorageKey(song), JSON.stringify(updated));
+      setSettingsError('');
+    } catch {
+      setSettingsError('No se pudieron guardar los ajustes de esta canción en este dispositivo.');
+    }
+  }
+
+  function selectSong(index: number) {
+    const nextSong = songs[index];
+    if (!nextSong || index < 0 || index >= songs.length) return;
+    const nextKey = songKey(nextSong);
+    if (settingsBySong[nextKey]) {
+      setSettingsError('');
+    } else {
+      const saved = readSongSettings(nextSong);
+      setSettingsBySong(current => ({ ...current, [nextKey]: saved.settings }));
+      setSettingsError(saved.error);
+    }
+    setSongIndex(index);
+  }
 
   function scrollArea() { return textRef.current; }
   function toStart() { setPlaying(false); const area = scrollArea(); if (area) area.scrollTop = 0; }
@@ -113,11 +212,18 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
       <header className="lyrics-head">
         <div className="lyrics-heading">
           <span className="lyrics-eyebrow"><Music2 className="icon" />Letra y acordes</span>
-          <h2 id="lyrics-title">{song.name}</h2>
-          {song.source && <p className="lyrics-artist">{song.source}</p>}
+          <div className="lyrics-title-row">
+            {songs.length > 1 && <Button variant="source" size="source" type="button" className="lyrics-nav-button" aria-label="Canción anterior" title="Canción anterior" disabled={songIndex === 0} onClick={() => selectSong(songIndex - 1)}><ChevronLeft className="icon" /></Button>}
+            <div className="lyrics-title-copy">
+              <h2 id="lyrics-title">{song.name}</h2>
+              {song.source && <p className="lyrics-artist">{song.source}</p>}
+            </div>
+            {songs.length > 1 && <Button variant="source" size="source" type="button" className="lyrics-nav-button" aria-label="Siguiente canción" title="Siguiente canción" disabled={songIndex === songs.length - 1} onClick={() => selectSong(songIndex + 1)}><ChevronRight className="icon" /></Button>}
+          </div>
         </div>
         <Button variant="source" size="source" type="button" className="lyrics-close" aria-label="Cerrar letra" onClick={onClose}><X className="icon" /></Button>
       </header>
+      {settingsError && <p className="lyrics-settings-feedback" role="status">{settingsError}</p>}
 
       <Collapsible className="musician-tools" open={toolsOpen} onOpenChange={setToolsOpen}>
         <CollapsibleTrigger asChild>
@@ -130,7 +236,7 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
         <div className="musician-controls">
           <div className="musician-control-group musician-instrument-control">
             <label className="musician-control-label" htmlFor="musician-instrument"><Music2 className="icon" />Instrumento</label>
-            <Select value={instrument} onValueChange={value => { if (isInstrument(value)) setInstrument(value); }}>
+            <Select value={instrument} onValueChange={value => { if (isInstrument(value)) saveSettings({ instrument: value }); }}>
               <SelectTrigger id="musician-instrument" aria-label="Instrumento" className="musician-instrument-select"><SelectValue /></SelectTrigger>
               <SelectContent data-musician-instrument-menu className="musician-instrument-menu">{instruments.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
             </Select>
@@ -139,19 +245,19 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
             <div className="musician-control-group musician-key-control">
               <span className="musician-control-label"><Music2 className="icon" />Tonalidad</span>
               <div className="musician-control-row">
-                <Button variant="source" size="source" type="button" className="transpose-step" aria-label="Bajar medio tono" title="Bajar medio tono" onClick={() => setSemitones(n => n - 1)}><Minus /></Button>
-                <select className="musician-key-select" aria-label="Elegir tonalidad" value={semitones % 12 < 0 ? semitones % 12 + 12 : semitones % 12} onChange={e => setSemitones(Number(e.target.value))}>
+                <Button variant="source" size="source" type="button" className="transpose-step" aria-label="Bajar medio tono" title="Bajar medio tono" onClick={() => saveSettings({ semitones: semitones - 1 })}><Minus /></Button>
+                <select className="musician-key-select" aria-label="Elegir tonalidad" value={semitones % 12 < 0 ? semitones % 12 + 12 : semitones % 12} onChange={e => saveSettings({ semitones: Number(e.target.value) })}>
                   {musicianKeys.map((_, n) => <option value={n} key={n}>{key ? transposeChord(key, n, preferFlats) : '—'}</option>)}
                 </select>
-                <Button variant="source" size="source" type="button" className="transpose-step" aria-label="Subir medio tono" title="Subir medio tono" onClick={() => setSemitones(n => n + 1)}><Plus /></Button>
-                <Button variant="source" size="source" type="button" className="musician-icon musician-reset" aria-label="Tono original" title="Volver al tono original" disabled={semitones === 0} onClick={() => setSemitones(0)}><RotateCcw /></Button>
+                <Button variant="source" size="source" type="button" className="transpose-step" aria-label="Subir medio tono" title="Subir medio tono" onClick={() => saveSettings({ semitones: semitones + 1 })}><Plus /></Button>
+                <Button variant="source" size="source" type="button" className="musician-icon musician-reset" aria-label="Tono original" title="Volver al tono original" disabled={semitones === 0} onClick={() => saveSettings({ semitones: 0 })}><RotateCcw /></Button>
               </div>
             </div>
 
             {guitarInstrument && <div className="musician-control-group musician-capo-control">
               <label className="musician-control-label" htmlFor="musician-capo"><Guitar className="icon" />Capo</label>
               <div className="musician-control-row">
-                <select id="musician-capo" className="musician-capo-select" aria-label="Posición del capo" value={capo} onChange={e => setCapo(Number(e.target.value))}>
+                <select id="musician-capo" className="musician-capo-select" aria-label="Posición del capo" value={capo} onChange={e => saveSettings({ capo: Number(e.target.value) })}>
                   {capoFrets.map(fret => <option value={fret} key={fret}>{capoLabel(fret)}</option>)}
                 </select>
               </div>
@@ -161,9 +267,9 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
           <div className="musician-control-group musician-font-control">
             <span className="musician-control-label"><Type className="icon" />Texto</span>
             <div className="musician-control-row">
-              <Button variant="source" size="source" type="button" className="musician-icon" aria-label="Reducir letra" title="Reducir letra" disabled={fontSize === 1} onClick={() => setFontSize(n => Math.max(1, n - 1))}><Minus /></Button>
+              <Button variant="source" size="source" type="button" className="musician-icon" aria-label="Reducir letra" title="Reducir letra" disabled={fontSize === 1} onClick={() => saveSettings({ fontSize: Math.max(1, fontSize - 1) })}><Minus /></Button>
               <output className="musician-value" aria-label="Tamaño de texto">{12 + fontSize * 2}</output>
-              <Button variant="source" size="source" type="button" className="musician-icon" aria-label="Aumentar letra" title="Aumentar letra" disabled={fontSize === 5} onClick={() => setFontSize(n => Math.min(5, n + 1))}><Plus /></Button>
+              <Button variant="source" size="source" type="button" className="musician-icon" aria-label="Aumentar letra" title="Aumentar letra" disabled={fontSize === 5} onClick={() => saveSettings({ fontSize: Math.min(5, fontSize + 1) })}><Plus /></Button>
             </div>
           </div>
         </div>
@@ -180,7 +286,7 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
         </Button>
         <label className="musician-speed">
           <span>Velocidad <output>{speedLabel}</output></span>
-          <input aria-label="Velocidad de desplazamiento" type="range" min="12" max="60" step="2" value={speed} onChange={e => setSpeed(Number(e.target.value))} />
+          <input aria-label="Velocidad de desplazamiento" type="range" min="12" max="60" step="2" value={speed} onChange={e => saveSettings({ speed: Number(e.target.value) })} />
         </label>
         <Button variant="source" size="source" type="button" className="musician-start" aria-label="Volver al inicio" title="Volver al inicio" onClick={toStart}><ArrowUp /><span>Inicio</span></Button>
       </div>}

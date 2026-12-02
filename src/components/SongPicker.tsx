@@ -44,7 +44,7 @@ export function SongPicker({ onSelect, onClose }: { onSelect: (song: LibrarySong
           {filtered.length === 0 ? (
             <p className="hint">No se encontraron canciones{query ? ` para “${query}”` : ''}.</p>
           ) : (
-            filtered.map(song => (
+            filtered.map((song, index) => (
               <div className="song-picker-item" key={song.id}>
                 <button className="song-picker-main" type="button" onClick={() => onSelect(song)}>
                   <span className="sp-name">{song.name}</span>
@@ -52,7 +52,7 @@ export function SongPicker({ onSelect, onClose }: { onSelect: (song: LibrarySong
                   {song.lead && <span className="sp-lead">{song.lead}</span>}
                 </button>
                 <div className="song-picker-actions">
-                  {song.lyrics?.trim() && <SongLyricsButton song={song} />}
+                  {song.lyrics?.trim() && <SongLyricsButton song={song} songs={filtered} songIndex={index} />}
                   <button className="sp-add" type="button" aria-label={`Agregar ${song.name} a la lista`} title="Agregar a la lista" onClick={() => onSelect(song)}>
                     <Plus className="icon" />
                   </button>

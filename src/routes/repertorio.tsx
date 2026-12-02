@@ -184,7 +184,7 @@ function SongsTab({
         <p className="hint">{query ? `No hay canciones para “${query}”.` : 'Aún no hay canciones en el repertorio.'}</p>
       ) : (
         <div className={`song-grid ${songs.length >= 12 ? 'is-scroll' : ''}`}>
-          {songs.map(song => (
+          {songs.map((song, index) => (
             <article className="song-card" key={song.id}>
               <div className="song-card-head">
                 <div className="song-card-titles">
@@ -192,7 +192,7 @@ function SongsTab({
                   {song.source && <p>{song.source}</p>}
                 </div>
                 <div className="song-card-actions">
-                  {(song.lyrics.trim() || songLink(song)) && <SongLyricsButton song={song} />}
+                  {(song.lyrics.trim() || songLink(song)) && <SongLyricsButton song={song} songs={songs} songIndex={index} />}
                   {isAdmin && (
                     <>
                       <Button variant="source" size="source" className="icon-btn" aria-label={`Editar ${song.name}`} title="Editar" onClick={() => onEditSong(song)}><Pencil className="icon" /></Button>

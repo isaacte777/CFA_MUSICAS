@@ -1,8 +1,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SongLyricsButton } from '@/components/SongLyrics';
 
-afterEach(cleanup);
+beforeEach(() => localStorage.clear());
+afterEach(() => { cleanup(); localStorage.clear(); });
 describe('Song tools disclosure', () => {
   it('starts collapsed and preserves settings and the video while toggling', () => {
     render(<SongLyricsButton song={{ name: 'Herramientas de prueba', source: '', lead: '', note: '', link: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', lyrics: 'Tono: Db\nBbm Db\nFue por amor' }} />);
@@ -26,5 +27,39 @@ describe('Song tools disclosure', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar letra' }));
     fireEvent.click(screen.getByRole('button', { name: 'Ver letra de Herramientas de prueba' }));
     expect(screen.getByRole('button', { name: 'Herramientas' })).toHaveAttribute('aria-expanded', 'false');
+  });
+  it('navigates the supplied song list and restores each song settings', () => {
+    const songs = [
+      { name: 'Primera de navegación', source: 'Prueba', lead: '', note: '', lyrics: 'Tono: Db\nBbm Db\nPrimera letra' },
+      { name: 'Segunda de navegación', source: 'Prueba', lead: '', note: '', lyrics: 'Tono: G\nG D\nSegunda letra' },
+    ];
+    render(<SongLyricsButton song={songs[0]} songs={songs} songIndex={0} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver letra de Primera de navegación' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Herramientas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Subir medio tono' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Posición del capo' }), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Aumentar letra' }));
+    fireEvent.change(screen.getByRole('slider', { name: 'Velocidad de desplazamiento' }), { target: { value: '30' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente canción' }));
+    expect(screen.getByRole('heading', { name: 'Segunda de navegación' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Elegir tonalidad' })).toHaveValue('0');
+    expect(screen.getByRole('combobox', { name: 'Posición del capo' })).toHaveValue('0');
+    expect(screen.getByRole('slider', { name: 'Velocidad de desplazamiento' })).toHaveValue('24');
+    expect(screen.getByRole('button', { name: 'Siguiente canción' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Canción anterior' }));
+    expect(screen.getByRole('heading', { name: 'Primera de navegación' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Elegir tonalidad' })).toHaveValue('1');
+    expect(screen.getByRole('combobox', { name: 'Posición del capo' })).toHaveValue('2');
+    expect(screen.getByRole('slider', { name: 'Velocidad de desplazamiento' })).toHaveValue('30');
+    expect(document.querySelector('.lyrics-text-wrap')).toHaveAttribute('data-font-size', '3');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar letra' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ver letra de Primera de navegación' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Herramientas' }));
+    expect(screen.getByRole('combobox', { name: 'Elegir tonalidad' })).toHaveValue('1');
+    expect(screen.getByRole('combobox', { name: 'Posición del capo' })).toHaveValue('2');
+    expect(screen.getByRole('slider', { name: 'Velocidad de desplazamiento' })).toHaveValue('30');
   });
 });
