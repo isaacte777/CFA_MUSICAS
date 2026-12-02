@@ -1,0 +1,17 @@
+{
+  "appId": "com.cfamusicas.app",
+  "appName": "CFA Músicas",
+  "webDir": "gh-pages-dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "url": "https://cfa-musicas.pages.dev/",
+    "cleartext": false
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "allowsLinkPreview": false
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

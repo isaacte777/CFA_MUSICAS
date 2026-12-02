@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil, Save, Trash2, Copy, RotateCcw, Library } from 'lucide-react';
+import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil, Save, Trash2, Copy, RotateCcw, Library, PlugZap } from 'lucide-react';
 import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
@@ -12,7 +12,7 @@ import { ScheduleEditor } from '@/components/ScheduleEditor';
 import { SongLyricsButton } from '@/components/SongLyrics';
 import logo from '@/assets/cfa-logo.png.asset.json';
 import { MONTHS, DAYS, defaults, weekendDays, serviceSongs, dateKey, parseDate, longDate, songLink, type Service } from '@/lib/cfa-data';
-import { recordService } from '@/lib/library-data';
+import { recordService, recordSavedServices } from '@/lib/library-data';
 
 export const Route = createFileRoute('/')({
   head: () => ({ meta: [
@@ -31,7 +31,7 @@ function SourceButton(props: ComponentProps<typeof Button>) {
   return <Button variant="source" size="source" {...props} />;
 }
 
-type Tab = 'calendar' | 'month' | 'year';
+type Tab = 'calendar' | 'year';
 function Index() {
   const [period, setPeriod] = useState({ year: 2026, month: 10 });
   const [tab, setTab] = useState<Tab>('calendar');
@@ -39,6 +39,7 @@ function Index() {
   const [selected, setSelected] = useState<string | null>(null);
   const auth = useAdminAuth();
   const { data: rows } = useSuspenseQuery(servicesOptions(period.year));
+  useEffect(() => { if (auth.isAdmin) recordSavedServices(rows); }, [rows, auth.isAdmin]);
   const services: Record<string, Service> = Object.fromEntries(rows.map(row => [row.date, row.content]));
   const versions = Object.fromEntries(rows.map(row => [row.date, row.updatedAt]));
   const examples = Object.fromEntries(rows.map(row => [row.date, Boolean(row.isExample)]));
@@ -56,12 +57,16 @@ function Index() {
     setPeriod(p => { const next = new Date(p.year, p.month + delta, 1); return { year: next.getFullYear(), month: next.getMonth() }; });
   }
   function today() { const now = new Date(); setPeriod({ year: now.getFullYear(), month: now.getMonth() }); }
-  const nav = [{ key: 'calendar' as const, label: 'Calendario', icon: CalendarDays }, { key: 'month' as const, label: 'Lista del mes', icon: List }, { key: 'year' as const, label: 'Año completo', icon: Grid2X2 }];
+  const nav = [{ key: 'calendar' as const, label: 'Calendario', icon: CalendarDays }, { key: 'year' as const, label: 'Año completo', icon: Grid2X2 }];
   return <>
     <header className="app-header"><div className="header-inner">
-      <div className="brand"><div className="brand-logo"><img src={logo.url} alt="CFA Artes" className="logo-img" /></div><div className="brand-text"><h1>CFA Músicas</h1><p>Calendario de Ministerio · Artes Caacupé</p></div></div>
-      <nav className="main-nav" role="tablist" aria-label="Secciones">{nav.map(item => <SourceButton key={item.key} className={`nav-btn ${tab === item.key ? 'active' : ''}`} role="tab" aria-selected={tab === item.key} aria-controls={`tab-${item.key}`} onClick={() => setTab(item.key)}><item.icon className="icon" />{item.label}</SourceButton>)}</nav>
-      <div className="header-actions"><SourceButton className="ghost-btn" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" />Imprimir</SourceButton>{auth.isAdmin && <SourceButton asChild className="ghost-btn rep-open"><Link to="/repertorio"><Library className="icon" />Repertorio</Link></SourceButton>}<SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`}><LockKeyhole className="icon" />{auth.isAdmin ? "Administradores" : "Administrar"}</a></SourceButton></div>
+      <div className="brand"><div className="brand-logo"><img src={logo.url} alt="CFA Artes" className="logo-img" /></div><div className="brand-text"><h1>CFA ARTES</h1><p>Calendario de Ministerio · Artes Caacupé</p></div></div>
+      <nav className="main-nav" aria-label="Secciones">
+        <div className="main-nav-tabs" role="tablist" aria-label="Vistas del calendario">{nav.map(item => <SourceButton key={item.key} className={`nav-btn ${tab === item.key ? 'active' : ''}`} role="tab" aria-selected={tab === item.key} aria-controls={`tab-${item.key}`} onClick={() => setTab(item.key)}><item.icon className="icon" /><span className="nav-label">{item.label}</span></SourceButton>)}</div>
+          {auth.isAdmin && <SourceButton asChild className="nav-btn rep-open"><Link to="/repertorio" aria-label="Abrir repertorio"><Library className="icon" /><span className="nav-label">Repertorio</span></Link></SourceButton>}
+          {auth.isAdmin && !auth.loading && !auth.error && <SourceButton asChild className="nav-btn rep-open"><Link to="/playback" aria-label="Abrir control de Playback"><PlugZap className="icon" /><span className="nav-label">Playback</span></Link></SourceButton>}
+        </nav>
+      <div className="header-actions"><SourceButton className="ghost-btn" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" />Imprimir</SourceButton><SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`}><LockKeyhole className="icon" /><span className="admin-label-full">{auth.isAdmin ? "Administradores" : "Administrar"}</span><span className="admin-label-short">Admin</span></a></SourceButton></div>
     </div></header>
     <div className="sub-bar"><div className="sub-bar-inner"><div className="period-nav">
       <SourceButton className="arrow-btn" aria-label="Anterior" onClick={() => move(-1)}><ChevronLeft className="icon" /></SourceButton>
@@ -81,12 +86,6 @@ function Index() {
           return <SourceButton key={key} className={`m-day ${service ? 'has-list' : ''}`} aria-label={longDate(date)} onClick={() => setSelected(key)}><span className="m-day-num">{date.getDate()}</span><span className="m-day-info"><span className={`m-day-dow ${dow}`}>{DAYS[date.getDay()]} · {date.getDate()} de {MONTHS[period.month]}</span><span className="m-day-sub">{service ? `${songs.length} canciones · ${songs.slice(0,2).map(s => s.name).join(' · ')}` : 'Sin lista todavía'}</span></span><span className={`m-day-status ${service ? 'ok' : ''}`}>{service ? <Check className="icon" /> : <ChevronRight className="icon" />}</span></SourceButton>;
         })}</div>{!filtered.length && <p className="hint">No hay servicios que coincidan con los filtros seleccionados.</p>}
       </section>}
-      {tab === 'month' && <section key={`m-${period.year}-${period.month}`} id="tab-month" className="tab-panel active" role="tabpanel"><div className="month-list">{days.map(date => {
-        const key = dateKey(date), service = services[key], songs = serviceSongs(service), isOpen = expanded === key;
-        return <article key={key} className={`month-item ${isOpen ? 'open' : ''}`}><SourceButton className="month-item-head" aria-expanded={isOpen} aria-controls={`month-body-${key}`} onClick={() => setExpanded(isOpen ? null : key)}><div className="date-chip"><div className="dow">{date.getDay() === 0 ? 'DOM' : 'SÁB'}</div><div className="dnum">{date.getDate()}</div></div><div className="month-item-title"><h3>{longDate(date)}</h3><p>{service ? `${songs.length} canciones · ${service.roles.filter(r => r.person).length} en equipo` : 'Aún no se cargó la lista'}</p></div><span className={`status-pill ${service ? 'ok' : 'empty'}`}>{service && <Check className="icon" />}{service ? 'Cargada' : 'Pendiente'}</span><span className="chev"><ChevronDown className="icon" /></span></SourceButton><div className="month-item-body" id={`month-body-${key}`}>
-          {service ? <><div className="mini-people">{service.roles.filter(r => r.person).map((r,i) => <div key={i}><strong>{r.name}:</strong> {r.person}</div>)}<div><strong>Voces:</strong> {service.voces.filter(Boolean).join(', ')}</div></div><div className="mini-songs">{songs.map((s,i) => <span className="mini-song" key={i}><Music2 className="icon" />{s.name}{s.source && <em>({s.source})</em>}<SongLyricsButton song={s} />{s.lead && ` · ${s.lead}`}</span>)}</div><SourceButton className="primary-btn mt-3" onClick={() => setSelected(key)}>Abrir planilla completa</SourceButton></> : <p className="hint">Esta fecha todavía no tiene lista cargada.</p>}
-        </div></article>;
-      })}</div></section>}
       {tab === 'year' && <section key={`y-${period.year}`} id="tab-year" className="tab-panel active" role="tabpanel"><div className="year-grid">{MONTHS.map((month,m) => {
         const monthDays = monthDates(period.year,m), filled = monthDays.filter(d => services[dateKey(d)]).length;
         return <article className="month-card" key={month}><div className="month-card-head"><h3>{month}</h3><span>{filled}/{monthDays.length} listas</span></div><div className="month-card-body">{monthDays.map(date => {
@@ -95,7 +94,7 @@ function Index() {
         })}</div></article>;
       })}</div></section>}
     </main>
-    <footer className="app-footer"><div className="footer-mark"><Music2 className="icon" /></div><p>CFA Músicas · Ministerio de alabanza y adoración</p></footer>
+    <footer className="app-footer"><div className="footer-mark"><Music2 className="icon" /></div><p>CFA ARTES · Ministerio de alabanza y adoración</p></footer>
     {selected && <ServiceViewer key={selected} date={selected} service={services[selected]} version={versions[selected] ?? null} isExample={examples[selected] ?? false} isAdmin={auth.isAdmin} onClose={() => setSelected(null)} onSaved={key => { const d = parseDate(key); setPeriod({ year: d.getFullYear(), month: d.getMonth() }); setSelected(key); }} />}
   </>;
 }

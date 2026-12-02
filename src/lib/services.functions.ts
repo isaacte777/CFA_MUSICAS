@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { requireAdminRole, saveServiceSchema, serviceDateSchema, serviceSchema } from './service-validation';
-import { exampleServices, parseDate } from './cfa-data';
+import { exampleServices, parseDate, type Service } from './cfa-data';
 
 export const listServices = createServerFn({ method: 'GET' })
   .inputValidator((input: unknown) => z.object({ year: z.number().int() }).parse(input))
@@ -20,7 +20,7 @@ export const listServices = createServerFn({ method: 'GET' })
     const { data: rows, error } = await db.from('services').select('service_date, content, updated_at')
       .gte('service_date', `${data.year}-01-01`).lte('service_date', `${data.year}-12-31`).order('service_date').limit(366);
     if (error) { console.error(error); }
-    const servicesList = (rows ?? []).map(row => ({ date: row.service_date, content: serviceSchema.parse(row.content), updatedAt: row.updated_at, isExample: false }));
+    const servicesList: Array<{ date: string; content: Service; updatedAt: string; isExample: boolean }> = (rows ?? []).map(row => ({ date: row.service_date, content: serviceSchema.parse(row.content), updatedAt: row.updated_at, isExample: false }));
     for (const [dateStr, srv] of Object.entries(exampleServices)) {
       if (parseDate(dateStr).getFullYear() === data.year) {
         if (!servicesList.some(s => s.date === dateStr)) {

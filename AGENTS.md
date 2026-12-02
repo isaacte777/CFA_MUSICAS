@@ -38,3 +38,9 @@ use the editor.
 ## GitHub Pages build
 - `vite.pages.config.ts` + `gh-pages/` build a static copy for GitHub Pages; it aliases `services.functions` to browser Supabase calls and stubs router/start imports. Why: Pages cannot run server functions; RLS and RPC checks keep writes admin-only.
 - Keep `services.functions.ts` and `gh-pages/shims/services.browser.ts` in the same call shape; build redirect URLs from `import.meta.env.BASE_URL` so both hosts work.
+
+- Mount Playback controls only inside PlaybackAccess after the existing server-validated admin status resolves; unmounting on access loss also closes the local bridge connection, while the public URL exposes only a sign-in shell.
+
+## Native iOS and Android
+- Keep both Capacitor apps on `https://cfa-musicas.pages.dev/` and the shared `gh-pages-dist` build so web and native packages use one interface and one set of styles; native changes still require a signed app release.
+- Keep service-list synchronization in the shared React Query options, using the existing data source and periodic/focus/reconnect refreshes; do not add schema changes for app synchronization.
