@@ -8,7 +8,7 @@ import { getChordShape, type ChordShape } from '@/lib/chord-shapes';
  * Given a chord name (e.g. "Am", "C/G"), it looks up the shape and draws it
  * so the user can see exactly how to position each finger.
  */
-export function ChordDiagram({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
+export function ChordDiagram({ name, size = 'md', instrumentLabel = 'Guitarra' }: { name: string; size?: 'sm' | 'md' | 'lg'; instrumentLabel?: string }) {
   const shape = useMemo(() => getChordShape(name), [name]);
 
   if (!shape) {
@@ -20,10 +20,10 @@ export function ChordDiagram({ name, size = 'md' }: { name: string; size?: 'sm' 
     );
   }
 
-  return <ChordDiagramShape shape={shape} size={size} />;
+  return <ChordDiagramShape shape={shape} size={size} instrumentLabel={instrumentLabel} />;
 }
 
-function ChordDiagramShape({ shape, size }: { shape: ChordShape; size: 'sm' | 'md' | 'lg' }) {
+function ChordDiagramShape({ shape, size, instrumentLabel }: { shape: ChordShape; size: 'sm' | 'md' | 'lg'; instrumentLabel: string }) {
   const { frets, fingers, barre, baseFret = 1 } = shape;
 
   const highestFret = Math.max(...frets.filter((f) => f > 0), baseFret);
@@ -33,7 +33,7 @@ function ChordDiagramShape({ shape, size }: { shape: ChordShape; size: 'sm' | 'm
   return (
     <div className={`chord-diagram chord-diagram--${size}`}>
       <div className="chord-diagram-name">{shape.name}</div>
-      <svg className="chord-diagram-grid" viewBox="0 0 190 204" role="img" aria-label={`Posiciones de guitarra para ${shape.name}`}>
+      <svg className="chord-diagram-grid" viewBox="0 0 190 204" role="img" aria-label={`Posiciones de ${instrumentLabel.toLowerCase()} para ${shape.name}`}>
         <title>{frets.map((f, i) => `Cuerda ${6 - i}: ${f < 0 ? 'no tocar' : f === 0 ? 'al aire' : `traste ${f}, dedo ${fingers[i]}`}`).join('; ')}</title>
         {Array.from({ length: rows + 1 }, (_, r) => <line key={`fret-${r}`} className={r === 0 && showNut ? 'guitar-nut' : 'guitar-fret'} x1="35" x2="165" y1={30 + r * 30} y2={30 + r * 30} />)}
         {frets.map((f, i) => <g key={i}>

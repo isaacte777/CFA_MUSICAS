@@ -52,3 +52,17 @@
 .guitar-finger-legend dt { font-weight: 700; color: var(--navy); }
 .guitar-finger-legend dd { margin: 0; }
 .chord-diagram-arrow { fill: var(--paper); }
+.chord-diagram-panel[data-instrument="bass"], .chord-diagram-panel[data-instrument="piano"] { width: 290px; }
+.bass-diagram, .piano-diagram { width: 100%; height: auto; display: block; margin-block: 8px; }
+.bass-diagram text { font-family: var(--font); text-anchor: middle; font-size: 9px; }
+.bass-tone { fill: var(--accent-soft); stroke: var(--song-go); stroke-width: 1; }
+.bass-root { fill: var(--navy); }
+.bass-tone-label { fill: var(--song-go); }
+.bass-root-label { fill: var(--paper); }
+.piano-key { fill: var(--paper); stroke: var(--ink-3); stroke-width: 1; }
+.piano-key-dark { fill: var(--ink); }
+.piano-key.is-active { fill: var(--accent-soft); stroke: var(--song-go); }
+.piano-key-dark.is-active { fill: var(--song-go); }
+.piano-note, .piano-note-dark { text-anchor: middle; font-family: var(--font); font-weight: 700; font-size: 9px; fill: var(--song-go); }
+.piano-note-dark { fill: var(--paper); font-size: 7px; }
+.instrument-chord-notes { color: var(--song-go); font-weight: 700; margin: 2px 0; text-align: center; }

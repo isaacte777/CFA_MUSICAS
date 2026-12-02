@@ -24,6 +24,8 @@ import { chordSegments, originalKey, parseLyrics, transposeChord, transposeKeyLi
 import { capoFrets, capoLabel, capoTransposition, musicianKeys, scrollPosition } from '@/lib/musician-viewer';
 import { GuitarChordButton } from '@/components/GuitarChordButton';
 import { SongVideoPanel } from '@/components/SongVideoPanel';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { instruments, isInstrument, type Instrument } from '@/lib/instrument-chords';
 import '@/song-transposition.css';
 import '@/components/musician-tools.css';
 import '@/components/chord-diagram.css';
@@ -46,6 +48,7 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(24);
   const [selectedChord, setSelectedChord] = useState<string | null>(null);
+  const [instrument, setInstrument] = useState<Instrument>('guitar');
   const textRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -58,6 +61,7 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
     ref.current?.querySelector<HTMLElement>('button')?.focus();
     // Capture phase: this window sits above the song sheet, so its keys must not reach the sheet's own dialog.
     function keydown(event: KeyboardEvent) {
+      if (document.querySelector('[data-musician-instrument-menu]')) return;
       if (event.key === 'Escape') {
         if (ref.current?.querySelector('[data-chord-popover]')) return;
         event.preventDefault(); event.stopPropagation(); close.current(); return;
@@ -76,12 +80,14 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
   const video = youtubeId(song), link = songLink(song), lyrics = (song.lyrics ?? '').replace(/^\n+|\n+$/g, '');
   const lines = parseLyrics(lyrics), hasChords = lines.some(line => line.chords.length > 0);
   const key = originalKey(lyrics), preferFlats = key?.includes('b') ?? lyrics.includes('b');
-  const chordShift = capoTransposition(semitones, capo);
+  const guitarInstrument = instrument === 'guitar' || instrument === 'electric';
+  const activeCapo = guitarInstrument ? capo : 0;
+  const chordShift = capoTransposition(semitones, activeCapo);
   const currentKey = key ? transposeChord(key, semitones, preferFlats) : '';
   const playingKey = key ? transposeChord(key, chordShift, preferFlats) : '';
   const speedLabel = speed <= 24 ? 'Suave' : speed <= 40 ? 'Media' : 'Rápida';
 
-  useEffect(() => { setSelectedChord(null); }, [semitones, capo]);
+  useEffect(() => { setSelectedChord(null); }, [semitones, capo, instrument]);
 
   function scrollArea() { return textRef.current; }
   function toStart() { setPlaying(false); const area = scrollArea(); if (area) area.scrollTop = 0; }
@@ -122,6 +128,13 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
         <CollapsibleContent className="musician-tools-content">
       <section className="musician-toolbar" aria-label="Ajustes de interpretación">
         <div className="musician-controls">
+          <div className="musician-control-group musician-instrument-control">
+            <label className="musician-control-label" htmlFor="musician-instrument"><Music2 className="icon" />Instrumento</label>
+            <Select value={instrument} onValueChange={value => { if (isInstrument(value)) setInstrument(value); }}>
+              <SelectTrigger id="musician-instrument" aria-label="Instrumento" className="musician-instrument-select"><SelectValue /></SelectTrigger>
+              <SelectContent data-musician-instrument-menu className="musician-instrument-menu">{instruments.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
           {hasChords && <>
             <div className="musician-control-group musician-key-control">
               <span className="musician-control-label"><Music2 className="icon" />Tonalidad</span>
@@ -135,14 +148,14 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
               </div>
             </div>
 
-            <div className="musician-control-group musician-capo-control">
+            {guitarInstrument && <div className="musician-control-group musician-capo-control">
               <label className="musician-control-label" htmlFor="musician-capo"><Guitar className="icon" />Capo</label>
               <div className="musician-control-row">
                 <select id="musician-capo" className="musician-capo-select" aria-label="Posición del capo" value={capo} onChange={e => setCapo(Number(e.target.value))}>
                   {capoFrets.map(fret => <option value={fret} key={fret}>{capoLabel(fret)}</option>)}
                 </select>
               </div>
-            </div>
+            </div>}
           </>}
 
           <div className="musician-control-group musician-font-control">
@@ -158,7 +171,7 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
         {hasChords && <output className="musician-tone" aria-live="polite">
           <span>Tono original <strong>{key ?? '—'}</strong></span>
           <span><Volume2 className="icon" />Suena en <strong>{currentKey || '—'}</strong></span>
-          <span className={capo ? 'has-capo' : ''}><Guitar className="icon" />{capo ? `Capo ${capo} · ` : ''}Acordes en <strong>{playingKey || '—'}</strong></span>
+          <span className={activeCapo ? 'has-capo' : ''}><Music2 className="icon" />{activeCapo ? `Capo ${activeCapo} · ` : ''}Acordes en <strong>{playingKey || '—'}</strong></span>
         </output>}
       </section>
       {lyrics && <div className="musician-scrollbar">
@@ -189,7 +202,7 @@ function LyricsWindow({ song, onClose }: { song: Song; onClose: () => void }) {
           {lyrics
             ? hasChords ? <div className="chord-sheet">{lines.map((line, i) => line.chords.length ? <div className="chord-line" key={i}>
               {line.chords[0] && line.chords[0].column > 0 && <span className="chord-segment"><span className="chord-symbol">{line.text.slice(0, line.chords[0].column)}</span><span>{(line.verse ?? '').slice(0, line.chords[0].column)}</span></span>}
-              {chordSegments(line).map((segment, j) => { const label = transposeChord(segment.text, chordShift, preferFlats); const id = `${i}-${j}`; return <span className="chord-segment" key={j} style={{ minWidth: `${segment.width}ch` }}><GuitarChordButton name={label} boundary={textRef.current} open={selectedChord === id} onOpenChange={open => setSelectedChord(c => open ? id : c === id ? null : c)} /><span>{segment.verse || '\u00a0'}</span></span>; })}
+              {chordSegments(line).map((segment, j) => { const label = transposeChord(segment.text, chordShift, preferFlats); const id = `${i}-${j}`; return <span className="chord-segment" key={j} style={{ minWidth: `${segment.width}ch` }}><GuitarChordButton name={label} instrument={instrument} boundary={textRef.current} open={selectedChord === id} onOpenChange={open => setSelectedChord(c => open ? id : c === id ? null : c)} /><span>{segment.verse || '\u00a0'}</span></span>; })}
             </div> : <div className="chord-prose" key={i}>{transposeKeyLine(line.text, semitones, preferFlats) || '\u00a0'}</div>)}</div> : <p className="lyrics-text">{lyrics}</p>
             : <div className="lyrics-empty"><span className="lyrics-empty-icon"><ScrollText className="icon" /></span><strong>Aún no se agregó la letra de esta canción</strong><span>Cuando un administrador la cargue, va a aparecer aquí.</span></div>}
         </div>
