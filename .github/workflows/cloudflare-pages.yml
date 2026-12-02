@@ -30,18 +30,9 @@ jobs:
       - run: bunx vite build --config vite.pages.config.ts
       - run: mkdir -p gh-pages-dist/reset-password gh-pages-dist/admin && cp gh-pages-dist/index.html gh-pages-dist/404.html && cp gh-pages-dist/index.html gh-pages-dist/reset-password/index.html && cp gh-pages-dist/index.html gh-pages-dist/admin/index.html && touch gh-pages-dist/.nojekyll
       - name: Deploy a Cloudflare Pages (proyecto cfa-musicas)
-        run: |
-          # wrangler 3.x es estable para `pages deploy`; 4.x tiene cambios bruscos.
-          # Se intenta hasta 3 veces para evitar fallos transitorio de red/API.
-          for attempt in 1 2 3; do
-            echo "--- Deploy de Cloudflare Pages, intento $attempt ---"
-            if bunx wrangler@3.90.0 pages deploy gh-pages-dist --project-name cfa-musicas; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then echo "Intento $attempt falló; reintentando..."; sleep 5; fi
-          done
-          echo "Todos los intentos de deploy de Cloudflare Pages fallaron."
-          exit 1
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        uses: cloudflare/pages-action@v1
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          projectName: cfa-musicas
+          directory: gh-pages-dist
