@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil, Save, Trash2, Copy, RotateCcw, Library } from 'lucide-react';
+import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil, Save, Trash2, Copy, RotateCcw, Library, PlugZap } from 'lucide-react';
 import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
@@ -63,8 +63,9 @@ function Index() {
       <div className="brand"><div className="brand-logo"><img src={logo.url} alt="CFA Artes" className="logo-img" /></div><div className="brand-text"><h1>CFA ARTES</h1><p>Calendario de Ministerio · Artes Caacupé</p></div></div>
       <nav className="main-nav" aria-label="Secciones">
         <div className="main-nav-tabs" role="tablist" aria-label="Vistas del calendario">{nav.map(item => <SourceButton key={item.key} className={`nav-btn ${tab === item.key ? 'active' : ''}`} role="tab" aria-selected={tab === item.key} aria-controls={`tab-${item.key}`} onClick={() => setTab(item.key)}><item.icon className="icon" /><span className="nav-label">{item.label}</span></SourceButton>)}</div>
-        {auth.isAdmin && <SourceButton asChild className="nav-btn rep-open"><Link to="/repertorio" aria-label="Abrir repertorio"><Library className="icon" /><span className="nav-label">Repertorio</span></Link></SourceButton>}
-      </nav>
+          {auth.isAdmin && <SourceButton asChild className="nav-btn rep-open"><Link to="/repertorio" aria-label="Abrir repertorio"><Library className="icon" /><span className="nav-label">Repertorio</span></Link></SourceButton>}
+          <SourceButton asChild className="nav-btn rep-open"><Link to="/playback" aria-label="Abrir control de Playback"><PlugZap className="icon" /><span className="nav-label">Playback</span></Link></SourceButton>
+        </nav>
       <div className="header-actions"><SourceButton className="ghost-btn" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" />Imprimir</SourceButton><SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`}><LockKeyhole className="icon" /><span className="admin-label-full">{auth.isAdmin ? "Administradores" : "Administrar"}</span><span className="admin-label-short">Admin</span></a></SourceButton></div>
     </div></header>
     <div className="sub-bar"><div className="sub-bar-inner"><div className="period-nav">

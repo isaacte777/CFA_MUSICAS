@@ -1,0 +1,16 @@
+{
+  "name": "cfa-playback-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Puente local que traduce eventos WebSocket a mensajes MIDI para la app Playback (Secuencias.com / MultiTracks) en iOS/iPadOS.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "midi": "^2.0.0",
+    "ws": "^8.18.0"
+  }
+}
