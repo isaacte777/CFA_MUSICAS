@@ -73,7 +73,10 @@ export interface BridgeInbound {
   /** "connected" | "disconnected" para status. */
   state?: 'connected' | 'disconnected';
   /** Control id cuando es un echo de un evento enviado. */
-  control?: ControlId;
+  control?: ControlId | 'test';
+  id?: string;
+  midiReady?: boolean;
+  midiPortName?: string;
   /** Mensaje de error del puente. */
   message?: string;
 }
@@ -82,6 +85,8 @@ export interface BridgeInbound {
 export interface BridgeOutbound {
   type: 'trigger';
   control: ControlId;
+  id: string;
+  assignment: MidiAssignment;
 }
 
 /** Mensaje MIDI directo (modo prueba) que el panel puede enviar al puente. */
@@ -104,11 +109,14 @@ export interface BridgeMidiOutbound {
  */
 export function bridgeUrl(): string {
   const override = import.meta.env['VITE_PLAYBACK_BRIDGE'] as string | undefined;
-  if (override) return override;
-  // En local el puente suele escuchar en :8787. En producción, sin override,
-  // no hay puente accesible desde la red pública -> se muestra "desconectado".
-  const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
-  const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '';
-  const port = '8787';
-  return `ws://${isLocal ? 'localhost' : host}:${port}`;
+  return override ?? 'wss://localhost:8787';
+}
+
+export function validAssignment(value: unknown): value is MidiAssignment {
+  if (!value || typeof value !== 'object') return false;
+  const a = value as Partial<MidiAssignment>;
+  return ['note', 'cc', 'cc-toggle', 'program'].includes(a.kind ?? '') &&
+    typeof a.channel === 'number' && Number.isInteger(a.channel) && a.channel >= 0 && a.channel <= 15 &&
+    typeof a.number === 'number' && Number.isInteger(a.number) && a.number >= 0 && a.number <= 127 &&
+    typeof a.velocity === 'number' && Number.isInteger(a.velocity) && a.velocity >= 0 && a.velocity <= 127;
 }

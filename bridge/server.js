@@ -1,353 +1,128 @@
-/**
- * Puente local de control Playback (CFA Músicas)
- * ===============================================================
- * Traduce eventos WebSocket desde el panel web en el navegador a mensajes
- * MIDI reales que se envían por un puerto MIDI virtual (o red) hacia la app
- * Playback (Secuencias.com / MultiTracks) en un iPhone o iPad.
- *
- * Arquitectura:
- *   Panel web  --(WebSocket)-->  este puente  --(MIDI)-->  iPhone/iPad
- *
- * El iPhone/iPad recibe MIDI por Network MIDI / RTP-MIDI: el puerto virtual
- * creado aquí se enlaza a una sesión de red (rtpMIDI en macOS/Windows o la
- * sesión Network MIDI del dispositivo) y Playback "aprende" cada botón.
- *
- * Ejecutar:  npm install && npm start
- * Requerimientos: Node.js >= 18. La librería `midi` (node-midi) compila un
- * binding nativo (RtMidi): en Windows/macOS suele instalar sin fricción;
- * en Linux puede requerir build-tools (gcc, python).
- */
-
 import http from 'node:http';
+import https from 'node:https';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { WebSocketServer } from 'ws';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { WebSocketServer, WebSocket } from 'ws';
+import { command, createMidiSender } from './protocol.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-// ---------------------------------------------------------------------------
-// Configuración
-// ---------------------------------------------------------------------------
-
-/** Lee config.json (se permite sobreescribir con variables de entorno). */
-function loadConfig() {
-  const file = path.join(__dirname, 'config.json');
-  let cfg = {};
-  try {
-    cfg = JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch (err) {
-    console.warn(`[config] No se pudo leer config.json (${err.message}). Usando defaults.`);
-  }
-  cfg.websocketPort = Number(process.env.BRIDGE_WS_PORT || cfg.websocketPort || 8787);
-  cfg.httpPort = Number(process.env.BRIDGE_HTTP_PORT || cfg.httpPort || 8788);
-  cfg.midi = cfg.midi || { outputPortName: 'CFA Playback Bridge', virtualPort: true };
-  cfg.assignments = cfg.assignments || {};
-  return cfg;
+const directory = path.dirname(fileURLToPath(import.meta.url));
+export function tokenMatches(input,expected) {
+  if (typeof input !== 'string' || typeof expected !== 'string') return false;
+  const a=Buffer.from(input), b=Buffer.from(expected);
+  return a.length===b.length && timingSafeEqual(a,b);
+}
+export function portNames(output) {
+  if (!output) return [];
+  return Array.from({length:output.getPortCount()},(_,id)=>({id,name:output.getPortName(id)}));
 }
 
-const config = loadConfig();
-
-// ---------------------------------------------------------------------------
-// MIDI: apertura del puerto y envío de mensajes
-// ---------------------------------------------------------------------------
-
-/**
- * La librería `midi` es CommonJS; se carga con interop default en ESM.
- * Se carga de forma tolerante: si no está disponible (binding nativo
- * ausente), el puente sigue corriendo en "modo web-only" y solo rechaza
- * los eventos de envío con un log claro.
- */
-let midiOutput = null;
-let midiAvailable = false;
-let midiReady = false;
-
-try {
-  const midi = (await import('midi')).default;
-  midiOutput = new midi.Output();
-  midiAvailable = true;
-} catch (err) {
-  console.error(
-    '[midi] No se pudo cargar la librería `midi`. El puente seguirá activo,\n' +
-      '       pero NO podrá enviar mensajes MIDI. Revisa que esté instalada\n' +
-      `       (npm install) y que el binding nativo compiled (${err.message}).`,
-  );
-}
-
-/** Lista y imprime los puertos MIDI disponibles (para depurar). */
-function listPorts() {
-  if (!midiAvailable || !midiOutput) return [];
-  try {
-    return midiOutput.getPorts();
-  } catch {
-    return [];
+export function createBridge({ config, output=null, token, tls, log=console.log }) {
+  let ready=false, sender=null, stopped=false;
+  const clients=new Set(), pendingNotes=new Set();
+  const send=(ws,value)=>{if(ws.readyState===WebSocket.OPEN) ws.send(JSON.stringify(value));};
+  const status=()=>({type:'status',state:'connected',midiReady:ready,midiPortName:config.midi.outputPortName});
+  const broadcast=()=>{for(const ws of clients) if(ws.authenticated) send(ws,status());};
+  function failed(error) {
+    ready=false; sender=null;
+    log(`[midi] Error: ${error.message}`);
+    try {output?.closePort();} catch {}
+    broadcast();
   }
-}
-
-/** Abre (o reabre) el puerto MIDI de salida. */
-function openMidiPort() {
-  if (!midiAvailable || !midiOutput) return;
-  try {
-    const name = config.midi.outputPortName || 'CFA Playback Bridge';
-    if (config.midi.virtualPort) {
-      // Puerto virtual: lo crea nosotros y lo enlaza rtpMIDI / Network MIDI.
-      midiOutput.openVirtualPort(name);
-      console.log(`[midi] Puerto virtual creado: "${name}"`);
-    } else {
-      // Puerto existente: lo busca entre los disponibles por nombre.
-      const ports = listPorts();
-      const found = ports.find((p) => p.name.includes(name));
-      if (!found) {
-        console.warn(
-          `[midi] No se encontró el puerto "${name}". Puertos disponibles:\n` +
-            ports.map((p) => `        - ${p.name}`).join('\n'),
-        );
-        midiReady = false;
-        return;
-      }
-      midiOutput.openPort(found.id);
-      console.log(`[midi] Puerto abierto: "${found.name}" (id ${found.id})`);
-    }
-    midiReady = true;
-    console.log('[midi] Puerto MIDI de salida listo para enviar.');
-  } catch (err) {
-    console.error(`[midi] Fallo al abrir el puerto MIDI: ${err.message}`);
-    midiReady = false;
-  }
-}
-
-/** Reconecta el puerto si se cerró (ej. reinicio de rtpMIDI). */
-function ensureMidiPort() {
-  if (!midiAvailable) return;
-  if (!midiReady) {
-    openMidiPort();
-  }
-}
-
-/**
- * Convierte una asignación a bytes MIDI y lo envía.
- * @returns {boolean} true si se envió.
- */
-function sendAssignment(assignment) {
-  if (!midiReady || !midiOutput) {
-    console.warn('[midi] Ignorado: puerto MIDI no listo.');
-    return false;
-  }
-  const ch = Math.min(15, Math.max(0, assignment.channel | 0));
-  const num = Math.min(127, Math.max(0, assignment.number | 0));
-  const vel = Math.min(127, Math.max(0, assignment.velocity | 0));
-
-  try {
-    switch (assignment.kind) {
-      case 'note':
-        // Note On: 0x90 + canal, nota, velocity.
-        midiOutput.sendMessage([0x90 + ch, num, vel]);
-        console.log(`[midi] Note ON  ch${ch + 1} nota ${num} vel ${vel}`);
-        break;
-      case 'cc':
-        // Control Change: 0xB0 + canal, nº CC, valor.
-        midiOutput.sendMessage([0xb0 + ch, num, vel]);
-        console.log(`[midi] CC      ch${ch + 1} nº ${num} = ${vel}`);
-        break;
-      case 'cc-toggle':
-        // CC alterna entre máximo y mínimo (para toggles como fade).
-        midiOutput.sendMessage([0xb0 + ch, num, vel]);
-        console.log(`[midi] CC-TOG ch${ch + 1} nº ${num} = ${vel}`);
-        break;
-      case 'program':
-        // Program Change: 0xC0 + canal, valor.
-        midiOutput.sendMessage([0xc0 + ch, num]);
-        console.log(`[midi] PROG   ch${ch + 1} = ${num}`);
-        break;
-      default:
-        console.warn(`[midi] Tipo de mensaje desconocido: ${assignment.kind}`);
-        return false;
-    }
-    return true;
-  } catch (err) {
-    console.error(`[midi] Fallo al enviar mensaje: ${err.message}`);
-    return false;
-  }
-}
-
-/** Envía un mensaje MIDI directo (modo prueba desde el panel). */
-function sendDirectMidi({ channel, kind, number, velocity = 100 }) {
-  return sendAssignment({ channel, kind, number, velocity });
-}
-
-// Abrir el puerto al iniciar.
-if (midiAvailable) openMidiPort();
-
-// ---------------------------------------------------------------------------
-// Servidor HTTP (health + status)
-// ---------------------------------------------------------------------------
-
-const httpServer = http.createServer((req, res) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Content-Type', 'application/json; charset=utf-8');
-
-  const url = new URL(req.url || '/', `http://localhost:${config.httpPort}`);
-
-  if (url.pathname === '/' || url.pathname === '/health' || url.pathname === '/status') {
-    res.writeHead(200);
-    res.end(
-      JSON.stringify(
-        {
-          ok: true,
-          midiReady,
-          midiPortName: config.midi.outputPortName,
-          midiVirtual: Boolean(config.midi.virtualPort),
-          midiPorts: listPorts().map((p) => p.name),
-          clients: clients.size,
-          assignments: Object.keys(config.assignments).length,
-        },
-        null,
-        2,
-      ),
-    );
-    return;
-  }
-
-  res.writeHead(404, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify({ ok: false, error: 'ruta no encontrada' }));
-});
-
-httpServer.listen(config.httpPort, () => {
-  console.log(`[http] Servidor de estado en http://localhost:${config.httpPort}/status`);
-});
-
-// ---------------------------------------------------------------------------
-// Servidor WebSocket
-// ---------------------------------------------------------------------------
-
-const wss = new WebSocketServer({ port: config.websocketPort });
-
-/** Mapa de clientes conectados (para broadcast). */
-const clients = new Set();
-
-wss.on('connection', (ws, req) => {
-  const ip = req.socket.remoteAddress;
-  clients.add(ws);
-  console.log(`[ws] Cliente conectado (${clients.size} en línea) desde ${ip}`);
-
-  // Confirmar al cliente que el puente está listo.
-  sendTo(ws, { type: 'status', state: 'connected' });
-
-  ws.on('message', (raw) => {
-    let msg;
+  function openPort() {
+    if (!output || ready || stopped) return;
     try {
-      msg = JSON.parse(String(raw));
-    } catch {
-      console.warn('[ws] Mensaje no JSON recibido:', String(raw));
-      sendTo(ws, { type: 'error', message: 'Mensaje inválido.' });
-      return;
-    }
-
-    if (msg.type === 'trigger' && msg.control) {
-      const assignment = config.assignments[msg.control];
-      if (!assignment) {
-        console.warn(`[ws] Control sin mapeo: ${msg.control}`);
-        sendTo(ws, { type: 'error', message: `Control sin mapeo: ${msg.control}` });
-        return;
+      if (config.midi.virtualPort) output.openVirtualPort(config.midi.outputPortName);
+      else {
+        const ports=portNames(output);
+        const found=ports.find(p=>p.name===config.midi.outputPortName);
+        if(!found) throw new Error(`Puerto no encontrado: ${config.midi.outputPortName}. Disponibles: ${ports.map(p=>p.name).join(', ')}`);
+        output.openPort(found.id);
       }
-      console.log(`[ws] Trigger → ${msg.control}  ${JSON.stringify(assignment)}`);
-      const ok = sendAssignment(assignment);
-      sendTo(ws, { type: 'echo', control: msg.control });
-      if (!ok) {
-        sendTo(ws, { type: 'error', message: 'No se pudo enviar (puerto MIDI no listo).' });
-      }
-      return;
-    }
-
-    if (msg.type === 'midi') {
-      console.log(`[ws] MIDI directo → ${JSON.stringify(msg)}`);
-      const ok = sendDirectMidi(msg);
-      sendTo(ws, { type: 'echo', control: 'midi' });
-      if (!ok) {
-        sendTo(ws, { type: 'error', message: 'No se pudo enviar (puerto MIDI no listo).' });
-      }
-      return;
-    }
-
-    console.warn('[ws] Tipo de mensaje desconocido:', msg.type);
-    sendTo(ws, { type: 'error', message: 'Tipo de mensaje desconocido.' });
-  });
-
-  ws.on('close', () => {
-    clients.delete(ws);
-    console.log(`[ws] Cliente desconectado (${clients.size} en línea)`);
-  });
-
-  ws.on('error', (err) => {
-    console.error('[ws] Error del cliente:', err.message);
-    clients.delete(ws);
-  });
-});
-
-wss.on('error', (err) => {
-  console.error('[ws] Error del servidor WebSocket:', err.message);
-});
-
-/** Envía un mensaje JSON a un cliente. */
-function sendTo(ws, obj) {
-  if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(obj));
-}
-
-// Broadcast del estado a todos los clientes cuando cambia.
-function broadcastStatus(state) {
-  for (const ws of clients) sendTo(ws, { type: 'status', state });
-}
-
-// ---------------------------------------------------------------------------
-// Reconexión / vigilancia del puerto MIDI
-// ---------------------------------------------------------------------------
-
-// Si el puerto virtual se cierra (ej. rtpMIDI se reinicia), lo reabrimos.
-setInterval(() => {
-  if (!midiAvailable || !midiReady) {
-    ensureMidiPort();
+      sender=createMidiSender(output,(fn,ms)=>{const timer=setTimeout(()=>{pendingNotes.delete(timer);fn();},ms);pendingNotes.add(timer);},failed);
+      ready=true;log(`[midi] Puerto listo: ${config.midi.outputPortName}`);broadcast();
+    } catch(error) {failed(error);}
   }
-}, 15000);
-
-// Informar a todos si el puerto MIDI cambia a disponible/no disponible.
-const prevReady = midiReady;
-setInterval(() => {
-  if (midiAvailable && prevReady !== midiReady) {
-    broadcastStatus(midiReady ? 'connected' : 'disconnected');
-    console.log(`[midi] Estado MIDI actualizado → ${midiReady ? 'listo' : 'no listo'}`);
-  }
-}, 5000);
-
-// ---------------------------------------------------------------------------
-// Arranque
-// ---------------------------------------------------------------------------
-
-console.log('============================================================');
-console.log('  Puente de control Playback — CFA Músicas');
-console.log('============================================================');
-console.log(`  WebSocket : ws://localhost:${config.websocketPort}`);
-console.log(`  Estado    : http://localhost:${config.httpPort}/status`);
-console.log(`  MIDI      : puerto "${config.midi.outputPortName}" (${config.midi.virtualPort ? 'virtual' : 'existente'})`);
-console.log(`  Mapeos    : ${Object.keys(config.assignments).length} controles`);
-console.log('------------------------------------------------------------');
-if (!midiReady) {
-  console.warn('  ⚠ El puerto MIDI no está listo todavía. Revisa los logs arriba.');
-} else {
-  console.log('  ✓ Puerto MIDI listo. Abre el panel web y prueba un botón.');
-}
-console.log('============================================================');
-
-// Cierre graceful.
-for (const sig of ['SIGINT', 'SIGTERM']) {
-  process.on(sig, () => {
-    console.log(`\n[${sig}] Cerrando puente…`);
-    try {
-      if (midiOutput) midiOutput.closePort();
-    } catch {
-      /* ignore */
-    }
-    wss.close();
-    httpServer.close();
-    process.exit(0);
+  const allowed=origin=>Boolean(origin && config.allowedOrigins.includes(origin));
+  const httpHandler=(req,res)=>{
+    const origin=req.headers.origin;
+    if(origin && !allowed(origin)){res.writeHead(403);res.end();return;}
+    if(origin) {res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');}
+    res.setHeader('Cache-Control','no-store');
+    if(req.method==='OPTIONS'){res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type');res.setHeader('Access-Control-Allow-Methods','GET, OPTIONS');res.writeHead(204);res.end();return;}
+    if(!tokenMatches(req.headers.authorization?.replace(/^Bearer /,''),token)){res.writeHead(401);res.end();return;}
+    if(req.method!=='GET' || !['/','/health','/status'].includes(new URL(req.url,'http://localhost').pathname)){res.writeHead(404);res.end();return;}
+    res.setHeader('Content-Type','application/json');
+    let ports=[];try{ports=portNames(output);}catch{}
+    res.end(JSON.stringify({ok:ready,midiReady:ready,midiPortName:config.midi.outputPortName,midiPorts:ports.map(p=>p.name),clients:[...clients].filter(ws=>ws.authenticated).length}));
+  };
+  const makeServer=handler=>tls?https.createServer(tls,handler):http.createServer(handler);
+  const httpServer=makeServer(httpHandler),socketServer=makeServer((req,res)=>{res.writeHead(404);res.end();});
+  const wss=new WebSocketServer({noServer:true,maxPayload:4096});
+  socketServer.on('upgrade',(req,socket,head)=>{
+    if(!allowed(req.headers.origin) || new URL(req.url,'http://localhost').pathname!=='/'){socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');socket.destroy();return;}
+    wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req));
   });
+  wss.on('connection',ws=>{
+    clients.add(ws);ws.alive=true;ws.authenticated=false;
+    const expiry=setTimeout(()=>{if(!ws.authenticated)ws.close(4001,'Emparejamiento requerido');},5000);
+    ws.on('pong',()=>{ws.alive=true;});
+    const seen=new Set();let windowStart=Date.now(),received=0;
+    ws.on('message',raw=>{
+      try {
+        const value=JSON.parse(String(raw));
+        if(!ws.authenticated){
+          if(value.type!=='auth' || !tokenMatches(value.token,token)){ws.close(4001,'Código incorrecto');return;}
+          ws.authenticated=true;clearTimeout(expiry);send(ws,status());log('[ws] Cliente emparejado');return;
+        }
+        if(Date.now()-windowStart>1000){windowStart=Date.now();received=0;}
+        if(++received>30)throw new Error('Demasiados comandos.');
+        const parsed=command(value,config.assignments);
+        if(seen.has(parsed.id))throw new Error('Comando duplicado.');
+        seen.add(parsed.id);if(seen.size>256)seen.delete(seen.values().next().value);
+        if(!ready || !sender)throw new Error('Puerto MIDI no disponible.');
+        let bytes;try{bytes=sender(parsed.assignment);}catch(error){failed(error);throw error;}
+        log(`[midi] ${parsed.control}: ${bytes.join(' ')} (canal ${parsed.assignment.channel+1})`);
+        send(ws,{type:'echo',id:parsed.id,control:parsed.control,bytes});
+      }catch(error){send(ws,{type:'error',message:error.message});}
+    });
+    ws.on('close',()=>{clearTimeout(expiry);clients.delete(ws);log('[ws] Cliente desconectado');});
+    ws.on('error',error=>log(`[ws] ${error.message}`));
+  });
+  const health=setInterval(()=>{for(const ws of clients){if(!ws.alive){ws.terminate();continue;}ws.alive=false;ws.ping();}if(ready && !config.midi.virtualPort){try{if(!portNames(output).some(p=>p.name===config.midi.outputPortName))failed(new Error('El puerto MIDI se desconectó.'));}catch(error){failed(error);}}openPort();},5000);
+  openPort();
+  return {
+    httpServer,socketServer,
+    async start(){
+      const listen=server=>new Promise((resolve,reject)=>{server.once('error',reject);server.listen(server===httpServer?config.httpPort:config.websocketPort,config.host,resolve);});
+      await Promise.all([listen(httpServer),listen(socketServer)]);
+      return {httpPort:httpServer.address().port,websocketPort:socketServer.address().port};
+    },
+    async close(){stopped=true;clearInterval(health);for(const timer of pendingNotes)clearTimeout(timer);for(const ws of clients)ws.terminate();try{output?.closePort();}catch{}await Promise.all([new Promise(r=>wss.close(r)),new Promise(r=>httpServer.close(r)),new Promise(r=>socketServer.close(r))]);}
+  };
 }
+
+async function main(){
+  const config=JSON.parse(fs.readFileSync(path.join(directory,'config.json'),'utf8'));
+  config.host=process.env.BRIDGE_HOST || config.host || '127.0.0.1';
+  config.websocketPort=Number(process.env.BRIDGE_WS_PORT || config.websocketPort);
+  config.httpPort=Number(process.env.BRIDGE_HTTP_PORT || config.httpPort);
+  if(process.env.BRIDGE_ALLOWED_ORIGINS)config.allowedOrigins=process.env.BRIDGE_ALLOWED_ORIGINS.split(',').map(s=>s.trim());
+  if(!Array.isArray(config.allowedOrigins) || config.allowedOrigins.includes('*'))throw new Error('Configura allowedOrigins con los orígenes exactos del sitio.');
+  for(const port of [config.httpPort,config.websocketPort])if(!Number.isInteger(port)||port<1||port>65535)throw new Error('Puerto TCP inválido.');
+  const pairFile=path.join(directory,'pairing.txt');
+  const token=process.env.BRIDGE_TOKEN || (fs.existsSync(pairFile)?fs.readFileSync(pairFile,'utf8').trim():randomBytes(24).toString('hex'));
+  if(token.length<24)throw new Error('El código de emparejamiento debe tener al menos 24 caracteres.');
+  if(!process.env.BRIDGE_TOKEN)fs.writeFileSync(pairFile,token,{mode:0o600});
+  const tls=process.env.BRIDGE_TLS_CERT&&process.env.BRIDGE_TLS_KEY?{cert:fs.readFileSync(process.env.BRIDGE_TLS_CERT),key:fs.readFileSync(process.env.BRIDGE_TLS_KEY)}:undefined;
+  if(!tls && config.host!=='127.0.0.1' && config.host!=='localhost')throw new Error('Para escuchar en la red local configura BRIDGE_TLS_CERT y BRIDGE_TLS_KEY.');
+  let output=null;
+  try{const midi=(await import('midi')).default;output=new midi.Output();console.log('[midi] Puertos disponibles:',portNames(output).map(p=>p.name).join(', '));}catch(error){console.error('[midi] No disponible. Reinstala midi y sus herramientas nativas:',error.message);}
+  const bridge=createBridge({config,output,token,tls});
+  const ports=await bridge.start();
+  console.log(`[bridge] ${tls?'wss':'ws'}://${config.host}:${ports.websocketPort}; estado ${tls?'https':'http'}://${config.host}:${ports.httpPort}/status`);
+  console.log(`[bridge] Código de emparejamiento en ${pairFile}. No lo publiques. Ctrl+C para cerrar.`);
+  for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>{void bridge.close().then(()=>process.exit(0));});
+}
+if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url))main().catch(error=>{console.error('[bridge]',error.message);process.exitCode=1;});

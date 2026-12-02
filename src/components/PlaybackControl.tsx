@@ -8,13 +8,15 @@ import {
   Activity,
   Plug,
   PlugZap,
-  RotateCw,
   FlaskConical,
   Music2,
+  X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { usePlaybackBridge } from '@/hooks/use-playback-bridge';
 import {
+  bridgeUrl,
+  validAssignment,
   CONTROL_DEFS,
   DEFAULT_ASSIGNMENTS,
   type ControlId,
@@ -34,11 +36,12 @@ import {
  *  - Panel de mapeo editable (canal, nota/CC, velocidad) por botón.
  */
 export function PlaybackControl({ songName }: { songName?: string }) {
-  const { status, lastMessage, lastSent, sendTrigger, sendMidi, reconnect } = usePlaybackBridge();
-  const [assignments, setAssignments] = useState<Record<ControlId, MidiAssignment>>(() =>
-    // Persistencia local: conservar el mapeo editado entre sesiones.
-    structuredClone(loadAssignments()),
-  );
+  const { status, midiReady, midiPortName, lastMessage, lastSent, sendTrigger, sendMidi, connect, disconnect } = usePlaybackBridge();
+  const [assignments, setAssignments] = useState<Record<ControlId, MidiAssignment>>(() => structuredClone(DEFAULT_ASSIGNMENTS));
+  const [loaded, setLoaded] = useState(false);
+  const [url, setUrl] = useState(bridgeUrl());
+  const [token, setToken] = useState('');
+  useEffect(() => { setAssignments(loadAssignments()); setUrl(localStorage.getItem('playback-bridge-url') ?? bridgeUrl()); setLoaded(true); }, []);
   const [editing, setEditing] = useState<ControlId | null>(null);
   const [testNote, setTestNote] = useState<{ channel: number; number: number; velocity: number }>({
     channel: 0,
@@ -49,24 +52,25 @@ export function PlaybackControl({ songName }: { songName?: string }) {
 
   // Persiste el mapeo editado en localStorage (claro: no es secrets, es mapeo MIDI).
   useEffect(() => {
+    if (!loaded) return;
     try {
       localStorage.setItem('playback-midi-map', JSON.stringify(assignments));
     } catch {
       /* almacenamiento no disponible: ignorar */
     }
-  }, [assignments]);
+  }, [assignments, loaded]);
 
   const transport = useMemo(() => CONTROL_DEFS.filter((c) => c.group === 'transport'), []);
   const sections = useMemo(() => CONTROL_DEFS.filter((c) => c.group === 'sections'), []);
 
-  const connected = status === 'connected';
+  const connected = status === 'connected' && midiReady;
 
   function updateAssignment(id: ControlId, patch: Partial<MidiAssignment>) {
     setAssignments((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
   }
 
   const statusLabel =
-    status === 'connected' ? 'Conectado al puente' : status === 'connecting' ? 'Conectando…' : 'Desconectado';
+    status === 'connected' ? (midiReady ? 'Puente + MIDI listos' : 'Puente conectado · MIDI no disponible') : status === 'connecting' ? 'Conectando…' : 'Desconectado';
 
   return (
     <section className="pb-panel" aria-label="Control de Playback">
@@ -85,6 +89,13 @@ export function PlaybackControl({ songName }: { songName?: string }) {
         </div>
       </header>
 
+      <form className="pb-connection" onSubmit={event => { event.preventDefault(); try { localStorage.setItem('playback-bridge-url', url); } catch {} connect(url, token); }}>
+        <label>Dirección del puente<input aria-label="Dirección del puente" type="url" placeholder="wss://localhost:8787" value={url} onChange={e => setUrl(e.target.value)} required /></label>
+        <label>Código de emparejamiento<input aria-label="Código de emparejamiento" type="password" autoComplete="off" value={token} onChange={e => setToken(e.target.value)} required /></label>
+        <Button type="submit" disabled={status === 'connecting'}><Plug className="icon" />{status === 'connected' ? 'Reconectar' : 'Conectar'}</Button>
+        {status !== 'disconnected' && <Button type="button" variant="outline" onClick={disconnect}><X className="icon" />Desconectar</Button>}
+      </form>
+      {midiPortName && <p className="pb-hint">Salida: {midiPortName}</p>}
       {/* Línea de última señal */}
       <p className="pb-last" title={lastMessage}>
         {lastMessage || 'Sin señal enviada todavía.'}
@@ -99,7 +110,7 @@ export function PlaybackControl({ songName }: { songName?: string }) {
             label="Play"
             icon={Play}
             disabled={!connected}
-            onClick={() => sendTrigger('play')}
+            onClick={() => sendTrigger('play', assignments.play)}
             active={lastSent?.control === 'play'}
           />
           <ControlButton
@@ -107,7 +118,7 @@ export function PlaybackControl({ songName }: { songName?: string }) {
             label="Pausa"
             icon={Pause}
             disabled={!connected}
-            onClick={() => sendTrigger('pause')}
+            onClick={() => sendTrigger('pause', assignments.pause)}
             active={lastSent?.control === 'pause'}
           />
           <ControlButton
@@ -115,7 +126,7 @@ export function PlaybackControl({ songName }: { songName?: string }) {
             label="Anterior"
             icon={SkipBack}
             disabled={!connected}
-            onClick={() => sendTrigger('previous')}
+            onClick={() => sendTrigger('previous', assignments.previous)}
             active={lastSent?.control === 'previous'}
           />
           <ControlButton
@@ -123,7 +134,7 @@ export function PlaybackControl({ songName }: { songName?: string }) {
             label="Siguiente"
             icon={SkipForward}
             disabled={!connected}
-            onClick={() => sendTrigger('next')}
+            onClick={() => sendTrigger('next', assignments.next)}
             active={lastSent?.control === 'next'}
           />
           <ControlButton
@@ -131,7 +142,7 @@ export function PlaybackControl({ songName }: { songName?: string }) {
             label="Fade Out"
             icon={VolumeX}
             disabled={!connected}
-            onClick={() => sendTrigger('fadeOut')}
+            onClick={() => sendTrigger('fadeOut', assignments.fadeOut)}
             active={lastSent?.control === 'fadeOut'}
           />
         </div>
@@ -148,7 +159,7 @@ export function PlaybackControl({ songName }: { songName?: string }) {
               label={c.label}
               icon={Activity}
               disabled={!connected}
-              onClick={() => sendTrigger(c.id)}
+              onClick={() => sendTrigger(c.id, assignments[c.id])}
               active={lastSent?.control === c.id}
             />
           ))}
@@ -163,9 +174,7 @@ export function PlaybackControl({ songName }: { songName?: string }) {
         <Button variant="outline" size="sm" onClick={() => setEditing((v) => (v ? null : 'play'))}>
           <Music2 className="icon" /> Mapeo MIDI
         </Button>
-        <Button variant="ghost" size="sm" onClick={reconnect} disabled={status === 'connecting'}>
-          <RotateCw className="icon" /> Reconectar
-        </Button>
+
       </div>
 
       {/* Modo de prueba */}
@@ -181,10 +190,10 @@ export function PlaybackControl({ songName }: { songName?: string }) {
               Canal
               <input
                 type="number"
-                min={0}
-                max={15}
-                value={testNote.channel}
-                onChange={(e) => setTestNote((n) => ({ ...n, channel: clamp(Number(e.target.value), 0, 15) }))}
+                min={1}
+                max={16}
+                value={testNote.channel + 1}
+                onChange={(e) => setTestNote((n) => ({ ...n, channel: clamp(Number(e.target.value), 1, 16) - 1 }))}
               />
             </label>
             <label>
@@ -261,13 +270,13 @@ function MappingPanel({
       </div>
       <div className="pb-map-selects">
         <label>
-          Canal (0-15)
+          Canal (1-16)
           <input
             type="number"
-            min={0}
-            max={15}
-            value={assignment.channel}
-            onChange={(e) => onUpdate({ channel: clamp(Number(e.target.value), 0, 15) })}
+            min={1}
+            max={16}
+            value={assignment.channel + 1}
+            onChange={(e) => onUpdate({ channel: clamp(Number(e.target.value), 1, 16) - 1 })}
           />
         </label>
         <label>
@@ -292,9 +301,9 @@ function MappingPanel({
             onChange={(e) => onUpdate({ number: clamp(Number(e.target.value), 0, 127) })}
           />
         </label>
-        {assignment.kind === 'note' && (
+        {assignment.kind !== 'program' && (
           <label>
-            Velocidad (0-127)
+            {assignment.kind === 'note' ? 'Velocidad (0-127)' : 'Valor CC (0-127)'}
             <input
               type="number"
               min={0}
@@ -357,6 +366,7 @@ function ControlButton({
     <Button
       size="sm"
       disabled={disabled}
+      aria-label={label}
       aria-pressed={active}
       title={`${label} (mapeo MIDI editable)`}
       onClick={onClick}
@@ -383,7 +393,8 @@ function loadAssignments(): Record<ControlId, MidiAssignment> {
       // Merge por control, con defaults por si falta alguno.
       const merged = structuredClone(DEFAULT_ASSIGNMENTS);
       for (const key of Object.keys(parsed) as ControlId[]) {
-        if (parsed[key]) merged[key] = { ...merged[key], ...parsed[key] };
+        const candidate = parsed[key];
+        if (key in merged && validAssignment(candidate)) merged[key] = candidate;
       }
       return merged;
     }

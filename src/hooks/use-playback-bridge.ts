@@ -1,131 +1,93 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  bridgeUrl,
-  type BridgeInbound,
-  type BridgeMidiOutbound,
-  type BridgeOutbound,
-  type BridgeStatus,
-  type ControlId,
-} from '@/lib/playback-bridge';
+import { bridgeUrl, validAssignment, type BridgeStatus, type ControlId, type MidiAssignment } from '@/lib/playback-bridge';
 
-/**
- * Hook del cliente WebSocket para el puente local de control Playback.
- *
- * - Reconexión automática con backoff progresivo.
- * - Envía eventos de control (trigger) al puente.
- * - Devuelve estado de conexión y el último mensaje recibido (echo/error).
- */
 export function usePlaybackBridge() {
   const [status, setStatus] = useState<BridgeStatus>('disconnected');
-  const [lastMessage, setLastMessage] = useState<string>('');
-  const [lastSent, setLastSent] = useState<{ control: ControlId; at: number } | null>(null);
+  const [midiReady, setMidiReady] = useState(false);
+  const [midiPortName, setMidiPortName] = useState('');
+  const [lastMessage, setLastMessage] = useState('');
+  const [lastSent, setLastSent] = useState<{ control: ControlId | 'test'; at: number } | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
-  // Ref con el número de intento de reconexión, para resetear al reconectar.
-  const attemptRef = useRef(0);
-  // Ref para que el cierre explícito no re-conecte (unmount / navegación).
-  const closedByUserRef = useRef(false);
+  const retryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const connectRef = useRef<() => void>(() => {});
+  const settings = useRef({ url: bridgeUrl(), token: '', active: false });
+  const attempt = useRef(0);
+  const sequence = useRef(0);
+  const pending = useRef(new Map<string, { control: ControlId | 'test'; timer: ReturnType<typeof setTimeout> }>());
+  const clearPending = useCallback(() => { for (const entry of pending.current.values()) clearTimeout(entry.timer); pending.current.clear(); }, []);
 
-  const connect = useCallback(() => {
-    if (typeof window === 'undefined') return;
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) return;
-    closedByUserRef.current = false;
-    setStatus('connecting');
+  const disconnect = useCallback(() => {
+    settings.current.active = false;
+    if (retryRef.current) clearTimeout(retryRef.current);
+    retryRef.current = null;
+    const ws = wsRef.current; wsRef.current = null; ws?.close();
+    clearPending(); setStatus('disconnected'); setMidiReady(false);
+  }, [clearPending]);
 
-    const url = bridgeUrl();
+  const open = useCallback(() => {
+    if (!settings.current.active) return;
+    if (retryRef.current) clearTimeout(retryRef.current);
+    const old = wsRef.current; wsRef.current = null; old?.close();
+    clearPending(); setStatus('connecting'); setMidiReady(false);
     let ws: WebSocket;
-    try {
-      ws = new WebSocket(url);
-    } catch (error) {
-      setStatus('disconnected');
-      setLastMessage(`No se pudo abrir el puente: ${String(error)}`);
-      scheduleReconnect();
-      return;
-    }
+    try { ws = new WebSocket(settings.current.url); }
+    catch { setStatus('disconnected'); setLastMessage('No se pudo abrir la conexión. Usa WSS con un certificado confiable.'); return; }
     wsRef.current = ws;
-
-    ws.onopen = () => {
-      attemptRef.current = 0;
-      setStatus('connected');
-      setLastMessage('Conectado al puente local.');
-    };
-
-    ws.onmessage = (event) => {
-      let data: BridgeInbound;
-      try {
-        data = JSON.parse(String(event.data)) as BridgeInbound;
-      } catch {
-        return;
-      }
-      if (data.type === 'status') {
-        setLastMessage(data.state === 'connected' ? 'Puente conectado.' : 'Puente desconectado.');
-      } else if (data.type === 'echo') {
-        setLastSent({ control: data.control ?? 'play', at: Date.now() });
-        setLastMessage(`Sent → ${data.control ?? 'control'}`);
-      } else if (data.type === 'error') {
-        setLastMessage(`Error del puente: ${data.message ?? 'desconocido'}`);
+    const authTimeout = setTimeout(() => { if (wsRef.current === ws && ws.readyState === WebSocket.OPEN) ws.close(4001, 'Sin confirmación de emparejamiento'); }, 6000);
+    ws.onopen = () => { if (wsRef.current === ws) ws.send(JSON.stringify({ type: 'auth', token: settings.current.token })); };
+    ws.onmessage = event => {
+      if (wsRef.current !== ws) return;
+      let value: Record<string, unknown>;
+      try { const parsed: unknown = JSON.parse(String(event.data)); if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return; value = parsed as Record<string, unknown>; } catch { return; }
+      if (value['type'] === 'status') {
+        clearTimeout(authTimeout); attempt.current = 0;
+        setStatus('connected'); setMidiReady(value['midiReady'] === true);
+        setMidiPortName(typeof value['midiPortName'] === 'string' ? value['midiPortName'] : '');
+        setLastMessage(value['midiReady'] === true ? 'Puente emparejado · salida MIDI lista.' : 'Puente emparejado, pero el puerto MIDI no está disponible.');
+      } else if (value['type'] === 'echo' && typeof value['id'] === 'string') {
+        const entry = pending.current.get(value['id']); if (!entry) return;
+        clearTimeout(entry.timer); pending.current.delete(value['id']);
+        setLastSent({ control: entry.control, at: Date.now() });
+        setLastMessage(`MIDI enviado al puerto · ${entry.control === 'test' ? 'Prueba' : entry.control}`);
+      } else if (value['type'] === 'error') {
+        clearPending(); setLastMessage(typeof value['message'] === 'string' ? value['message'] : 'El puente rechazó el comando.');
       }
     };
-
-    ws.onclose = () => {
-      if (closedByUserRef.current) return;
-      setStatus('disconnected');
-      setLastMessage('Conexión cerrada. Reconectando…');
-      scheduleReconnect();
+    ws.onerror = () => { if (wsRef.current === ws) setLastMessage('Revisa la dirección, el certificado y el permiso de acceso a la red local del navegador.'); };
+    ws.onclose = event => {
+      clearTimeout(authTimeout); if (wsRef.current !== ws) return;
+      wsRef.current = null; clearPending(); setStatus('disconnected'); setMidiReady(false);
+      if (event.code === 4001 || event.code === 1008) { settings.current.active = false; setLastMessage('Emparejamiento rechazado. Revisa el código y conecta otra vez.'); return; }
+      if (!settings.current.active) return;
+      const delay = Math.min(15000, 1000 * 2 ** Math.min(attempt.current++, 4));
+      setLastMessage('Puente desconectado. Reconectando; no se repiten comandos anteriores.');
+      retryRef.current = setTimeout(() => connectRef.current(), delay);
     };
+  }, [clearPending]);
 
-    ws.onerror = () => {
-      setLastMessage('Error de conexión con el puente.');
-    };
-  }, []);
+  useEffect(() => { connectRef.current = open; }, [open]);
+  useEffect(() => () => { settings.current.active = false; if (retryRef.current) clearTimeout(retryRef.current); wsRef.current?.close(); clearPending(); }, [clearPending]);
 
-  // Backoff progresivo: 1s, 2s, 4s, 8s, máximo 15s.
-  const scheduleReconnect = useCallback(() => {
-    if (closedByUserRef.current) return;
-    const attempt = attemptRef.current++;
-    const delay = Math.min(15000, 1000 * 2 ** attempt);
-    window.setTimeout(() => connect(), delay);
-  }, [connect]);
+  const connect = useCallback((url: string, token: string) => {
+    try {
+      const parsed = new URL(url);
+      if (!['ws:', 'wss:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) throw new Error();
+      if (window.location.protocol === 'https:' && parsed.protocol !== 'wss:') { setLastMessage('El sitio usa HTTPS: conecta con WSS y un certificado confiable.'); return; }
+      if (token.trim().length < 24) { setLastMessage('Ingresa el código completo del archivo pairing.txt.'); return; }
+      settings.current = { url: parsed.href, token: token.trim(), active: true }; attempt.current = 0; open();
+    } catch { setLastMessage('Dirección inválida. Usa wss://nombre-o-IP:8787.'); }
+  }, [open]);
 
-  // Conectar al montar; cerrar al desmontar sin reconectar.
-  useEffect(() => {
-    connect();
-    return () => {
-      closedByUserRef.current = true;
-      wsRef.current?.close();
-      wsRef.current = null;
-    };
-  }, [connect]);
-
-  /** Envía un evento de control al puente. */
-  const sendTrigger = useCallback((control: ControlId) => {
+  const send = useCallback((control: ControlId | 'test', assignment: MidiAssignment) => {
     const ws = wsRef.current;
-    if (!ws || ws.readyState !== WebSocket.OPEN) {
-      setLastMessage('El puente no está conectado. Levantalo en la PC/Mac de la red.');
-      return false;
-    }
-    const payload: BridgeOutbound = { type: 'trigger', control };
-    ws.send(JSON.stringify(payload));
-    setLastSent({ control, at: Date.now() });
-    setLastMessage(`Sent → ${control}`);
+    if (status !== 'connected' || !midiReady || !ws || ws.readyState !== WebSocket.OPEN) { setLastMessage('El puente o la salida MIDI no están listos.'); return false; }
+    if (!validAssignment(assignment)) { setLastMessage('Mapeo MIDI inválido.'); return false; }
+    const id = `${Date.now().toString(36)}-${++sequence.current}`;
+    const timer = setTimeout(() => { pending.current.delete(id); setLastMessage('Sin confirmación del envío MIDI. No se repitió el comando.'); }, 3000);
+    pending.current.set(id, { control, timer });
+    try { ws.send(JSON.stringify(control === 'test' ? { type: 'midi', id, ...assignment } : { type: 'trigger', id, control, assignment })); }
+    catch { clearTimeout(timer); pending.current.delete(id); setLastMessage('No se pudo enviar el comando.'); return false; }
     return true;
-  }, []);
-
-  /** Envía un mensaje MIDI directo (modo prueba) al puente. */
-  const sendMidi = useCallback(
-    (midi: Omit<BridgeMidiOutbound, 'type'>) => {
-      const ws = wsRef.current;
-      if (!ws || ws.readyState !== WebSocket.OPEN) {
-        setLastMessage('El puente no está conectado. Levantalo en la PC/Mac de la red.');
-        return false;
-      }
-      const payload: BridgeMidiOutbound = { type: 'midi', ...midi };
-      ws.send(JSON.stringify(payload));
-      setLastSent({ control: 'play', at: Date.now() });
-      setLastMessage(`Sent MIDI → ch${midi.channel} ${midi.kind} ${midi.number}`);
-      return true;
-    },
-    [],
-  );
-
-  return { status, lastMessage, lastSent, sendTrigger, sendMidi, reconnect: connect };
+  }, [status, midiReady]);
+  return { status, midiReady, midiPortName, lastMessage, lastSent, connect, disconnect, sendTrigger: (control: ControlId, assignment: MidiAssignment) => send(control, assignment), sendMidi: (assignment: MidiAssignment) => send('test', assignment) };
 }
