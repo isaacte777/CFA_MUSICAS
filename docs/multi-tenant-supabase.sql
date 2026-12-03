@@ -1,6 +1,5 @@
 -- CFA Music multi-tenant foundation.
--- Do not apply yet: the checked-in clients still use the single-tenant service API.
--- Apply only after the matching app release and a verified Supabase backup.
+-- Apply only after deploying the matching tenant-aware app release and verifying a Supabase backup.
 -- Targets the schema in drizzle/migrations/0000..0002; this is not an app migration.
 
 BEGIN;
@@ -694,12 +693,30 @@ DROP POLICY IF EXISTS church_services_read ON public.services;
 DROP POLICY IF EXISTS church_services_insert ON public.services;
 DROP POLICY IF EXISTS church_services_update ON public.services;
 DROP POLICY IF EXISTS church_services_delete ON public.services;
+DROP POLICY IF EXISTS public_legacy_calendar_read ON public.services;
+DROP POLICY IF EXISTS church_member_read ON public.churches;
+DROP POLICY IF EXISTS church_admin_update ON public.churches;
+DROP POLICY IF EXISTS own_super_admin_status ON public.super_admin_users;
+DROP POLICY IF EXISTS own_membership_read ON public.church_memberships;
+DROP POLICY IF EXISTS membership_profile_update ON public.church_memberships;
+DROP POLICY IF EXISTS church_roster_read ON public.church_roster_people;
+DROP POLICY IF EXISTS church_roster_insert ON public.church_roster_people;
+DROP POLICY IF EXISTS church_roster_update ON public.church_roster_people;
+DROP POLICY IF EXISTS church_roster_delete ON public.church_roster_people;
+DROP POLICY IF EXISTS church_roles_read ON public.church_roles;
+DROP POLICY IF EXISTS church_roles_insert ON public.church_roles;
+DROP POLICY IF EXISTS church_roles_update ON public.church_roles;
+DROP POLICY IF EXISTS church_roles_delete ON public.church_roles;
+DROP POLICY IF EXISTS global_songs_public_read ON public.global_songs;
+DROP POLICY IF EXISTS global_songs_super_admin_insert ON public.global_songs;
+DROP POLICY IF EXISTS global_songs_super_admin_update ON public.global_songs;
+DROP POLICY IF EXISTS global_songs_super_admin_delete ON public.global_songs;
 
 CREATE POLICY church_services_read ON public.services
   FOR SELECT TO authenticated USING (public.is_church_member(church_id));
 -- Preserve the existing public CFA calendar only; every newly created church is private.
 CREATE POLICY public_legacy_calendar_read ON public.services
-  FOR SELECT TO anon
+  FOR SELECT TO anon, authenticated
   USING (church_id = public.legacy_public_church_id());
 CREATE POLICY church_member_read ON public.churches
   FOR SELECT TO authenticated USING (public.is_church_member(id));
@@ -798,11 +815,21 @@ GRANT EXECUTE ON FUNCTION public.import_church_roster(uuid, jsonb, jsonb) TO aut
 GRANT EXECUTE ON FUNCTION public.save_church_service(uuid, date, jsonb, date, timestamptz) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.delete_church_service(uuid, date, timestamptz) TO authenticated;
 
+-- Old clients must not keep writing with the pre-tenant global calendar RPC.
+REVOKE ALL ON FUNCTION public.save_service(date, jsonb, date, timestamptz)
+  FROM PUBLIC, anon, authenticated;
+DO $$
+BEGIN
+  IF to_regprocedure('public.save_service_shared(date,jsonb,date,timestamptz)') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.save_service_shared(date,jsonb,date,timestamptz) FROM PUBLIC, anon, authenticated';
+  END IF;
+END
+$$;
+
 COMMIT;
 
 -- After applying:
 -- 1. Add the verified initial Super Admin email to public.super_admin_access using the SQL editor.
--- 2. Sign in with that verified email and call public.claim_super_admin_access().
--- 3. Regenerate Supabase TypeScript definitions before connecting the application.
--- 4. Export localStorage key "cfa-musicas-library-v1"; global songs and the CFA roster
---    can be imported with import_global_songs() and import_church_roster().
+-- 2. Sign in with that verified email; the tenant context claims Super Admin access automatically.
+-- 3. Regenerate Supabase TypeScript definitions and remove the temporary tenant schema adapter.
+-- 4. Export the local repertory backup from the app and import it through the repertory interface.

@@ -1,10 +1,11 @@
 import { queryOptions } from '@tanstack/react-query';
-import { listServices } from './services.functions';
-export const servicesOptions = (year: number) => queryOptions({
-  queryKey: ['services', year],
-  queryFn: () => listServices({ data: { year } }),
+import { listChurchServices, listServices } from './services.functions';
+export const servicesOptions = (year: number, churchId: string | null = null) => queryOptions({
+  queryKey: churchId ? ['services', churchId, year] : ['services', year],
+  queryFn: () => churchId
+    ? listChurchServices({ data: { year, churchId } })
+    : listServices({ data: { year } }),
   staleTime: 30_000,
-  // La web y las apps consultan las mismas listas sin añadir tablas ni migraciones.
   refetchInterval: 15_000,
   refetchOnWindowFocus: true,
   refetchOnReconnect: true,

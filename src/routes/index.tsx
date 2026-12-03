@@ -40,8 +40,8 @@ function Index() {
   const [dayFilter, setDayFilter] = useState<'sunday' | 'saturday'>('sunday');
   const [selected, setSelected] = useState<string | null>(null);
   const auth = useAdminAuth();
-  const { data: rows } = useSuspenseQuery(servicesOptions(period.year));
-  useEffect(() => { if (auth.isAdmin) recordSavedServices(rows); }, [rows, auth.isAdmin]);
+  const { data: rows } = useSuspenseQuery(servicesOptions(period.year, auth.multiTenantReady ? auth.activeChurchId : null));
+  useEffect(() => { if (auth.isAdmin && !auth.multiTenantReady) recordSavedServices(rows); }, [rows, auth.isAdmin, auth.multiTenantReady]);
   const services: Record<string, Service> = Object.fromEntries(rows.map(row => [row.date, row.content]));
   const versions = Object.fromEntries(rows.map(row => [row.date, row.updatedAt]));
   const examples = Object.fromEntries(rows.map(row => [row.date, Boolean(row.isExample)]));
@@ -66,7 +66,17 @@ function Index() {
       <nav className="main-nav" aria-label="Secciones">
         <div className="main-nav-tabs" role="tablist" aria-label="Secciones principales">{nav.map(item => <SourceButton key={item.key} className={`nav-btn ${tab === item.key ? 'active' : ''}`} role="tab" aria-selected={tab === item.key} aria-controls={`tab-${item.key}`} onClick={() => setTab(item.key)}><item.icon className="icon" /><span className="nav-label">{item.label}</span></SourceButton>)}</div>
       </nav>
-      <div className="header-actions"><SourceButton className="ghost-btn" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" />Imprimir</SourceButton><SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`}><LockKeyhole className="icon" /><span className="admin-label-full">{auth.isAdmin ? "Administradores" : "Administrar"}</span><span className="admin-label-short">Admin</span></a></SourceButton></div>
+      <div className="header-actions">
+        {auth.multiTenantReady && auth.churches.length > 0 && <label className="church-switcher">
+          <span>Iglesia</span>
+          <select aria-label="Iglesia activa" value={auth.activeChurchId ?? ''} onChange={event => auth.setActiveChurch(event.target.value)}>
+            {auth.churches.map(church => <option key={church.id} value={church.id}>{church.name}</option>)}
+          </select>
+        </label>}
+        {auth.multiTenantReady && auth.email && <a className="church-manage-link" href={`${import.meta.env.BASE_URL}iglesias`}>Iglesias</a>}
+        <SourceButton className="ghost-btn" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" />Imprimir</SourceButton>
+        <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`}><LockKeyhole className="icon" /><span className="admin-label-full">{auth.isAdmin ? "Administradores" : "Administrar"}</span><span className="admin-label-short">Admin</span></a></SourceButton>
+      </div>
     </div></header>
     {(tab === 'calendar' || tab === 'year') && <div className="sub-bar"><div className="sub-bar-inner"><div className="period-nav">
       <SourceButton className="arrow-btn" aria-label="Anterior" onClick={() => move(-1)}><ChevronLeft className="icon" /></SourceButton>
@@ -97,11 +107,11 @@ function Index() {
       {tab === 'playback' && <section id="tab-playback" className="tab-panel active" role="tabpanel"><PlaybackPanel /></section>}
     </main>
     <footer className="app-footer"><div className="footer-mark"><Music2 className="icon" /></div><p>CFA ARTES · Ministerio de alabanza y adoración</p></footer>
-    {selected && <ServiceViewer key={selected} date={selected} service={services[selected]} version={versions[selected] ?? null} isExample={examples[selected] ?? false} isAdmin={auth.isAdmin} onClose={() => setSelected(null)} onSaved={key => { const d = parseDate(key); setPeriod({ year: d.getFullYear(), month: d.getMonth() }); setSelected(key); }} />}
+    {selected && <ServiceViewer key={selected} date={selected} service={services[selected]} version={versions[selected] ?? null} isExample={examples[selected] ?? false} isAdmin={auth.multiTenantReady ? auth.isChurchAdmin : auth.isAdmin} churchId={auth.multiTenantReady ? auth.activeChurchId : null} legacyMode={!auth.multiTenantReady} onClose={() => setSelected(null)} onSaved={key => { const d = parseDate(key); setPeriod({ year: d.getFullYear(), month: d.getMonth() }); setSelected(key); }} />}
   </>;
 }
 
-function ServiceViewer({ date, service, version, isExample, isAdmin, onClose, onSaved }: { date: string; service: Service | undefined; version: string | null; isExample: boolean; isAdmin: boolean; onClose: () => void; onSaved: (key: string) => void }) {
+function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, legacyMode, onClose, onSaved }: { date: string; service: Service | undefined; version: string | null; isExample: boolean; isAdmin: boolean; churchId: string | null; legacyMode: boolean; onClose: () => void; onSaved: (key: string) => void }) {
   const [changed, setChanged] = useState(false);
   const [targetDate, setTargetDate] = useState(date);
   const [copyDate, setCopyDate] = useState('');
@@ -132,11 +142,11 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, onClose, on
       // sin optimistic lock: si se enviaran originalDate/expectedUpdatedAt, la función
       // save_service buscaría una fila que no existe y fallaría con "La lista cambió".
       const saveAsNew = copy || isExample;
-      const result = await save({ data: { date: copy ? copyDate : targetDate, content: display, originalDate: saveAsNew ? null : (service ? date : null), expectedUpdatedAt: saveAsNew ? null : version } });
-      recordService(display);
+      const result = await save({ data: { date: copy ? copyDate : targetDate, content: display, originalDate: saveAsNew ? null : (service ? date : null), expectedUpdatedAt: saveAsNew ? null : version, churchId } });
+      if (legacyMode) recordService(display);
       setChanged(false); setCopyOpen(false);
       await queryClient.invalidateQueries({ queryKey: ['services'] });
-      await queryClient.ensureQueryData(servicesOptions(parseDate(result.date).getFullYear()));
+      await queryClient.ensureQueryData(servicesOptions(parseDate(result.date).getFullYear(), churchId));
       setEditing(false); setMessage('Lista guardada'); onSaved(result.date);
       requestAnimationFrame(() => fitRef.current());
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo guardar. Tus cambios siguen aquí.'); }
@@ -145,7 +155,7 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, onClose, on
   async function erase() {
     if (!service || !version || !window.confirm('¿Eliminar esta lista completa? Esta acción no se puede deshacer.')) return;
     setBusy(true); setError('');
-    try { await remove({ data: { date, updatedAt: version } }); await queryClient.invalidateQueries({ queryKey: ['services'] }); onClose(); }
+    try { await remove({ data: { date, updatedAt: version, churchId } }); await queryClient.invalidateQueries({ queryKey: ['services'] }); onClose(); }
     catch (e) { setError(e instanceof Error ? e.message : 'No se pudo eliminar la lista.'); }
     finally { setBusy(false); }
   }

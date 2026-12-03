@@ -1,0 +1,152 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { useAdminAuth } from '@/components/AdminAuthProvider';
+import {
+  addPerson,
+  addRole,
+  addSong,
+  importLibraryBackup,
+  parseLibraryBackup,
+  removePerson,
+  removeRole,
+  removeSong,
+  serializeLibraryBackup,
+  updateSong,
+  useLibrary,
+  type LibraryEntry,
+  type LibrarySong,
+} from '@/lib/library-data';
+import {
+  deleteChurchRosterEntry,
+  deleteGlobalSong,
+  importChurchRoster,
+  importGlobalSongs,
+  listChurchRoster,
+  listGlobalSongs,
+  saveChurchRosterEntry,
+  saveGlobalSong,
+} from '@/lib/tenant.functions';
+
+export function useChurchLibrary() {
+  const auth = useAdminAuth();
+  const localLibrary = useLibrary();
+  const queryClient = useQueryClient();
+  const getSongs = useServerFn(listGlobalSongs);
+  const getRoster = useServerFn(listChurchRoster);
+  const saveSongRemote = useServerFn(saveGlobalSong);
+  const deleteSongRemote = useServerFn(deleteGlobalSong);
+  const saveRosterRemote = useServerFn(saveChurchRosterEntry);
+  const deleteRosterRemote = useServerFn(deleteChurchRosterEntry);
+  const importSongsRemote = useServerFn(importGlobalSongs);
+  const importRosterRemote = useServerFn(importChurchRoster);
+
+  const songsQuery = useQuery({
+    queryKey: ['global-songs'],
+    queryFn: () => getSongs(),
+    enabled: auth.multiTenantReady,
+  });
+  const rosterQuery = useQuery({
+    queryKey: ['church-roster', auth.activeChurchId],
+    queryFn: () => getRoster({ data: { churchId: auth.activeChurchId! } }),
+    enabled: auth.multiTenantReady && Boolean(auth.activeChurchId),
+  });
+  const songs = auth.multiTenantReady ? songsQuery.data ?? [] : localLibrary.songs;
+  const people = auth.multiTenantReady ? rosterQuery.data?.people ?? [] : localLibrary.people;
+  const roles = auth.multiTenantReady ? rosterQuery.data?.roles ?? [] : localLibrary.roles;
+  const error = songsQuery.error ?? rosterQuery.error ?? null;
+
+  async function saveSong(input: Omit<LibrarySong, 'id' | 'updatedAt'>, id?: string) {
+    if (!auth.multiTenantReady) {
+      if (id) updateSong(id, input);
+      else addSong(input);
+      return;
+    }
+    if (!auth.isSuperAdmin) throw new Error('Solo Super Admin puede modificar el catálogo global.');
+    await saveSongRemote({ data: { ...input, ...(id ? { id } : {}) } });
+    await queryClient.invalidateQueries({ queryKey: ['global-songs'] });
+  }
+
+  async function deleteSong(id: string) {
+    if (!auth.multiTenantReady) {
+      removeSong(id);
+      return;
+    }
+    if (!auth.isSuperAdmin) throw new Error('Solo Super Admin puede modificar el catálogo global.');
+    await deleteSongRemote({ data: { id } });
+    await queryClient.invalidateQueries({ queryKey: ['global-songs'] });
+  }
+
+  async function saveRosterEntry(kind: 'person' | 'role', name: string) {
+    if (!auth.multiTenantReady) {
+      if (kind === 'person') addPerson(name);
+      else addRole(name);
+      return;
+    }
+    if (!auth.isChurchAdmin || !auth.activeChurchId) throw new Error('Solo el administrador de la iglesia activa puede gestionar convocados.');
+    await saveRosterRemote({ data: { churchId: auth.activeChurchId, kind, name } });
+    await queryClient.invalidateQueries({ queryKey: ['church-roster', auth.activeChurchId] });
+  }
+
+  async function deleteRosterEntry(kind: 'person' | 'role', id: string) {
+    if (!auth.multiTenantReady) {
+      if (kind === 'person') removePerson(id);
+      else removeRole(id);
+      return;
+    }
+    if (!auth.isChurchAdmin || !auth.activeChurchId) throw new Error('Solo el administrador de la iglesia activa puede gestionar convocados.');
+    await deleteRosterRemote({ data: { churchId: auth.activeChurchId, kind, id } });
+    await queryClient.invalidateQueries({ queryKey: ['church-roster', auth.activeChurchId] });
+  }
+
+  function exportBackup() {
+    return serializeLibraryBackup({ songs, people, roles });
+  }
+
+  async function importBackup(raw: string): Promise<{ songs: number; people: number; roles: number }> {
+    const restored = parseLibraryBackup(raw);
+    if (!auth.multiTenantReady) return importLibraryBackup(raw);
+
+    let importedSongs = 0;
+    let importedPeople = 0;
+    let importedRoles = 0;
+    if (auth.isSuperAdmin) {
+      const { imported } = await importSongsRemote({
+        data: { songs: restored.songs.map(({ name, source, lead, note, link, lyrics }) => ({ name, source, lead, note, link, lyrics })) },
+      });
+      importedSongs = imported;
+    }
+    if (auth.isChurchAdmin && auth.activeChurchId) {
+      await importRosterRemote({
+        data: {
+          churchId: auth.activeChurchId,
+          people: restored.people.map((entry: LibraryEntry) => ({ name: entry.name })),
+          roles: restored.roles.map((entry: LibraryEntry) => ({ name: entry.name })),
+        },
+      });
+      importedPeople = restored.people.length;
+      importedRoles = restored.roles.length;
+    }
+    if (!auth.isSuperAdmin && !auth.isChurchAdmin) {
+      throw new Error('Tu rol no permite importar canciones ni convocados.');
+    }
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['global-songs'] }),
+      queryClient.invalidateQueries({ queryKey: ['church-roster', auth.activeChurchId] }),
+    ]);
+    return { songs: importedSongs, people: importedPeople, roles: importedRoles };
+  }
+
+  return {
+    songs,
+    people,
+    roles,
+    isLoading: auth.multiTenantReady && (songsQuery.isLoading || Boolean(auth.activeChurchId && rosterQuery.isLoading)),
+    error,
+    saveSong,
+    deleteSong,
+    saveRosterEntry,
+    deleteRosterEntry,
+    exportBackup,
+    importBackup,
+  };
+}

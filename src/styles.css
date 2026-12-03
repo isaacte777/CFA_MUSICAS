@@ -2434,6 +2434,67 @@ code {
 .viewer-mode { font-size: 12px; padding: 0 8px; color: var(--source-tone-69); }
 @media (max-width: 640px) { .viewer-mode { display: none; } }
 
+.church-switcher { display: flex; align-items: center; gap: 7px; color: var(--ink-2); font-size: 12px; font-weight: 700; }
+.church-switcher select, .church-form select, .church-inline-form select { min-width: 0; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; }
+.church-manage-link { display: inline-flex; align-items: center; min-height: 40px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; color: var(--ink-2); font-size: 12px; font-weight: 700; text-decoration: none; }
+.church-page { width: min(1120px, calc(100% - 32px)); min-height: 100dvh; margin: 0 auto; padding: 30px 0 56px; color: var(--ink); }
+.church-page-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 22px; }
+.church-page-head > div, .church-section-title { display: flex; align-items: center; gap: 14px; }
+.church-page-head > div > .icon, .church-section-title > .icon, .invitation-intro > .icon, .invitation-state > .church-card > .icon { width: 30px; height: 30px; color: var(--accent); flex-shrink: 0; }
+.church-page h1, .church-page h2, .church-page h3, .church-page h4 { margin: 0; color: var(--ink); }
+.church-page h1 { font-family: var(--font-display); font-size: clamp(24px, 4vw, 34px); }
+.church-page h2 { font-size: 20px; }
+.church-page h3 { font-size: 16px; }
+.church-page h4 { margin-top: 20px; font-size: 14px; }
+.church-page p { margin: 7px 0 0; color: var(--ink-3); font-size: 14px; line-height: 1.55; }
+.church-page-head a { color: var(--accent); font-size: 13px; font-weight: 700; text-decoration: none; }
+.church-card, .church-subcard { min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); box-shadow: 0 10px 28px rgb(20 30 44 / 5%); }
+.church-card + .church-card { margin-top: 18px; }
+.church-form { display: grid; grid-template-columns: minmax(0,1fr); gap: 9px; margin-top: 16px; }
+.church-form label, .church-inline-form label { color: var(--ink-2); font-size: 13px; font-weight: 700; }
+.church-form input, .church-inline-form input, .church-invite-link input { width: 100%; min-width: 0; min-height: 42px; padding: 9px 11px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; }
+.church-form .primary-btn { justify-self: start; margin-top: 5px; }
+.church-inline-form { display: grid; grid-template-columns: auto minmax(150px,1fr) auto; align-items: center; gap: 10px; margin-top: 18px; }
+.church-section-title { justify-content: space-between; }
+.church-section-title > div p { margin-top: 4px; }
+.church-admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; margin-top: 18px; }
+.church-subcard { padding: 18px; background: var(--paper-2, var(--paper)); box-shadow: none; }
+.church-invite-link { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; margin-top: 12px; }
+.church-list, .church-chip-list { display: grid; gap: 0; margin: 10px 0 0; padding: 0; list-style: none; }
+.church-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 10px 0; border-top: 1px solid var(--line); }
+.church-list li > span { min-width: 0; overflow-wrap: anywhere; color: var(--ink-2); font-size: 13px; }
+.church-list li strong, .church-list li small { display: block; }
+.church-list li small { margin-top: 3px; color: var(--ink-3); }
+.church-list .action-icon { flex-shrink: 0; }
+.church-roster-columns { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; margin-top: 18px; }
+.church-chip-list { grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap: 7px; }
+.church-chip-list li { display: flex; align-items: center; justify-content: space-between; gap: 5px; min-width: 0; padding: 5px 8px 5px 11px; border: 1px solid var(--line); border-radius: 999px; overflow-wrap: anywhere; color: var(--ink-2); font-size: 12px; }
+.church-chip-list button { width: 28px; min-height: 28px; padding: 4px; flex-shrink: 0; }
+.church-chip-list button svg { width: 15px; height: 15px; }
+.church-feedback { margin: 14px 0 !important; padding: 11px 14px; border-radius: 8px; }
+.church-feedback.error { background: var(--danger-soft); color: var(--danger) !important; }
+.church-feedback.success { background: var(--ok-soft); color: var(--ok) !important; }
+.invitation-intro { margin-bottom: 16px; text-align: center; }
+.invitation-intro > .icon { margin: 0 auto 10px; }
+.invitation-state { display: grid; place-items: center; }
+.invitation-state .church-card { width: min(640px, 100%); text-align: center; }
+.invitation-state .church-card > .icon { margin: 0 auto 12px; }
+
+@media (max-width: 760px) {
+  .church-admin-grid { grid-template-columns: minmax(0,1fr); }
+  .church-inline-form { grid-template-columns: minmax(0,1fr) auto; }
+  .church-inline-form label { grid-column: 1 / -1; }
+}
+@media (max-width: 520px) {
+  .church-page { width: min(100% - 20px, 1120px); padding-top: 20px; }
+  .church-card, .church-subcard { padding: 16px; }
+  .church-page-head { align-items: flex-start; }
+  .church-page-head > div { gap: 9px; }
+  .church-page-head a { white-space: nowrap; }
+  .church-roster-columns { grid-template-columns: minmax(0,1fr); }
+  .church-switcher > span, .church-manage-link { display: none; }
+}
+
 /* Administration controls share the imported palette and typography. */
 :root {
   --editor-heading: oklch(0.75 0.035 210);

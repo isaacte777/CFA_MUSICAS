@@ -4,8 +4,9 @@ import { useLibrary, type LibrarySong } from '@/lib/library-data';
 import { SongLyricsButton } from '@/components/SongLyrics';
 
 /** Floating picker that lets an editor insert a song already in the repertoire. */
-export function SongPicker({ onSelect, onClose }: { onSelect: (song: LibrarySong) => void; onClose: () => void }) {
-  const { songs } = useLibrary();
+export function SongPicker({ onSelect, onClose, songs: suppliedSongs }: { onSelect: (song: LibrarySong) => void; onClose: () => void; songs?: LibrarySong[] }) {
+  const localLibrary = useLibrary();
+  const songs = suppliedSongs ?? localLibrary.songs;
   const [query, setQuery] = useState('');
   const ref = useRef<HTMLDivElement>(null);
 

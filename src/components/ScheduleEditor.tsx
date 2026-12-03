@@ -3,7 +3,8 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { SongPicker } from '@/components/SongPicker';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
-import { addSong, toLibraryInput, toSong, useLibrary, type LibrarySong } from '@/lib/library-data';
+import { toLibraryInput, toSong, type LibrarySong } from '@/lib/library-data';
+import { useChurchLibrary } from '@/lib/church-library';
 import type { Service, Song } from '@/lib/cfa-data';
 
 type Props = { value: Service; onChange: (next: Service) => void };
@@ -20,8 +21,11 @@ function IconBtn({ label, onClick, children, danger }: { label: string; onClick:
 
 export function ScheduleEditor({ value, onChange }: Props) {
   const auth = useAdminAuth();
-  const { people, roles } = useLibrary();
+  const library = useChurchLibrary();
+  const { people, roles } = library;
   const [picker, setPicker] = useState<number | null>(null);
+  const [libraryError, setLibraryError] = useState('');
+  const canSaveGlobalSong = auth.multiTenantReady ? auth.isSuperAdmin : auth.isAdmin;
   const set = (patch: Partial<Service>) => onChange({ ...value, ...patch });
   const setSong = (s: number, j: number, patch: Partial<Song>) => set({ sections: value.sections.map((sec, i) => i !== s ? sec : { ...sec, songs: sec.songs.map((song, k) => k === j ? { ...song, ...patch } : song) }) });
   const addSongToSection = (s: number, song: LibrarySong) => set({ sections: value.sections.map((sec, i) => i !== s ? sec : { ...sec, songs: [...sec.songs, toSong(song)] }) });
@@ -65,7 +69,7 @@ export function ScheduleEditor({ value, onChange }: Props) {
             <input aria-label="Voces de la canción" value={song.lead} placeholder="Voces" onChange={e => setSong(s, j, { lead: e.target.value })} />
             <input className="ed-link" type="url" inputMode="url" aria-label="Link de la canción" value={song.link ?? ''} placeholder="Link (YouTube, Spotify…)" onChange={e => setSong(s, j, { link: e.target.value })} />
             <input className="ed-song-note" aria-label="Nota de la canción" value={song.note} placeholder="Nota / tonalidad" onChange={e => setSong(s, j, { note: e.target.value })} />
-            {auth.isAdmin && <IconBtn label="Guardar en repertorio" onClick={() => addSong(toLibraryInput(song))}><Bookmark /></IconBtn>}
+            {canSaveGlobalSong && <IconBtn label="Guardar en repertorio global" onClick={() => { setLibraryError(''); void library.saveSong(toLibraryInput(song)).catch(cause => setLibraryError(cause instanceof Error ? cause.message : 'No se pudo guardar en el repertorio.')); }}><Bookmark /></IconBtn>}
             <details className="ed-lyrics" open={Boolean(song.lyrics) || undefined}>
               <summary>Letra{song.lyrics?.trim() ? ' · cargada' : ' · sin cargar'}</summary>
               <textarea aria-label="Letra de la canción" rows={6} maxLength={20000} value={song.lyrics ?? ''} placeholder="Pega aquí la letra de la canción" onChange={e => setSong(s, j, { lyrics: e.target.value })} />
@@ -84,7 +88,9 @@ export function ScheduleEditor({ value, onChange }: Props) {
         <Button variant="source" size="source" type="button" className="ed-add ed-add-big" onClick={() => set({ sections: [...value.sections, { title: 'NUEVA SECCIÓN', songs: [] }] })}><Plus />Agregar sección</Button>
       </div>
     </div>
+    {libraryError && <p className="form-error" role="alert">{libraryError}</p>}
     {picker !== null && <SongPicker
+      songs={library.songs}
       onClose={() => setPicker(null)}
       onSelect={song => { addSongToSection(picker, song); setPicker(null); }}
     />}
