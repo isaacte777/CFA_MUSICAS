@@ -104,8 +104,9 @@ describe("Public shared repertoire", () => {
     const { result } = renderHook(() => useChurchLibrary(), { wrapper });
 
     await waitFor(() => expect(result.current.songs[0]?.lyrics).toBe(localSong.lyrics));
-    await result.current.syncLocalSongsToGlobal();
+    const syncResult = await result.current.syncLocalSongsToGlobal();
 
+    expect(syncResult).toEqual({ imported: 1, localHasDetails: true });
     expect(tenantFunctions.importGlobalSongs).toHaveBeenCalledWith({
       data: {
         songs: [
@@ -120,6 +121,23 @@ describe("Public shared repertoire", () => {
         ],
       },
     });
+    client.clear();
+  });
+
+  it("reports when this device has no local details to upload", async () => {
+    authState.multiTenantReady = true;
+    authState.isSuperAdmin = true;
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client, children });
+    const { result } = renderHook(() => useChurchLibrary(), { wrapper });
+
+    await waitFor(() => expect(result.current.songs).toHaveLength(1));
+    await expect(result.current.syncLocalSongsToGlobal()).resolves.toEqual({
+      imported: 0,
+      localHasDetails: false,
+    });
+    expect(tenantFunctions.importGlobalSongs).not.toHaveBeenCalled();
     client.clear();
   });
 

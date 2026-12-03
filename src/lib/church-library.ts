@@ -93,7 +93,7 @@ export function useChurchLibrary() {
     await queryClient.invalidateQueries({ queryKey: ['global-songs'] });
   }
 
-  async function syncLocalSongsToGlobal() {
+  async function syncLocalSongsToGlobal(): Promise<{ imported: number; localHasDetails: boolean }> {
     if (!auth.multiTenantReady || !auth.isSuperAdmin) {
       throw new Error('Solo Super Admin puede completar el catálogo global.');
     }
@@ -101,10 +101,12 @@ export function useChurchLibrary() {
       throw new Error('No se pudo leer el catálogo compartido antes de sincronizar. Intenta nuevamente.');
     }
 
+    const fields = ['lead', 'note', 'link', 'lyrics'] as const;
+    const displayFields = ['note', 'link', 'lyrics'] as const;
+    const localHasDetails = localLibrary.songs.some(song => displayFields.some(field => song[field].trim()));
     const sharedByKey = new Map(songsQuery.data.map(song => [songKey(song), song]));
     const songsToSync = localLibrary.songs.flatMap(local => {
       const shared = sharedByKey.get(songKey(local));
-      const fields = ['lead', 'note', 'link', 'lyrics'] as const;
       const hasMissingDetails = !shared || fields.some(field => !shared[field].trim() && local[field].trim());
       if (!hasMissingDetails) return [];
       return [{
@@ -116,11 +118,11 @@ export function useChurchLibrary() {
         lyrics: shared?.lyrics.trim() ? shared.lyrics : local.lyrics,
       }];
     });
-    if (!songsToSync.length) return 0;
+    if (!songsToSync.length) return { imported: 0, localHasDetails };
 
     const { imported } = await importSongsRemote({ data: { songs: songsToSync } });
     await queryClient.invalidateQueries({ queryKey: ['global-songs'] });
-    return imported;
+    return { imported, localHasDetails };
   }
 
   async function saveRosterEntry(kind: 'person' | 'role', name: string) {

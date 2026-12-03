@@ -106,12 +106,14 @@ export function RepertorioContent() {
     setSyncingLocalCatalog(true);
     setBackupFeedback(null);
     try {
-      const imported = await library.syncLocalSongsToGlobal();
+      const result = await library.syncLocalSongsToGlobal();
       setBackupFeedback({
-        kind: 'success',
-        message: imported
-          ? `Se compartieron ${imported} canciones con sus letras, tonalidades y enlaces.`
-          : 'El catálogo compartido ya está completo con los datos de este dispositivo.',
+        kind: result.localHasDetails ? 'success' : 'error',
+        message: !result.localHasDetails
+          ? 'Este dispositivo no tiene letras, tonalidades ni enlaces locales para enviar. Ejecuta esta acción en el navegador donde todavía aparece el repertorio completo.'
+          : result.imported
+            ? `Se compartieron ${result.imported} canciones con sus letras, tonalidades y enlaces.`
+            : 'Los datos de este dispositivo ya están en el catálogo compartido.',
       });
     } catch (error) {
       setBackupFeedback({ kind: 'error', message: error instanceof Error ? error.message : 'No se pudo completar el catálogo compartido.' });
