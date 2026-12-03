@@ -366,12 +366,12 @@ code {
 .header-inner {
   max-width: 1820px;
   margin: 0 auto;
-  padding: 10px 30px;
+  padding: 8px 26px;
   display: grid;
-  grid-template-columns: minmax(230px, auto) minmax(390px, 1fr) auto;
+  grid-template-columns: minmax(180px, auto) minmax(320px, 1fr) auto;
   grid-template-areas: "brand nav actions";
   align-items: center;
-  gap: 18px;
+  gap: 14px;
 }
 
 .brand { grid-area: brand; display: flex; align-items: center; gap: 14px; min-width: 0; }
@@ -1982,6 +1982,11 @@ code {
 
 /* ── Dos filas cuando el ancho ya no permite una navegación cómoda ── */
 @media (max-width: 1280px) {
+  .brand-text p { display: none; }
+  .nav-btn { gap: 6px; padding-left: 8px; padding-right: 8px; font-size: 12px; }
+}
+
+@media (max-width: 1080px) {
   .header-inner {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
