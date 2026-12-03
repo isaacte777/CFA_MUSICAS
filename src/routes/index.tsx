@@ -13,7 +13,7 @@ import { SongLyricsButton } from '@/components/SongLyrics';
 import { RepertorioContent } from '@/routes/repertorio';
 import { PlaybackPanel } from '@/components/PlaybackPanel';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import logo from '@/assets/cfa-logo.png.asset.json';
+import { cfaLogoUrl } from '@/lib/brand';
 import { MONTHS, DAYS, defaults, weekendDays, serviceSongs, dateKey, parseDate, longDate, songLink, type Service } from '@/lib/cfa-data';
 import { recordService, recordSavedServices } from '@/lib/library-data';
 
@@ -66,7 +66,7 @@ function Index() {
   const hasAdminHeaderMenu = auth.isAdmin && (hasChurchSwitcher || (auth.multiTenantReady && Boolean(auth.email)));
   return <>
     <header className="app-header"><div className={`header-inner ${hasAdminHeaderMenu ? 'has-admin-dropdown' : ''}`}>
-      <div className="brand"><div className="brand-logo"><img src={logo.url} alt="CFA Artes" className="logo-img" /></div><div className="brand-text"><h1>CFA ARTES</h1><p>Calendario de Ministerio · Artes Caacupé</p></div><div className="mobile-header-tools" role="group" aria-label="Acciones rápidas">
+      <div className="brand"><div className="brand-logo"><img src={cfaLogoUrl} alt="CFA Artes" className="logo-img" /></div><div className="brand-text"><h1>CFA ARTES</h1><p>Calendario de Ministerio · Artes Caacupé</p></div><div className="mobile-header-tools" role="group" aria-label="Acciones rápidas">
         <SourceButton className="ghost-btn" aria-label="Imprimir / Guardar como PDF" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" /></SourceButton>
         <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : "Administrar"} title={auth.isAdmin ? "Administradores" : "Administrar"}><LockKeyhole className="icon" /></a></SourceButton>
       </div></div>
@@ -223,7 +223,7 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, l
       )}
       <SourceButton className="pdf-tool" aria-label="Alejar" title="Alejar" onClick={() => scale(zoom/1.2)}><ZoomOut className="icon" /></SourceButton><span className="pdf-zoom-level">{Math.round(zoom*100)}%</span><SourceButton className="pdf-tool" aria-label="Acercar" title="Acercar" onClick={() => scale(zoom*1.2)}><ZoomIn className="icon" /></SourceButton><SourceButton className="pdf-tool fit" aria-label="Ver página completa" title="Ver página completa" onClick={fit}><Maximize className="icon" /><span className="fit-label">Página completa</span></SourceButton><SourceButton className="pdf-tool" aria-label="Imprimir planilla" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" /></SourceButton></div></div>
     {editing && isAdmin && <><div className="service-date-bar"><label htmlFor="service-date">Fecha del servicio</label><input id="service-date" type="date" value={targetDate} onChange={e => { setTargetDate(e.target.value); setChanged(true); }} /></div><ScheduleEditor value={display} onChange={value => { setDisplay(value); setChanged(true); setMessage(''); }} /></>}<div className="pdf-canvas" ref={canvas} hidden={editing}><div className="pdf-stage"><div ref={sheet} className="sheet pdf-page cfa-sheet" style={{ zoom }}>
-      <div className="cfa-head"><img src={logo.url} alt="CFA Artes" className="cfa-logo" /><div className="cfa-title" id="sheet-title">CALENDARIO {MONTHS[parsed.getMonth()]?.toUpperCase()}</div></div>
+      <div className="cfa-head"><img src={cfaLogoUrl} alt="CFA Artes" className="cfa-logo" /><div className="cfa-title" id="sheet-title">CALENDARIO {MONTHS[parsed.getMonth()]?.toUpperCase()}</div></div>
       <div className="cfa-date">{longDate(parsed).toUpperCase()}</div>
       <div className="cfa-body">
         <div className="cfa-col cfa-left">

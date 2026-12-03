@@ -13,7 +13,7 @@ import {
 import { useChurchLibrary } from '@/lib/church-library';
 import { SongLyricsButton } from '@/components/SongLyrics';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
-import logo from '@/assets/cfa-logo.png.asset.json';
+import { cfaLogoUrl } from '@/lib/brand';
 
 export const Route = createFileRoute('/repertorio')({
   head: () => ({
@@ -168,7 +168,7 @@ function Repertorio() {
       <header className="repertorio-header">
         <div className="repertorio-inner">
           <div className="brand">
-            <div className="brand-logo"><img src={logo.url} alt="CFA Artes" className="logo-img" /></div>
+            <div className="brand-logo"><img src={cfaLogoUrl} alt="CFA Artes" className="logo-img" /></div>
             <div className="brand-text"><h1>CFA ARTES</h1><p>Repertorio del ministerio</p></div>
           </div>
           <Link to="/" className="ghost-btn" aria-label="Volver al calendario"><ArrowLeft className="icon" />Calendario</Link>

@@ -3,7 +3,7 @@ import { CalendarDays, Library, LockKeyhole, Music2, PlugZap } from 'lucide-reac
 import { Button } from '@/components/ui/button';
 import { PlaybackPanel } from '@/components/PlaybackPanel';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
-import logo from '@/assets/cfa-logo.png.asset.json';
+import { cfaLogoUrl } from '@/lib/brand';
 
 /**
  * Página del apartado de Control de Playback.
@@ -37,7 +37,7 @@ function PlaybackPage() {
       <header className="app-header pb-site-header">
         <div className="header-inner">
           <div className="brand">
-            <div className="brand-logo"><img src={logo.url} alt="CFA Artes" className="logo-img" /></div>
+            <div className="brand-logo"><img src={cfaLogoUrl} alt="CFA Artes" className="logo-img" /></div>
             <div className="brand-text">
               <h1>CFA ARTES</h1>
               <p>Calendario de Ministerio · Artes Caacupé</p>
