@@ -65,7 +65,7 @@ function Index() {
     <header className="app-header"><div className="header-inner">
       <div className="brand"><div className="brand-logo"><img src={logo.url} alt="CFA Artes" className="logo-img" /></div><div className="brand-text"><h1>CFA ARTES</h1><p>Calendario de Ministerio · Artes Caacupé</p></div></div>
       <nav className="main-nav" aria-label="Secciones">
-        <div className="main-nav-tabs" role="tablist" aria-label="Secciones principales">{nav.map(item => <SourceButton key={item.key} className={`nav-btn ${tab === item.key ? 'active' : ''}`} role="tab" aria-selected={tab === item.key} aria-controls={`tab-${item.key}`} onClick={() => setTab(item.key)}><item.icon className="icon" /><span className="nav-label">{item.label}</span></SourceButton>)}</div>
+        <div className="main-nav-tabs" role="tablist" aria-label="Secciones principales">{nav.map(item => <SourceButton key={item.key} className={`nav-btn ${tab === item.key ? 'active' : ''}`} role="tab" aria-label={item.label} title={item.label} aria-selected={tab === item.key} aria-controls={`tab-${item.key}`} onClick={() => setTab(item.key)}><item.icon className="icon" /><span className="nav-label">{item.label}</span></SourceButton>)}</div>
       </nav>
       <div className="header-actions">
         {auth.multiTenantReady && auth.churches.length > 0 && <div className="church-switcher">
