@@ -2561,6 +2561,15 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 
 .repertorio-tabs { display: flex; gap: 4px; background: var(--source-tone-34); border: 1px solid var(--source-tone-28); padding: 5px; border-radius: 12px; margin-bottom: 20px; width: fit-content; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .repertorio-tabs::-webkit-scrollbar { display: none; }
+.library-backup-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin-bottom: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.library-backup-tools > div:first-child { display: grid; gap: 3px; }
+.library-backup-tools strong { font-size: 13px; color: var(--ink-2); }
+.library-backup-tools span { font-size: 12px; color: var(--ink-4); }
+.library-backup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.library-backup-actions .icon { width: 15px; height: 15px; }
+.library-backup-feedback { flex-basis: 100%; margin: 0; font-size: 12px; overflow-wrap: anywhere; }
+.library-backup-feedback.success { color: var(--ok); }
+.library-backup-feedback.error { color: var(--danger); }
 .rep-tab { border: 0; background: transparent; color: var(--ink-2); padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; transition: 0.18s ease; white-space: nowrap; }
 .rep-tab .icon { width: 15px; height: 15px; opacity: 0.85; }
 .rep-tab:hover { background: var(--source-tone-36); color: var(--source-tone-32); }
@@ -2702,6 +2711,9 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .conv-chip { font-size: 12.5px; padding: 5px 6px 5px 12px; }
   .repertorio-toolbar { grid-template-columns: minmax(0, 1fr); }
   .repertorio-toolbar > .primary-btn { justify-self: end; }
+  .library-backup-tools { align-items: stretch; }
+  .library-backup-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .library-backup-actions > button { justify-content: center; }
   .repertorio-inner .brand-text h1 { font-size: 17px; }
   .repertorio-inner .brand-text p { font-size: 11px; white-space: normal; }
   .repertorio-inner > .ghost-btn { display: inline-flex; padding: 8px; font-size: 12px; }

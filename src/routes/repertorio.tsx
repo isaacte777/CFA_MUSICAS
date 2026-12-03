@@ -1,14 +1,16 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { servicesOptions } from '@/lib/services-query';
 import { Button } from '@/components/ui/button';
 import { songLink, type Service } from '@/lib/cfa-data';
-import { ArrowLeft, Library, LockKeyhole, Music2, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Download, Library, LockKeyhole, Music2, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import {
   addPerson,
   addRole,
   addSong,
+  exportLibraryBackup,
+  importLibraryBackup,
   recordSavedServices,
   removePerson,
   removeRole,
@@ -59,6 +61,8 @@ export function RepertorioContent() {
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<Editing>(null);
   const [mounted, setMounted] = useState(false);
+  const [backupFeedback, setBackupFeedback] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
+  const backupInput = useRef<HTMLInputElement>(null);
 
   // Avoid SSR/client hydration mismatch: personalize only after mount.
   useEffect(() => setMounted(true), []);
@@ -69,8 +73,52 @@ export function RepertorioContent() {
     return [...list].sort((a, b) => a.name.localeCompare(b.name, 'es'));
   }, [songs, query]);
 
+  function downloadBackup() {
+    try {
+      const url = URL.createObjectURL(new Blob([exportLibraryBackup()], { type: 'application/json' }));
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `cfa-musicas-repertorio-${new Date().toISOString().slice(0, 10)}.json`;
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+      setBackupFeedback({ kind: 'success', message: 'Respaldo descargado. Guárdalo de forma segura: incluye letras y nombres de convocados.' });
+    } catch (error) {
+      setBackupFeedback({ kind: 'error', message: error instanceof Error ? error.message : 'No se pudo exportar el respaldo.' });
+    }
+  }
+
+  async function importBackup(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    setBackupFeedback(null);
+    try {
+      if (file.size > 5 * 1024 * 1024) throw new Error('El respaldo supera el límite de 5 MB.');
+      const raw = await file.text();
+      if (!window.confirm('Se reemplazará el almacenamiento local de canciones y convocados con el contenido del respaldo. ¿Continuar?')) return;
+      const imported = importLibraryBackup(raw);
+      setBackupFeedback({ kind: 'success', message: `Respaldo restaurado: ${imported.songs} canciones, ${imported.people} personas y ${imported.roles} roles.` });
+    } catch (error) {
+      setBackupFeedback({ kind: 'error', message: error instanceof Error ? error.message : 'No se pudo importar el respaldo.' });
+    } finally {
+      input.value = '';
+    }
+  }
+
   return (
     <>
+      {auth.isAdmin && <div className="library-backup-tools">
+        <div>
+          <strong>Respaldo del repertorio local</strong>
+          <span>Exporta antes de migrar las canciones y convocados a Supabase.</span>
+        </div>
+        <div className="library-backup-actions">
+          <Button variant="source" size="source" className="today-btn" type="button" onClick={downloadBackup}><Download className="icon" />Exportar</Button>
+          <Button variant="source" size="source" className="today-btn" type="button" onClick={() => backupInput.current?.click()}><Upload className="icon" />Importar</Button>
+          <input ref={backupInput} type="file" accept="application/json,.json" hidden onChange={event => void importBackup(event)} aria-label="Seleccionar respaldo de repertorio" />
+        </div>
+        {backupFeedback && <p className={`library-backup-feedback ${backupFeedback.kind}`} role={backupFeedback.kind === 'error' ? 'alert' : 'status'}>{backupFeedback.message}</p>}
+      </div>}
       <div className="repertorio-tabs" role="tablist" aria-label="Secciones del repertorio">
           <Button variant="source" size="source" className={`rep-tab ${tab === 'songs' ? 'active' : ''}`} role="tab" aria-selected={tab === 'songs'} onClick={() => setTab('songs')}>
                 <Music2 className="icon" />Canciones <span className="rep-count">{songs.length}</span>
