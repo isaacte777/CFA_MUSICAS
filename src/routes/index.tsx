@@ -38,6 +38,7 @@ type Tab = 'calendar' | 'year' | 'repertorio' | 'playback';
 function Index() {
   const [period, setPeriod] = useState({ year: 2026, month: 10 });
   const [tab, setTab] = useState<Tab>('calendar');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [dayFilter, setDayFilter] = useState<'sunday' | 'saturday'>('sunday');
   const [selected, setSelected] = useState<string | null>(null);
   const auth = useAdminAuth();
@@ -64,8 +65,8 @@ function Index() {
   return <>
     <header className="app-header"><div className="header-inner">
       <div className="brand"><div className="brand-logo"><img src={logo.url} alt="CFA Artes" className="logo-img" /></div><div className="brand-text"><h1>CFA ARTES</h1><p>Calendario de Ministerio · Artes Caacupé</p></div></div>
-      <nav className="main-nav" aria-label="Secciones">
-        <div className="main-nav-tabs" role="tablist" aria-label="Secciones principales">{nav.map(item => <SourceButton key={item.key} className={`nav-btn ${tab === item.key ? 'active' : ''}`} role="tab" aria-label={item.label} title={item.label} aria-selected={tab === item.key} aria-controls={`tab-${item.key}`} onClick={() => setTab(item.key)}><item.icon className="icon" /><span className="nav-label">{item.label}</span></SourceButton>)}</div>
+      <nav id="primary-navigation" className={`main-nav ${mobileNavOpen ? 'is-open' : ''}`} aria-label="Secciones">
+        <div className="main-nav-tabs" role="tablist" aria-label="Secciones principales">{nav.map(item => <SourceButton key={item.key} className={`nav-btn ${tab === item.key ? 'active' : ''}`} role="tab" aria-label={item.label} title={item.label} aria-selected={tab === item.key} aria-controls={`tab-${item.key}`} onClick={() => { setTab(item.key); setMobileNavOpen(false); }}><item.icon className="icon" /><span className="nav-label">{item.label}</span></SourceButton>)}</div>
       </nav>
       <div className="header-actions">
         {auth.multiTenantReady && auth.churches.length > 0 && <div className="church-switcher">
@@ -84,6 +85,15 @@ function Index() {
         <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : "Administrar"} title={auth.isAdmin ? "Administradores" : "Administrar"}><LockKeyhole className="icon" /><span className="admin-label-full">{auth.isAdmin ? "Administradores" : "Administrar"}</span><span className="admin-label-short">Admin</span></a></SourceButton>
         </div>
       </div>
+      <SourceButton
+        className="mobile-nav-toggle"
+        aria-label={mobileNavOpen ? 'Ocultar secciones' : 'Mostrar secciones'}
+        aria-expanded={mobileNavOpen}
+        aria-controls="primary-navigation"
+        onClick={() => setMobileNavOpen(open => !open)}
+      >
+        <ChevronDown className="icon" aria-hidden="true" />
+      </SourceButton>
     </div></header>
     {(tab === 'calendar' || tab === 'year') && <div className="sub-bar"><div className="sub-bar-inner"><div className="period-nav">
       <SourceButton className="arrow-btn" aria-label="Anterior" onClick={() => move(-1)}><ChevronLeft className="icon" /></SourceButton>
