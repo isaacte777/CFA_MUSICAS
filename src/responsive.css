@@ -337,7 +337,7 @@
   .mobile-tools-toggle:hover { background: transparent; color: var(--header-foreground); }
   .mobile-tools-toggle .icon { width: 16px; height: 16px; transition: transform 200ms ease; }
   .mobile-tools-toggle[aria-expanded="true"] .icon { transform: rotate(180deg); }
-  .mobile-public-tools { display: flex; align-items: center; gap: 5px; }
+  .mobile-public-tools { display: flex; align-items: center; gap: 5px; margin-left: auto; }
   .mobile-public-tools .ghost-btn,
   .mobile-public-tools .admin-btn {
     display: inline-flex;
