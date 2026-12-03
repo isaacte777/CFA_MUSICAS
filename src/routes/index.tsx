@@ -78,9 +78,11 @@ function Index() {
             </SelectContent>
           </Select>
         </div>}
+        <div className="header-tools" role="group" aria-label="Herramientas">
         {auth.multiTenantReady && auth.email && <a className="church-manage-link" aria-label="Administrar iglesias" title="Administrar iglesias" href={`${import.meta.env.BASE_URL}iglesias`}><Building2 className="icon" /><span className="church-link-label">Iglesias</span></a>}
         <SourceButton className="ghost-btn" aria-label="Imprimir / Guardar como PDF" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" /><span>Imprimir</span></SourceButton>
         <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : "Administrar"} title={auth.isAdmin ? "Administradores" : "Administrar"}><LockKeyhole className="icon" /><span className="admin-label-full">{auth.isAdmin ? "Administradores" : "Administrar"}</span><span className="admin-label-short">Admin</span></a></SourceButton>
+        </div>
       </div>
     </div></header>
     {(tab === 'calendar' || tab === 'year') && <div className="sub-bar"><div className="sub-bar-inner"><div className="period-nav">

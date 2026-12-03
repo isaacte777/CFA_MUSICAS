@@ -10,7 +10,14 @@ export const Route = createFileRoute('/invitacion')({
   validateSearch: (search: Record<string, unknown>) => ({
     token: typeof search['token'] === 'string' ? search['token'] : '',
   }),
-  head: () => ({ meta: [{ title: 'CFA Músicas · Invitación' }] }),
+  head: () => ({ meta: [
+    { title: 'CFA Músicas · Invitación' },
+    { name: 'description', content: 'Invitaciones para unirte al equipo de tu iglesia en CFA Músicas.' },
+    { property: 'og:title', content: 'CFA Músicas · Invitación' },
+    { property: 'og:description', content: 'Invitaciones para unirte al equipo de tu iglesia en CFA Músicas.' },
+    { property: 'og:type', content: 'website' },
+    { name: 'twitter:card', content: 'summary_large_image' },
+  ] }),
   component: InvitationPage,
 });
 
