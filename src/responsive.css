@@ -232,7 +232,7 @@
   .brand-logo { width: 38px; height: 38px; }
   .header-tools .church-link-label, .header-tools .ghost-btn > span, .admin-label-full { display: none; }
   .admin-label-short { display: none; }
-  .church-manage-link, .header-tools .ghost-btn, .admin-btn { width: 36px; min-width: 36px; padding: 0; }
+  .church-manage-link, .header-tools .ghost-btn, .header-actions .admin-btn { width: 36px; min-width: 36px; padding: 0; }
   .church-switcher { gap: 4px; }
   .church-select-trigger { width: 112px; max-width: 112px; }
   .header-actions { gap: 5px; }
