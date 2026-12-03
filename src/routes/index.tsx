@@ -62,14 +62,18 @@ function Index() {
   }
   function today() { const now = new Date(); setPeriod({ year: now.getFullYear(), month: now.getMonth() }); }
   const nav = [{ key: 'calendar' as const, label: 'Calendario', icon: CalendarDays }, { key: 'year' as const, label: 'Año completo', icon: Grid2X2 }, { key: 'repertorio' as const, label: 'Repertorio', icon: Library }, { key: 'playback' as const, label: 'Playback', icon: PlugZap }];
+  const hasChurchSwitcher = auth.multiTenantReady && auth.churches.length > 0;
   return <>
-    <header className="app-header"><div className="header-inner">
-      <div className="brand"><div className="brand-logo"><img src={logo.url} alt="CFA Artes" className="logo-img" /></div><div className="brand-text"><h1>CFA ARTES</h1><p>Calendario de Ministerio · Artes Caacupé</p></div></div>
+    <header className="app-header"><div className={`header-inner ${auth.isAdmin ? 'admin-header' : 'public-header'}`}>
+      <div className="brand"><div className="brand-logo"><img src={logo.url} alt="CFA Artes" className="logo-img" /></div><div className="brand-text"><h1>CFA ARTES</h1><p>Calendario de Ministerio · Artes Caacupé</p></div>{!auth.isAdmin && <div className="mobile-public-tools" role="group" aria-label="Acciones rápidas">
+        <SourceButton className="ghost-btn" aria-label="Imprimir / Guardar como PDF" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" /></SourceButton>
+        <SourceButton asChild className="admin-btn"><a href={`${import.meta.env.BASE_URL}admin`} aria-label="Administrar" title="Administrar"><LockKeyhole className="icon" /></a></SourceButton>
+      </div>}</div>
       <nav className="main-nav" aria-label="Secciones">
         <div className="main-nav-tabs" role="tablist" aria-label="Secciones principales">{nav.map(item => <SourceButton key={item.key} className={`nav-btn ${tab === item.key ? 'active' : ''}`} role="tab" aria-label={item.label} title={item.label} aria-selected={tab === item.key} aria-controls={`tab-${item.key}`} onClick={() => setTab(item.key)}><item.icon className="icon" /><span className="nav-label">{item.label}</span></SourceButton>)}</div>
       </nav>
-      <div id="mobile-header-tools" className={`header-actions ${mobileToolsOpen ? 'mobile-tools-open' : ''}`}>
-        {auth.multiTenantReady && auth.churches.length > 0 && <div className="church-switcher">
+      <div id="mobile-header-tools" className={`header-actions ${auth.isAdmin ? 'admin-actions' : 'public-actions'} ${auth.isAdmin && mobileToolsOpen ? 'mobile-tools-open' : ''} ${!auth.isAdmin && hasChurchSwitcher ? 'has-church-switcher' : ''}`}>
+        {hasChurchSwitcher && <div className="church-switcher">
           <Building2 className="icon" aria-hidden="true" />
           <span className="church-label">Iglesia</span>
           <Select value={auth.activeChurchId ?? ''} onValueChange={auth.setActiveChurch}>
@@ -85,7 +89,7 @@ function Index() {
         <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : "Administrar"} title={auth.isAdmin ? "Administradores" : "Administrar"}><LockKeyhole className="icon" /><span className="admin-label-full">{auth.isAdmin ? "Administradores" : "Administrar"}</span><span className="admin-label-short">Admin</span></a></SourceButton>
         </div>
       </div>
-      <SourceButton
+      {auth.isAdmin && <SourceButton
         className="mobile-tools-toggle"
         aria-label={mobileToolsOpen ? 'Ocultar controles' : 'Mostrar controles'}
         aria-expanded={mobileToolsOpen}
@@ -93,7 +97,7 @@ function Index() {
         onClick={() => setMobileToolsOpen(open => !open)}
       >
         <ChevronDown className="icon" aria-hidden="true" />
-      </SourceButton>
+      </SourceButton>}
     </div></header>
     {(tab === 'calendar' || tab === 'year') && <div className="sub-bar"><div className="sub-bar-inner"><div className="period-nav">
       <SourceButton className="arrow-btn" aria-label="Anterior" onClick={() => move(-1)}><ChevronLeft className="icon" /></SourceButton>
