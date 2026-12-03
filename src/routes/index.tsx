@@ -62,24 +62,22 @@ function Index() {
   const nav = [{ key: 'calendar' as const, label: 'Calendario', icon: CalendarDays }, { key: 'year' as const, label: 'Año completo', icon: Grid2X2 }, { key: 'repertorio' as const, label: 'Repertorio', icon: Library }, { key: 'playback' as const, label: 'Playback', icon: PlugZap }];
   return <>
     <header className="app-header"><div className="header-inner">
-      <div className="header-top">
-        <div className="brand"><div className="brand-logo"><img src={logo.url} alt="CFA Artes" className="logo-img" /></div><div className="brand-text"><h1>CFA ARTES</h1><p>Calendario de Ministerio · Artes Caacupé</p></div></div>
-        <div className="header-actions">
-          {auth.multiTenantReady && auth.churches.length > 0 && <label className="church-switcher">
-            <Building2 className="icon" aria-hidden="true" />
-            <span>Iglesia</span>
-            <select aria-label="Iglesia activa" value={auth.activeChurchId ?? ''} onChange={event => auth.setActiveChurch(event.target.value)}>
-              {auth.churches.map(church => <option key={church.id} value={church.id}>{church.name}</option>)}
-            </select>
-          </label>}
-          {auth.multiTenantReady && auth.email && <a className="church-manage-link" aria-label="Administrar iglesias" title="Administrar iglesias" href={`${import.meta.env.BASE_URL}iglesias`}><Building2 className="icon" /><span className="church-link-label">Iglesias</span></a>}
-          <SourceButton className="ghost-btn" aria-label="Imprimir / Guardar como PDF" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" /><span>Imprimir</span></SourceButton>
-          <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : "Administrar"} title={auth.isAdmin ? "Administradores" : "Administrar"}><LockKeyhole className="icon" /><span className="admin-label-full">{auth.isAdmin ? "Administradores" : "Administrar"}</span><span className="admin-label-short">Admin</span></a></SourceButton>
-        </div>
-      </div>
+      <div className="brand"><div className="brand-logo"><img src={logo.url} alt="CFA Artes" className="logo-img" /></div><div className="brand-text"><h1>CFA ARTES</h1><p>Calendario de Ministerio · Artes Caacupé</p></div></div>
       <nav className="main-nav" aria-label="Secciones">
         <div className="main-nav-tabs" role="tablist" aria-label="Secciones principales">{nav.map(item => <SourceButton key={item.key} className={`nav-btn ${tab === item.key ? 'active' : ''}`} role="tab" aria-selected={tab === item.key} aria-controls={`tab-${item.key}`} onClick={() => setTab(item.key)}><item.icon className="icon" /><span className="nav-label">{item.label}</span></SourceButton>)}</div>
       </nav>
+      <div className="header-actions">
+        {auth.multiTenantReady && auth.churches.length > 0 && <label className="church-switcher">
+          <Building2 className="icon" aria-hidden="true" />
+          <span>Iglesia</span>
+          <select aria-label="Iglesia activa" value={auth.activeChurchId ?? ''} onChange={event => auth.setActiveChurch(event.target.value)}>
+            {auth.churches.map(church => <option key={church.id} value={church.id}>{church.name}</option>)}
+          </select>
+        </label>}
+        {auth.multiTenantReady && auth.email && <a className="church-manage-link" aria-label="Administrar iglesias" title="Administrar iglesias" href={`${import.meta.env.BASE_URL}iglesias`}><Building2 className="icon" /><span className="church-link-label">Iglesias</span></a>}
+        <SourceButton className="ghost-btn" aria-label="Imprimir / Guardar como PDF" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" /><span>Imprimir</span></SourceButton>
+        <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : "Administrar"} title={auth.isAdmin ? "Administradores" : "Administrar"}><LockKeyhole className="icon" /><span className="admin-label-full">{auth.isAdmin ? "Administradores" : "Administrar"}</span><span className="admin-label-short">Admin</span></a></SourceButton>
+      </div>
     </div></header>
     {(tab === 'calendar' || tab === 'year') && <div className="sub-bar"><div className="sub-bar-inner"><div className="period-nav">
       <SourceButton className="arrow-btn" aria-label="Anterior" onClick={() => move(-1)}><ChevronLeft className="icon" /></SourceButton>
