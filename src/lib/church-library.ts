@@ -11,6 +11,7 @@ import {
   removeRole,
   removeSong,
   serializeLibraryBackup,
+  songKey,
   updateSong,
   useLibrary,
   type LibraryEntry,
@@ -26,6 +27,21 @@ import {
   saveChurchRosterEntry,
   saveGlobalSong,
 } from '@/lib/tenant.functions';
+
+function enrichGlobalSongsWithLocalDetails(sharedSongs: LibrarySong[], localSongs: LibrarySong[]) {
+  const localByKey = new Map(localSongs.map(song => [songKey(song), song]));
+  return sharedSongs.map(shared => {
+    const local = localByKey.get(songKey(shared));
+    if (!local) return shared;
+    return {
+      ...shared,
+      lead: shared.lead.trim() ? shared.lead : local.lead,
+      note: shared.note.trim() ? shared.note : local.note,
+      link: shared.link.trim() ? shared.link : local.link,
+      lyrics: shared.lyrics.trim() ? shared.lyrics : local.lyrics,
+    };
+  });
+}
 
 export function useChurchLibrary() {
   const auth = useAdminAuth();
@@ -49,7 +65,9 @@ export function useChurchLibrary() {
     queryFn: () => getRoster({ data: { churchId: auth.activeChurchId! } }),
     enabled: auth.multiTenantReady && Boolean(auth.activeChurchId),
   });
-  const songs = songsQuery.data ?? (auth.multiTenantReady ? [] : localLibrary.songs);
+  const songs = songsQuery.data
+    ? enrichGlobalSongsWithLocalDetails(songsQuery.data, localLibrary.songs)
+    : auth.multiTenantReady ? [] : localLibrary.songs;
   const people = auth.multiTenantReady ? rosterQuery.data?.people ?? [] : localLibrary.people;
   const roles = auth.multiTenantReady ? rosterQuery.data?.roles ?? [] : localLibrary.roles;
   const error = songsQuery.error ?? rosterQuery.error ?? null;
@@ -73,6 +91,36 @@ export function useChurchLibrary() {
     if (!auth.isSuperAdmin) throw new Error('Solo Super Admin puede modificar el catálogo global.');
     await deleteSongRemote({ data: { id } });
     await queryClient.invalidateQueries({ queryKey: ['global-songs'] });
+  }
+
+  async function syncLocalSongsToGlobal() {
+    if (!auth.multiTenantReady || !auth.isSuperAdmin) {
+      throw new Error('Solo Super Admin puede completar el catálogo global.');
+    }
+    if (!songsQuery.data) {
+      throw new Error('No se pudo leer el catálogo compartido antes de sincronizar. Intenta nuevamente.');
+    }
+
+    const sharedByKey = new Map(songsQuery.data.map(song => [songKey(song), song]));
+    const songsToSync = localLibrary.songs.flatMap(local => {
+      const shared = sharedByKey.get(songKey(local));
+      const fields = ['lead', 'note', 'link', 'lyrics'] as const;
+      const hasMissingDetails = !shared || fields.some(field => !shared[field].trim() && local[field].trim());
+      if (!hasMissingDetails) return [];
+      return [{
+        name: shared?.name ?? local.name,
+        source: shared?.source ?? local.source,
+        lead: shared?.lead.trim() ? shared.lead : local.lead,
+        note: shared?.note.trim() ? shared.note : local.note,
+        link: shared?.link.trim() ? shared.link : local.link,
+        lyrics: shared?.lyrics.trim() ? shared.lyrics : local.lyrics,
+      }];
+    });
+    if (!songsToSync.length) return 0;
+
+    const { imported } = await importSongsRemote({ data: { songs: songsToSync } });
+    await queryClient.invalidateQueries({ queryKey: ['global-songs'] });
+    return imported;
   }
 
   async function saveRosterEntry(kind: 'person' | 'role', name: string) {
@@ -143,6 +191,7 @@ export function useChurchLibrary() {
     error,
     saveSong,
     deleteSong,
+    syncLocalSongsToGlobal,
     saveRosterEntry,
     deleteRosterEntry,
     exportBackup,

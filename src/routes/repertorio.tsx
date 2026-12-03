@@ -54,6 +54,7 @@ export function RepertorioContent() {
   const [editing, setEditing] = useState<Editing>(null);
   const [mounted, setMounted] = useState(false);
   const [backupFeedback, setBackupFeedback] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
+  const [syncingLocalCatalog, setSyncingLocalCatalog] = useState(false);
   const backupInput = useRef<HTMLInputElement>(null);
 
   // Avoid SSR/client hydration mismatch: personalize only after mount.
@@ -100,6 +101,25 @@ export function RepertorioContent() {
     }
   }
 
+  async function syncLocalCatalog() {
+    if (!window.confirm('Se completará el catálogo compartido con las canciones guardadas en este dispositivo. Los datos que ya están cargados en Supabase se conservarán. ¿Continuar?')) return;
+    setSyncingLocalCatalog(true);
+    setBackupFeedback(null);
+    try {
+      const imported = await library.syncLocalSongsToGlobal();
+      setBackupFeedback({
+        kind: 'success',
+        message: imported
+          ? `Se compartieron ${imported} canciones con sus letras, tonalidades y enlaces.`
+          : 'El catálogo compartido ya está completo con los datos de este dispositivo.',
+      });
+    } catch (error) {
+      setBackupFeedback({ kind: 'error', message: error instanceof Error ? error.message : 'No se pudo completar el catálogo compartido.' });
+    } finally {
+      setSyncingLocalCatalog(false);
+    }
+  }
+
   return (
     <>
       {auth.isAdmin && <div className="library-backup-tools">
@@ -110,6 +130,7 @@ export function RepertorioContent() {
         <div className="library-backup-actions">
           <Button variant="source" size="source" className="today-btn" type="button" onClick={downloadBackup}><Download className="icon" />Exportar</Button>
           <Button variant="source" size="source" className="today-btn" type="button" onClick={() => backupInput.current?.click()}><Upload className="icon" />Importar</Button>
+          {auth.multiTenantReady && auth.isSuperAdmin && <Button variant="source" size="source" className="today-btn" type="button" disabled={syncingLocalCatalog || library.isLoading} onClick={() => void syncLocalCatalog()}><Upload className="icon" />Completar catálogo</Button>}
           <input ref={backupInput} type="file" accept="application/json,.json" hidden onChange={event => void importBackup(event)} aria-label="Seleccionar respaldo de repertorio" />
         </div>
         {backupFeedback && <p className={`library-backup-feedback ${backupFeedback.kind}`} role={backupFeedback.kind === 'error' ? 'alert' : 'status'}>{backupFeedback.message}</p>}
