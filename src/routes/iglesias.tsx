@@ -20,7 +20,14 @@ import {
 } from '@/lib/tenant.functions';
 
 export const Route = createFileRoute('/iglesias')({
-  head: () => ({ meta: [{ title: 'CFA Músicas · Iglesias' }] }),
+  head: () => ({ meta: [
+    { title: 'CFA Músicas · Iglesias' },
+    { name: 'description', content: 'Administración de iglesias, equipos e invitaciones de CFA Músicas.' },
+    { property: 'og:title', content: 'CFA Músicas · Iglesias' },
+    { property: 'og:description', content: 'Administración de iglesias, equipos e invitaciones de CFA Músicas.' },
+    { property: 'og:type', content: 'website' },
+    { name: 'twitter:card', content: 'summary_large_image' },
+  ] }),
   component: ChurchesPage,
 });
 

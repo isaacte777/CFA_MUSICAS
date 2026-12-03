@@ -262,6 +262,16 @@
    ═══════════════════════════════════════════════ */
 
 :root {
+  /* Neutral header controls on the existing blue background. */
+  --header-foreground: oklch(0.98 0 0);
+  --header-muted: oklch(0.80 0 0);
+  --header-control: oklch(1 0 0 / 0.06);
+  --header-hover: oklch(1 0 0 / 0.12);
+  --header-border: oklch(1 0 0 / 0.22);
+  --header-selected: oklch(0.96 0 0);
+  --header-selected-foreground: oklch(0.22 0 0);
+  --header-shadow: 0 8px 24px oklch(0 0 0 / 0.16);
+
   /* Paleta sobria y elegante */
   --ink: var(--source-tone-1);
   --ink-2: var(--source-tone-2);

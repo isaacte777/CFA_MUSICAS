@@ -44,3 +44,6 @@ use the editor.
 ## Native iOS and Android
 - Keep both Capacitor apps on `https://cfa-musicas.pages.dev/` and the shared `gh-pages-dist` build so web and native packages use one interface and one set of styles; native changes still require a signed app release.
 - Keep service-list synchronization in the shared React Query options, using the existing data source and periodic/focus/reconnect refreshes; do not add schema changes for app synchronization.
+
+## Header layout
+- Keep church selection and utility actions in separate header groups, with navigation on its own row and a stacked narrow-screen layout; this prevents variable admin controls from squeezing navigation labels.

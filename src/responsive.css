@@ -116,70 +116,133 @@
 }
 
 
-/* ─────────── Cabecera renovada: vidrio nocturno con detalles dorados ─────────── */
+/* Blue header, neutral controls and separate navigation/tool groups. */
 .app-header {
-  background:
-    radial-gradient(120% 180% at 0% 0%, color-mix(in oklab, var(--gold) 16%, transparent) 0%, transparent 42%),
-    radial-gradient(90% 160% at 100% 0%, color-mix(in oklab, var(--accent) 22%, transparent) 0%, transparent 50%),
-    linear-gradient(120deg, color-mix(in oklab, var(--navy) 92%, black) 0%, var(--navy) 45%, var(--navy-2) 100%);
-  border-bottom: 0;
-  box-shadow: 0 18px 40px -18px color-mix(in oklab, var(--navy) 70%, transparent);
+  background: var(--navy);
+  color: var(--header-foreground);
+  border-bottom: 1px solid var(--header-border);
+  box-shadow: var(--header-shadow);
 }
-.app-header::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; pointer-events: none;
-  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--gold) 85%, transparent) 30%, color-mix(in oklab, var(--gold) 85%, transparent) 70%, transparent);
-  opacity: 0.75;
+.app-header::after { content: none; }
+.header-inner {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "brand actions" "nav nav";
+  gap: 18px 32px;
+  padding: 18px 30px 14px;
 }
-.header-inner { padding-top: 12px; padding-bottom: 12px; }
-.brand-logo {
-  background: var(--paper);
-  border-radius: 999px;
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--gold) 70%, transparent), 0 0 0 6px color-mix(in oklab, var(--gold) 14%, transparent), 0 8px 20px color-mix(in oklab, black 35%, transparent);
-}
-.brand-text h1 { letter-spacing: 0.06em; color: var(--paper); }
-.brand-text p { color: color-mix(in oklab, var(--gold) 75%, var(--paper)); letter-spacing: 0.12em; font-weight: 600; }
+.brand { min-width: 0; gap: 12px; }
+.brand-logo { background: var(--header-selected); border-radius: 50%; box-shadow: none; }
+.brand-text h1 { color: var(--header-foreground); letter-spacing: 0; }
+.brand-text p { color: var(--header-muted); letter-spacing: 0; white-space: normal; }
 .main-nav {
-  background: color-mix(in oklab, var(--paper) 7%, transparent);
-  border: 1px solid color-mix(in oklab, var(--paper) 14%, transparent);
-  border-radius: 999px;
-  padding: 5px;
-  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--paper) 10%, transparent);
-  backdrop-filter: blur(10px);
-}
-.nav-btn { border-radius: 999px; color: color-mix(in oklab, var(--paper) 78%, transparent); }
-.nav-btn:hover { background: color-mix(in oklab, var(--paper) 10%, transparent); color: var(--paper); }
-.nav-btn.active {
-  background: linear-gradient(180deg, var(--paper), color-mix(in oklab, var(--gold) 12%, var(--paper)));
-  color: var(--navy);
-  box-shadow: 0 6px 16px -6px color-mix(in oklab, black 50%, transparent), inset 0 -2px 0 color-mix(in oklab, var(--gold) 60%, transparent);
-}
-.nav-btn.active .icon { color: var(--gold); }
-.church-switcher {
-  padding: 3px 3px 3px 12px; border-radius: 999px;
-  background: color-mix(in oklab, var(--paper) 7%, transparent);
-  border: 1px solid color-mix(in oklab, var(--paper) 14%, transparent);
-  color: color-mix(in oklab, var(--paper) 80%, transparent);
-}
-.church-switcher .icon { color: var(--gold); }
-.church-select-trigger { height: 36px; border-radius: 999px; background: var(--paper); color: var(--navy); border-color: transparent; font-weight: 700; }
-.church-select-trigger:hover { background: color-mix(in oklab, var(--gold) 10%, var(--paper)); border-color: transparent; }
-.church-manage-link, .ghost-btn {
-  border-radius: 999px;
-  border-color: color-mix(in oklab, var(--paper) 22%, transparent);
-  color: color-mix(in oklab, var(--paper) 90%, transparent);
-  background: color-mix(in oklab, var(--paper) 5%, transparent);
-}
-.church-manage-link:hover, .ghost-btn:hover { background: color-mix(in oklab, var(--paper) 12%, transparent); border-color: color-mix(in oklab, var(--paper) 35%, transparent); color: var(--paper); }
-.admin-btn, .admin-btn.is-admin {
-  border-radius: 999px;
+  width: min(100%, 680px);
+  justify-self: start;
+  background: transparent;
   border: 0;
-  background: linear-gradient(135deg, color-mix(in oklab, var(--gold) 70%, var(--paper)), var(--gold));
-  color: var(--navy);
-  font-weight: 700;
-  box-shadow: 0 8px 20px -8px color-mix(in oklab, var(--gold) 80%, transparent);
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  overflow: visible;
+  backdrop-filter: none;
 }
-.admin-btn .icon, .admin-btn.is-admin .icon { color: var(--navy); }
-.admin-btn:hover { filter: brightness(1.06); border: 0; }
-@media (max-width: 900px) {
-  .church-switcher { padding: 0; background: transparent; border: 0; }
+.main-nav-tabs { gap: 10px; }
+.nav-btn {
+  border: 1px solid var(--header-border);
+  border-radius: 8px;
+  color: var(--header-muted);
+  background: var(--header-control);
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: 13px;
+  gap: 8px;
 }
+.nav-btn:hover { background: var(--header-hover); color: var(--header-foreground); }
+.nav-btn.active {
+  background: var(--header-selected);
+  color: var(--header-selected-foreground);
+  border-color: var(--header-selected);
+  box-shadow: none;
+}
+.nav-btn.active .icon { color: inherit; }
+.header-actions { gap: 24px; justify-self: end; }
+.header-tools { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.church-switcher { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; padding: 0; background: transparent; border: 0; color: var(--header-muted); }
+.church-label { display: none; }
+.church-switcher .icon { color: inherit; }
+.church-select-trigger {
+  width: 220px;
+  max-width: 220px;
+  min-width: 0;
+  height: 44px;
+  border: 1px solid var(--header-border);
+  border-radius: 8px;
+  background: var(--header-control);
+  color: var(--header-foreground);
+  font-size: 13px;
+}
+.church-select-trigger:hover { background: var(--header-hover); border-color: var(--header-border); }
+.church-manage-link, .header-tools .ghost-btn, .admin-btn, .admin-btn.is-admin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 1px solid var(--header-border);
+  border-radius: 8px;
+  background: var(--header-control);
+  color: var(--header-foreground);
+  box-shadow: none;
+  padding: 10px 14px;
+  gap: 8px;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.admin-btn .icon, .admin-btn.is-admin .icon { display: block; color: inherit; }
+.church-manage-link:hover, .header-tools .ghost-btn:hover, .admin-btn:hover {
+  background: var(--header-hover);
+  border-color: var(--header-border);
+  color: var(--header-foreground);
+  filter: none;
+  box-shadow: none;
+}
+.header-tools .church-link-label, .header-tools .ghost-btn > span, .admin-label-full { display: inline; }
+.admin-label-short { display: none; }
+.app-header :is(button, a):focus-visible { outline: 2px solid var(--header-foreground); outline-offset: 3px; }
+@media (max-width: 1100px) {
+  .header-inner { padding: 16px 20px 12px; gap: 16px 24px; }
+  .header-tools .church-link-label, .header-tools .ghost-btn > span, .admin-label-full { display: none; }
+  .admin-label-short { display: inline; }
+  .church-manage-link, .header-tools .ghost-btn { width: 44px; min-width: 44px; padding: 0; }
+  .church-select-trigger { width: 190px; max-width: 190px; }
+  .brand-text p { display: none; }
+}
+@media (max-width: 760px) {
+  .header-inner {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "brand" "nav" "actions";
+    padding: 14px 14px 12px;
+    gap: 12px;
+  }
+  .brand-logo { width: 38px; height: 38px; }
+  .brand-text h1 { font-size: 18px; }
+  .brand-text p { display: none; }
+  .main-nav { width: 100%; grid-column: auto; }
+  .main-nav-tabs { gap: 6px; }
+  .nav-btn { flex-direction: column; min-height: 58px; padding: 7px 3px; gap: 5px; font-size: 11px; white-space: normal; line-height: 1.2; }
+  .nav-btn .icon { width: 16px; height: 16px; }
+  .header-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    justify-self: stretch;
+    padding-top: 12px;
+    border-top: 1px solid var(--header-border);
+  }
+  .header-tools { grid-column: 2; justify-self: end; gap: 8px; }
+  .church-switcher { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+  .church-switcher > .icon { display: none; }
+  .church-select-trigger { width: 100%; max-width: none; font-size: 12px; padding: 0 8px; }
+  .admin-label-short { display: none; }
+  .header-tools .admin-btn { width: 44px; padding: 0; }
+}
+@media print { .app-header { display: none !important; } }
