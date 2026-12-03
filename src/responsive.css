@@ -208,7 +208,7 @@
 .admin-label-short { display: none; }
 .app-header :is(button, a):focus-visible { outline: 2px solid var(--header-foreground); outline-offset: 3px; }
 .mobile-tools-toggle { display: none; }
-.mobile-public-tools { display: none; }
+.mobile-header-tools { display: none; }
 @media (max-width: 1500px) {
   .header-tools .church-link-label, .header-tools .ghost-btn > span, .admin-label-full { display: none; }
   .admin-label-short { display: inline; }
@@ -249,7 +249,7 @@
     padding: 8px 14px 24px;
     gap: 0;
   }
-  .header-inner.public-header { padding-bottom: 8px; }
+  .header-inner:not(.has-admin-dropdown) { padding-bottom: 8px; }
   .brand { margin-bottom: 8px; }
   .brand-logo { width: 34px; height: 34px; }
   .brand-text h1 { font-size: 17px; }
@@ -311,6 +311,8 @@
   .header-actions.public-actions .church-switcher { grid-column: 1 / -1; }
   .header-actions.public-actions .header-tools { display: none; }
   .admin-actions .header-tools { grid-column: 2; justify-self: end; gap: 8px; }
+  .admin-actions .header-tools .ghost-btn,
+  .admin-actions .header-tools .admin-btn { display: none; }
   .church-switcher { min-width: 0; grid-template-columns: minmax(0, 1fr); }
   .church-switcher > .icon { display: none; }
   .church-select-trigger { width: 100%; max-width: none; font-size: 12px; padding: 0 8px; }
@@ -337,9 +339,9 @@
   .mobile-tools-toggle:hover { background: transparent; color: var(--header-foreground); }
   .mobile-tools-toggle .icon { width: 16px; height: 16px; transition: transform 200ms ease; }
   .mobile-tools-toggle[aria-expanded="true"] .icon { transform: rotate(180deg); }
-  .mobile-public-tools { display: flex; align-items: center; gap: 5px; margin-left: auto; }
-  .mobile-public-tools .ghost-btn,
-  .mobile-public-tools .admin-btn {
+  .mobile-header-tools { display: flex; align-items: center; gap: 5px; margin-left: auto; }
+  .mobile-header-tools .ghost-btn,
+  .mobile-header-tools .admin-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -353,8 +355,8 @@
     background: var(--header-control);
     color: var(--header-foreground);
   }
-  .mobile-public-tools .ghost-btn:hover,
-  .mobile-public-tools .admin-btn:hover { background: var(--header-hover); }
+  .mobile-header-tools .ghost-btn:hover,
+  .mobile-header-tools .admin-btn:hover { background: var(--header-hover); }
 }
 @media (prefers-reduced-motion: reduce) {
   .header-actions, .mobile-tools-toggle .icon { transition: none; }
