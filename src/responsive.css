@@ -242,20 +242,21 @@
 }
 @media (max-width: 760px) {
   .header-inner {
+    position: relative;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "brand" "nav" "mobile-toggle" "actions";
-    padding: 14px 14px 12px;
+    grid-template-areas: "brand" "nav" "actions";
+    padding: 8px 14px 24px;
     gap: 0;
   }
-  .brand { margin-bottom: 12px; }
-  .brand-logo { width: 38px; height: 38px; }
-  .brand-text h1 { font-size: 18px; }
+  .brand { margin-bottom: 8px; }
+  .brand-logo { width: 34px; height: 34px; }
+  .brand-text h1 { font-size: 17px; }
   .brand-text p { display: none; }
   .main-nav { width: 100%; grid-column: auto; }
   .main-nav-tabs { gap: 6px; }
   .nav-label { display: inline; }
-  .nav-btn { flex-direction: column; min-height: 58px; padding: 7px 3px; gap: 5px; font-size: 11px; white-space: normal; line-height: 1.2; }
-  .nav-btn .icon { width: 16px; height: 16px; }
+  .nav-btn { flex-direction: column; min-height: 50px; padding: 6px 3px; gap: 4px; font-size: 11px; white-space: normal; line-height: 1.2; }
+  .nav-btn .icon { width: 15px; height: 15px; }
   .header-actions {
     grid-area: actions;
     width: 100%;
@@ -275,8 +276,8 @@
     transition: max-height 240ms ease, margin-top 240ms ease, opacity 180ms ease, visibility 0s linear 240ms;
   }
   .header-actions.mobile-tools-open {
-    max-height: 80px;
-    margin-top: 8px;
+    max-height: 76px;
+    margin-top: 6px;
     padding-top: 12px;
     border-top: 1px solid var(--header-border);
     opacity: 1;
@@ -291,22 +292,24 @@
   .admin-label-short { display: none; }
   .header-tools .admin-btn { width: 44px; padding: 0; }
   .mobile-tools-toggle {
-    grid-area: mobile-toggle;
+    position: absolute;
+    left: 50%;
+    bottom: 0;
     display: inline-flex;
-    width: 44px;
-    min-width: 44px;
-    min-height: 32px;
-    justify-self: center;
+    width: 40px;
+    min-width: 40px;
+    height: 24px;
+    min-height: 24px;
+    transform: translateX(-50%);
     align-items: center;
     justify-content: center;
     padding: 0;
-    border: 1px solid var(--header-border);
-    border-radius: 999px;
-    background: var(--header-control);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
     color: var(--header-muted);
-    margin-top: 8px;
   }
-  .mobile-tools-toggle:hover { background: var(--header-hover); color: var(--header-foreground); }
+  .mobile-tools-toggle:hover { background: transparent; color: var(--header-foreground); }
   .mobile-tools-toggle .icon { width: 16px; height: 16px; transition: transform 200ms ease; }
   .mobile-tools-toggle[aria-expanded="true"] .icon { transform: rotate(180deg); }
 }
