@@ -43,14 +43,13 @@ export function useChurchLibrary() {
   const songsQuery = useQuery({
     queryKey: ['global-songs'],
     queryFn: () => getSongs(),
-    enabled: auth.multiTenantReady,
   });
   const rosterQuery = useQuery({
     queryKey: ['church-roster', auth.activeChurchId],
     queryFn: () => getRoster({ data: { churchId: auth.activeChurchId! } }),
     enabled: auth.multiTenantReady && Boolean(auth.activeChurchId),
   });
-  const songs = auth.multiTenantReady ? songsQuery.data ?? [] : localLibrary.songs;
+  const songs = songsQuery.data ?? (auth.multiTenantReady ? [] : localLibrary.songs);
   const people = auth.multiTenantReady ? rosterQuery.data?.people ?? [] : localLibrary.people;
   const roles = auth.multiTenantReady ? rosterQuery.data?.roles ?? [] : localLibrary.roles;
   const error = songsQuery.error ?? rosterQuery.error ?? null;
@@ -140,7 +139,7 @@ export function useChurchLibrary() {
     songs,
     people,
     roles,
-    isLoading: auth.multiTenantReady && (songsQuery.isLoading || Boolean(auth.activeChurchId && rosterQuery.isLoading)),
+    isLoading: songsQuery.isLoading || (auth.multiTenantReady && Boolean(auth.activeChurchId && rosterQuery.isLoading)),
     error,
     saveSong,
     deleteSong,
