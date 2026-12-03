@@ -354,31 +354,38 @@ code {
 
 /* ─────────── HEADER ─────────── */
 .app-header {
-  background: linear-gradient(180deg, var(--navy) 0%, var(--navy-2) 100%);
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
   color: var(--source-tone-27);
   position: sticky;
   top: 0;
   z-index: 50;
   border-bottom: 1px solid var(--source-tone-28);
-  box-shadow: 0 10px 30px var(--source-tone-29);
+  box-shadow: 0 12px 32px var(--source-tone-29);
 }
 
 .header-inner {
-  max-width: 1240px;
+  max-width: 1360px;
   margin: 0 auto;
-  padding: 14px 26px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 22px;
+  padding: 14px 28px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.brand { display: flex; align-items: center; gap: 13px; min-width: 0; }
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-width: 0;
+}
+
+.brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
 
 .brand-logo {
-  width: 46px;
-  height: 46px;
-  border-radius: 11px;
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
   background: var(--source-tone-30);
   display: flex;
   align-items: center;
@@ -388,7 +395,7 @@ code {
   font-size: 15px;
   letter-spacing: 0;
   white-space: nowrap;
-  box-shadow: inset 0 0 0 1px var(--source-tone-31);
+  box-shadow: inset 0 0 0 1px var(--source-tone-31), 0 5px 16px var(--source-tone-29);
   flex-shrink: 0;
   overflow: hidden;
 }
@@ -417,33 +424,43 @@ code {
   font-size: 10px;
   color: var(--source-tone-33);
   text-transform: uppercase;
-  letter-spacing: 0;
+  letter-spacing: 0.045em;
   white-space: nowrap;
 }
 
 .main-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  align-self: center;
+  width: min(100%, 900px);
   background: var(--source-tone-34);
   border: 1px solid var(--source-tone-28);
-  padding: 5px;
-  border-radius: 12px;
-  justify-self: center;
+  padding: 4px;
+  border-radius: 15px;
   max-width: 100%;
-  overflow-x: auto;
+  overflow: hidden;
   scrollbar-width: none;
 }
 .main-nav::-webkit-scrollbar { display: none; }
-.main-nav-tabs { display: flex; gap: 4px; min-width: 0; }
+.main-nav-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
 .admin-label-short { display: none; }
 
 .nav-btn {
   border: 0;
   background: transparent;
   color: var(--source-tone-35);
-  padding: 9px 15px;
-  border-radius: 8px;
+  min-width: 0;
+  min-height: 44px;
+  justify-content: center;
+  padding: 9px 14px;
+  border-radius: 11px;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0;
@@ -461,8 +478,17 @@ code {
   box-shadow: var(--shadow-xs);
 }
 .nav-btn.active .icon { opacity: 1; }
+.nav-btn:focus-visible { outline: 2px solid var(--source-tone-30); outline-offset: 2px; }
 
-.header-actions { display: flex; gap: 9px; justify-self: end; flex-shrink: 0; }
+.header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
 
 .ghost-btn, .admin-btn {
   border: 1px solid var(--source-tone-37);
@@ -477,6 +503,7 @@ code {
   gap: 8px;
   transition: 0.18s ease;
 }
+.ghost-btn, .admin-btn, .church-manage-link { min-height: 42px; }
 .ghost-btn:hover, .admin-btn:hover {
   background: var(--source-tone-36);
   border-color: var(--source-tone-39);
@@ -487,16 +514,52 @@ code {
   color: var(--source-tone-41);
 }
 .admin-btn.is-admin .icon { color: var(--gold); }
+.church-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--source-tone-33);
+  font-size: 12px;
+  font-weight: 700;
+}
+.church-switcher select {
+  min-width: 0;
+  min-height: 42px;
+  max-width: 190px;
+  padding: 8px 30px 8px 11px;
+  border: 1px solid var(--source-tone-28);
+  border-radius: 10px;
+  background: var(--source-tone-34);
+  color: var(--source-tone-32);
+  font: inherit;
+}
+.church-switcher option { background: var(--paper); color: var(--ink); }
+.church-manage-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid var(--source-tone-37);
+  border-radius: 10px;
+  color: var(--source-tone-38);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: 0.18s ease;
+}
+.church-manage-link:hover { background: var(--source-tone-36); border-color: var(--source-tone-39); }
 
 /* ─────────── SUB BAR ─────────── */
 .sub-bar {
-  background: var(--paper);
+  background: linear-gradient(180deg, var(--paper) 0%, var(--canvas) 100%);
   border-bottom: 1px solid var(--line);
 }
 .sub-bar-inner {
-  max-width: 1240px;
+  max-width: 1360px;
   margin: 0 auto;
-  padding: 14px 26px;
+  padding: 12px 28px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1880,19 +1943,11 @@ code {
 /* ── Tabletas grandes / notebooks ── */
 @media (max-width: 1080px) {
   .header-inner {
-    grid-template-columns: auto auto;
-    grid-template-areas:
-      "brand actions"
-      "nav nav";
-    gap: 12px 16px;
+    gap: 11px;
   }
-  .brand { grid-area: brand; }
-  .header-actions { grid-area: actions; }
-  .main-nav {
-    grid-area: nav;
-    justify-self: stretch;
-    justify-content: center;
-  }
+  .header-top { gap: 16px; }
+  .header-actions { gap: 7px; }
+  .ghost-btn, .admin-btn { padding-left: 11px; padding-right: 11px; }
 }
 
 /* ── Tabletas ── */
@@ -1919,71 +1974,63 @@ code {
 
 /* ── Teléfonos grandes (≤640px): lista de fines de semana en vez de grilla ── */
 @media (max-width: 640px) {
-  /* Header: marca + acciones arriba, nav abajo tipo tab-bar */
   .header-inner {
-    grid-template-columns: 1fr auto;
-    grid-template-areas:
-      "brand actions"
-      "nav nav";
-    gap: 10px 12px;
+    gap: 10px;
     padding: 12px 14px;
   }
-  .brand { gap: 10px; }
-  .brand-logo { width: 40px; height: 40px; font-size: 13.5px; border-radius: 10px; }
+  .header-top { gap: 10px; }
+  .brand { flex: 1 1 auto; gap: 9px; }
+  .brand-logo { width: 40px; height: 40px; font-size: 13.5px; border-radius: 11px; }
   .brand-text h1 { font-size: 16.5px; }
-  .brand-text p { font-size: 9px; letter-spacing: 0; }
+  .brand-text p { max-width: 100%; font-size: 9px; letter-spacing: 0; }
+  .header-actions { flex: 0 0 auto; flex-wrap: nowrap; gap: 6px; }
+  .church-switcher { gap: 5px; }
+  .church-switcher > span, .church-link-label, .admin-label-full, .ghost-btn > span { display: none; }
+  .church-switcher .icon { width: 15px; height: 15px; }
+  .church-switcher select { width: min(30vw, 145px); max-width: 145px; padding: 7px 7px; font-size: 11.5px; }
+  .church-manage-link { display: inline-flex; width: 38px; min-width: 38px; padding: 0; }
+  .ghost-btn { display: inline-flex; width: 38px; min-width: 38px; height: 38px; padding: 0; justify-content: center; }
+  .admin-btn { min-height: 38px; padding: 8px 10px; font-size: 12px; gap: 6px; }
+  .admin-label-short { display: inline; }
 
   .main-nav {
+    align-self: stretch;
+    width: 100%;
     justify-content: stretch;
-    padding: 0;
-    gap: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
+    padding: 4px;
+    border-radius: 13px;
+    background: var(--source-tone-34);
+    border: 1px solid var(--source-tone-28);
     overflow: visible;
   }
   .main-nav-tabs {
-    flex: 1;
-    display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
+    gap: 3px;
   }
-  .main-nav > .rep-open { flex: 0 1 auto; }
   .nav-btn {
-    flex: 1;
     width: 100%;
     min-width: 0;
     flex-direction: column;
     justify-content: center;
-    padding: 8px 3px;
+    min-height: 54px;
+    padding: 7px 3px;
     font-size: 10px;
-    line-height: 1.1;
+    line-height: 1.15;
     text-align: center;
     white-space: normal;
     gap: 4px;
-    border: 1px solid color-mix(in oklch, white 12%, transparent);
-    border-radius: 11px;
-    background: color-mix(in oklch, white 7%, transparent);
-    min-height: 58px;
-    box-shadow: 0 2px 6px color-mix(in oklch, black 8%, transparent);
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    box-shadow: none;
   }
   .nav-btn.active {
     background: var(--source-tone-30);
     border-color: var(--source-tone-30);
     color: var(--navy);
-    box-shadow: 0 4px 12px color-mix(in oklch, black 16%, transparent);
-  }
-  .nav-btn:focus-visible {
-    outline: 2px solid var(--source-tone-30);
-    outline-offset: 2px;
+    box-shadow: var(--shadow-xs);
   }
   .nav-btn .icon { width: 15px; height: 15px; flex-shrink: 0; }
-
-  .ghost-btn { display: none; }
-  .admin-btn { padding: 9px 13px; font-size: 12.5px; flex-shrink: 0; }
-  .admin-label-full { display: none; }
-  .admin-label-short { display: inline; }
-  .brand-text p { display: block; white-space: normal; line-height: 1.35; }
 
   /* Barra de período compacta */
   .sub-bar-inner { padding: 10px 14px; gap: 10px; }
@@ -2155,7 +2202,10 @@ code {
 @media (max-width: 400px) {
   .brand-text p { display: block; font-size: 8.5px; }
   .brand-text h1 { font-size: 15.5px; }
-  .admin-btn { padding: 9px 11px; font-size: 12px; gap: 6px; }
+  .header-actions { gap: 5px; }
+  .church-switcher select { width: min(28vw, 112px); }
+  .church-manage-link { width: 34px; min-width: 34px; }
+  .admin-btn { padding: 8px 9px; font-size: 12px; gap: 6px; }
 
   .nav-btn { font-size: 9px; gap: 4px; padding: 8px 2px; }
   .nav-btn .icon { width: 14px; height: 14px; }
@@ -2193,13 +2243,16 @@ code {
 /* ── Muy chicos / landscape (≤360px) ── */
 @media (max-width: 360px) {
   .header-inner { padding: 10px 10px; gap: 8px 10px; }
+  .header-top { flex-wrap: wrap; }
+  .brand { flex: 1 1 100%; }
+  .header-actions { width: 100%; justify-content: flex-end; }
   .brand-logo { width: 36px; height: 36px; font-size: 12px; }
   .brand-text h1 { font-size: 14.5px; }
+  .brand-text p { display: none; }
+  .church-switcher select { width: min(27vw, 96px); }
   .admin-btn .icon { display: none; }
   .nav-btn { font-size: 8.5px; }
   .nav-btn .icon { width: 13px; height: 13px; }
-  .main-nav > .rep-open { flex: 0 0 38px; padding-inline: 0; }
-  .main-nav > .rep-open .nav-label { display: none; }
   .period-label { flex-direction: column; align-items: center; gap: 2px; min-width: 90px; }
   .app-main { padding: 12px 10px 26px; }
   .settings-card { padding: 18px 13px; }
@@ -2492,7 +2545,8 @@ code {
   .church-page-head > div { gap: 9px; }
   .church-page-head a { white-space: nowrap; }
   .church-roster-columns { grid-template-columns: minmax(0,1fr); }
-  .church-switcher > span, .church-manage-link { display: none; }
+  .church-switcher > span, .church-link-label { display: none; }
+  .ghost-btn { display: none; }
 }
 
 /* Administration controls share the imported palette and typography. */
@@ -2570,9 +2624,8 @@ code {
 .pdf-viewer:has(.copy-date-form) .pdf-zoom-float { display: none; }
 button:disabled { opacity: .55; cursor: not-allowed; }
 .pdf-canvas[hidden] { display: none; }
-@media (max-width: 1080px) { .header-inner { grid-template-columns: minmax(0,1fr) auto; } .ed-grid { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 1080px) { .ed-grid { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 640px) {
-  .header-inner { grid-template-columns: minmax(0,1fr) auto; }
   .admin-account { margin: auto 12px; max-height: calc(100dvh - 24px); }
   .service-date-bar { padding: 10px 12px; gap: 8px; }
   .service-date-bar input { max-width: 168px; }
