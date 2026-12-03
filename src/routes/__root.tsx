@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import { AdminAuthProvider } from "@/components/AdminAuthProvider";
 import { AdminModalHost } from "@/components/AdminModalHost";
+import { AndroidUpdatePrompt } from "@/components/AndroidUpdatePrompt";
 import appCss from "../styles.css?url";
 import responsiveCss from "../responsive.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -143,7 +144,12 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <AdminAuthProvider><AdminModalHost><Outlet /></AdminModalHost></AdminAuthProvider>
+      <AdminAuthProvider>
+        <AdminModalHost>
+          <AndroidUpdatePrompt />
+          <Outlet />
+        </AdminModalHost>
+      </AdminAuthProvider>
     </QueryClientProvider>
   );
 }

@@ -3,75 +3,116 @@ name: Build Android APK
 on:
   workflow_dispatch:
     inputs:
-      site_url:
-        description: 'URL HTTPS permanente de CFA Músicas publicada'
+      version_name:
+        description: "Versión semántica, por ejemplo 1.0.1"
+        required: true
+        type: string
+      version_code:
+        description: "Número de versión Android, siempre mayor que el anterior"
         required: true
         type: string
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  group: android-shared-web-${{ github.ref }}
+  group: android-release
   cancel-in-progress: false
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: lovable-web/native-source
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
-      - name: Install native wrapper dependencies
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Verify and configure shared publication
-        env:
-          CFA_WEB_URL: ${{ inputs.site_url }}
-        run: |
-          node configure-web-url.mjs "$CFA_WEB_URL"
-          mkdir -p gh-pages-dist
-          printf '<!doctype html><html lang="es"><meta charset="utf-8"><title>CFA Músicas</title><body><h1>CFA Músicas</h1><p>Conecta el dispositivo a Internet y vuelve a abrir la aplicación.</p></body></html>' > gh-pages-dist/index.html
+          node-version: "24"
+          cache: npm
+
       - uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '21'
+          distribution: temurin
+          java-version: "21"
+
       - uses: android-actions/setup-android@v3
         with:
-          cmdline-tools-version: '17093898'
-          packages: 'platform-tools'
+          cmdline-tools-version: "17093898"
+          packages: "platform-tools"
           log-accepted-android-sdk-licenses: false
-      - run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
-      - name: Cache Gradle downloads
-        uses: gradle/actions/setup-gradle@v4
-      - name: Sync Android wrapper
-        run: npm run sync:android
-      - name: Build installable APK
-        working-directory: lovable-web/native-source/android
-        run: |
-          for attempt in 1 2 3; do
-            if bash ./gradlew --no-daemon --max-workers=2 assembleDebug > "$RUNNER_TEMP/android-build.log" 2>&1; then
-              cat "$RUNNER_TEMP/android-build.log"
-              exit 0
-            fi
-            cat "$RUNNER_TEMP/android-build.log"
-            if ! grep -q '429\|Too Many Requests' "$RUNNER_TEMP/android-build.log" || [ "$attempt" = 3 ]; then exit 1; fi
-            sleep $((attempt * 30))
-          done
-      - name: Verify APK signature and shared destination
-        run: |
-          test -s android/app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify android/app/build/outputs/apk/debug/app-debug.apk
-          node --input-type=module -e 'import fs from "node:fs"; const c=JSON.parse(fs.readFileSync("android/app/src/main/assets/capacitor.config.json","utf8")); if(c.server.url!==new URL(process.env.CFA_WEB_URL).origin+"/" || c.server.cleartext!==false) throw new Error("Destino compartido incorrecto");'
+
+      - name: Install Android SDK packages
+        run: sdkmanager 'platforms;android-37' 'build-tools;37.0.0'
+
+      - name: Validate release settings
         env:
-          CFA_WEB_URL: ${{ inputs.site_url }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION_NAME: ${{ inputs.version_name }}
+          VERSION_CODE: ${{ inputs.version_code }}
+        run: |
+          [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version_name must use MAJOR.MINOR.PATCH"; exit 1; }
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]] || { echo "::error::version_code must be a positive integer"; exit 1; }
+          [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]] || {
+            echo "::error::Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD in GitHub Actions secrets."
+            exit 1
+          }
+
+      - name: Install application dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build shared web assets and sync Android
+        run: npm run build:android
+
+      - name: Configure release signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/cfa-release.jks"
+          test -s "$RUNNER_TEMP/cfa-release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/cfa-release.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/cfa-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION_NAME: ${{ inputs.version_name }}
+          VERSION_CODE: ${{ inputs.version_code }}
+        run: |
+          bash ./gradlew --no-daemon --max-workers=2 assembleRelease \
+            -PandroidVersionName="$VERSION_NAME" \
+            -PandroidVersionCode="$VERSION_CODE"
+
+      - name: Verify APK signature
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$APK"
+          cp "$APK" "$RUNNER_TEMP/cfa-musicas-android.apk"
+
+      - name: Publish APK release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          gh release create "android-v$VERSION_NAME" \
+            "$RUNNER_TEMP/cfa-musicas-android.apk" \
+            --title "CFA Músicas Android $VERSION_NAME" \
+            --generate-notes
+
       - uses: actions/upload-artifact@v4
         with:
-          name: cfa-musicas-android-shared-web
-          path: lovable-web/native-source/android/app/build/outputs/apk/debug/app-debug.apk
+          name: cfa-musicas-android-${{ inputs.version_name }}
+          path: ${{ runner.temp }}/cfa-musicas-android.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Remove temporary signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/cfa-release.jks"

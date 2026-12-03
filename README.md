@@ -34,7 +34,15 @@ Las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` deben existi
 bun run build:android
 ```
 
-El flujo `.github/workflows/build-apk.yml` también genera y verifica el APK de prueba.
+El flujo `.github/workflows/build-apk.yml` compila y publica versiones firmadas como releases de GitHub. La app Android revisa esas releases al abrirse y ofrece descargar una versión más reciente desde la página de releases.
+
+Para habilitar publicaciones:
+
+1. Crea una clave JKS de firma en un lugar seguro con `keytool -genkeypair -v -keystore cfa-musicas-release.jks -storetype JKS -alias cfa-musicas -keyalg RSA -keysize 4096 -validity 10000`. Guarda una copia de respaldo; no la compartas por el chat ni la agregues al repositorio.
+2. En **Settings → Secrets and variables → Actions** del repositorio, crea los secretos `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD`. El primero debe contener el keystore codificado en Base64.
+3. En **Actions → Build Android APK → Run workflow**, ingresa la versión (por ejemplo `1.0.1`) y un `version_code` mayor que el de la versión anterior.
+
+La primera versión firmada con esta clave no se puede instalar encima de APKs debug firmados con otra clave; puede ser necesario desinstalar la versión debug primero. Conserva siempre la clave original: las actualizaciones directas futuras deben firmarse con ella.
 
 ## iPhone / iOS
 
