@@ -12,6 +12,7 @@ import { ScheduleEditor } from '@/components/ScheduleEditor';
 import { SongLyricsButton } from '@/components/SongLyrics';
 import { RepertorioContent } from '@/routes/repertorio';
 import { PlaybackPanel } from '@/components/PlaybackPanel';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import logo from '@/assets/cfa-logo.png.asset.json';
 import { MONTHS, DAYS, defaults, weekendDays, serviceSongs, dateKey, parseDate, longDate, songLink, type Service } from '@/lib/cfa-data';
 import { recordService, recordSavedServices } from '@/lib/library-data';
@@ -67,13 +68,16 @@ function Index() {
         <div className="main-nav-tabs" role="tablist" aria-label="Secciones principales">{nav.map(item => <SourceButton key={item.key} className={`nav-btn ${tab === item.key ? 'active' : ''}`} role="tab" aria-selected={tab === item.key} aria-controls={`tab-${item.key}`} onClick={() => setTab(item.key)}><item.icon className="icon" /><span className="nav-label">{item.label}</span></SourceButton>)}</div>
       </nav>
       <div className="header-actions">
-        {auth.multiTenantReady && auth.churches.length > 0 && <label className="church-switcher">
+        {auth.multiTenantReady && auth.churches.length > 0 && <div className="church-switcher">
           <Building2 className="icon" aria-hidden="true" />
-          <span>Iglesia</span>
-          <select aria-label="Iglesia activa" value={auth.activeChurchId ?? ''} onChange={event => auth.setActiveChurch(event.target.value)}>
-            {auth.churches.map(church => <option key={church.id} value={church.id}>{church.name}</option>)}
-          </select>
-        </label>}
+          <span className="church-label">Iglesia</span>
+          <Select value={auth.activeChurchId ?? ''} onValueChange={auth.setActiveChurch}>
+            <SelectTrigger aria-label="Iglesia activa" className="church-select-trigger"><SelectValue placeholder="Elegir iglesia" /></SelectTrigger>
+            <SelectContent align="end" sideOffset={8} className="church-select-content">
+              {auth.churches.map(church => <SelectItem key={church.id} value={church.id} className="church-select-item">{church.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>}
         {auth.multiTenantReady && auth.email && <a className="church-manage-link" aria-label="Administrar iglesias" title="Administrar iglesias" href={`${import.meta.env.BASE_URL}iglesias`}><Building2 className="icon" /><span className="church-link-label">Iglesias</span></a>}
         <SourceButton className="ghost-btn" aria-label="Imprimir / Guardar como PDF" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" /><span>Imprimir</span></SourceButton>
         <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : "Administrar"} title={auth.isAdmin ? "Administradores" : "Administrar"}><LockKeyhole className="icon" /><span className="admin-label-full">{auth.isAdmin ? "Administradores" : "Administrar"}</span><span className="admin-label-short">Admin</span></a></SourceButton>
