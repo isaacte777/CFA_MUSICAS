@@ -8,7 +8,8 @@ import { listGlobalSongs } from "@/lib/tenant.functions";
 
 const ASSISTANT_URL = "https://cfa-musicas-ai.aortegaalbares.workers.dev/chat";
 const MAX_QUESTION_LENGTH = 500;
-const MAX_CONTEXT_LENGTH = 4_000;
+const MAX_CONTEXT_LENGTH = 2_200;
+const MAX_MESSAGE_LENGTH = 2_900;
 const MAX_REQUEST_BYTES = 5_700;
 
 type ServiceRow = { date: string; content: Service };
@@ -51,7 +52,7 @@ function buildContext(rows: ServiceRow[], year: number, catalogSongs: LibrarySon
   const scheduleLines: string[] = [];
   let scheduleLength = header.length;
   for (const line of schedule) {
-    if (scheduleLength + line.length + 1 > 2_900) break;
+    if (scheduleLength + line.length + 1 > 1_500) break;
     scheduleLines.push(line);
     scheduleLength += line.length + 1;
   }
@@ -114,6 +115,9 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
         `Pregunta: ${message}`,
       ].join("\n\n");
       const body = JSON.stringify({ message: prompt });
+      if (prompt.length > MAX_MESSAGE_LENGTH) {
+        throw new Error("La pregunta y el contexto superan el límite del asistente.");
+      }
       if (new TextEncoder().encode(body).byteLength > MAX_REQUEST_BYTES) {
         throw new Error("El contexto del calendario es demasiado grande para consultarlo.");
       }
