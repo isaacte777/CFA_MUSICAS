@@ -92,7 +92,7 @@ describe("MusicAssistant", () => {
     expect(body.message).toContain("2026-12-06");
     expect(body.message).toContain("Canto de prueba (CFA Music)");
     expect(body.message).toContain("Canción del catálogo (Grupo Global)");
-    expect(body.message).not.toContain("Nombre privado");
+    expect(body.message).toContain("Nombre privado");
     expect(body.message).not.toContain("Nombre de catálogo");
     expect(body.message).not.toContain("Letra no enviada");
     expect(body.message).not.toContain("Letra del catálogo");

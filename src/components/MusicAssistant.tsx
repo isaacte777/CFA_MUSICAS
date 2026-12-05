@@ -18,6 +18,16 @@ type ChatMessage = { role: "assistant" | "user"; content: string };
 function buildContext(rows: ServiceRow[], year: number, catalogSongs: LibrarySong[]): string {
   const yearRows = rows.filter((row) => row.date.startsWith(`${year}-`));
   const schedule = yearRows.flatMap((row) => {
+    const rolesText =
+      row.content.roles && row.content.roles.length > 0
+        ? `Convocados: ${row.content.roles
+            .map((r) => `${r.name}: ${r.person.trim() || "A confirmar"}`)
+            .join(", ")}`
+        : "";
+    const vocesText =
+      row.content.voces && row.content.voces.filter((v) => v.trim()).length > 0
+        ? `Voces: ${row.content.voces.filter((v) => v.trim()).join(", ")}`
+        : "";
     const sections = row.content.sections.flatMap((section) => {
       const songs = section.songs
         .filter((song) => song.name.trim())
@@ -26,7 +36,12 @@ function buildContext(rows: ServiceRow[], year: number, catalogSongs: LibrarySon
         );
       return songs.length ? [`${section.title.trim()}: ${songs.join(", ")}`] : [];
     });
-    return sections.length ? [`${row.date}: ${sections.join(" | ")}`] : [];
+    const scheduleParts = [
+      rolesText,
+      vocesText,
+      sections.length ? sections.join(" | ") : "",
+    ].filter(Boolean);
+    return scheduleParts.length ? [`${row.date}: ${scheduleParts.join(" — ")}`] : [];
   });
   const repertoire = [
     ...new Set([
@@ -48,7 +63,7 @@ function buildContext(rows: ServiceRow[], year: number, catalogSongs: LibrarySon
     ]),
   ].sort((a, b) => a.localeCompare(b, "es"));
 
-  const header = `Datos públicos de CFA Música para ${year}. Solo se incluyen fechas, secciones y canciones; no se incluyen letras ni nombres de músicos.`;
+  const header = `Datos de CFA Música para ${year}. Se incluyen fechas, secciones, canciones y convocados (roles y voces); no se incluyen letras.`;
   const scheduleLines: string[] = [];
   let scheduleLength = header.length;
   for (const line of schedule) {
@@ -217,7 +232,7 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
             </button>
           </form>
           <p className="music-assistant-privacy">
-            Se envían fechas, secciones y nombres de canciones; no letras ni nombres de músicos.
+            Se envían fechas, secciones, canciones y nombres de convocados; no letras.
           </p>
         </section>
       )}
