@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { MessageCircle, Send, X } from "lucide-react";
-import type { Service } from "@/lib/cfa-data";
+import { longDate, parseDate, type Service } from "@/lib/cfa-data";
 import { useLibraryPeople, type LibrarySong } from "@/lib/library-data";
 import { listGlobalSongs } from "@/lib/tenant.functions";
 
@@ -62,6 +62,14 @@ function isOneEditApart(left: string, right: string): boolean {
   return edits + Number(leftIndex < left.length || rightIndex < right.length) <= 1;
 }
 
+function matchesPersonWord(queryWord: string, personWord: string): boolean {
+  return (
+    queryWord === personWord ||
+    (queryWord.length >= 3 && personWord.startsWith(queryWord)) ||
+    isOneEditApart(personWord, queryWord)
+  );
+}
+
 function isMentionedPerson(name: string, question: string): boolean {
   const personName = normalizeText(name);
   if (!personName) return false;
@@ -70,9 +78,7 @@ function isMentionedPerson(name: string, question: string): boolean {
   const personWords = words(personName);
   const questionWords = words(normalizedQuestion);
   return personWords.some((personWord) =>
-    questionWords.some(
-      (questionWord) => personWord === questionWord || isOneEditApart(personWord, questionWord),
-    ),
+    questionWords.some((questionWord) => matchesPersonWord(questionWord, personWord)),
   );
 }
 
@@ -113,9 +119,7 @@ function findPersonMatches(value: string, people: string[]): string[] {
   const scored = people.map((person) => {
     const personWords = words(person);
     const score = queryWords.filter((queryWord) =>
-      personWords.some(
-        (personWord) => personWord === queryWord || isOneEditApart(personWord, queryWord),
-      ),
+      personWords.some((personWord) => matchesPersonWord(queryWord, personWord)),
     ).length;
     return { person, score };
   });
@@ -129,6 +133,40 @@ function findPersonMatches(value: string, people: string[]): string[] {
         (other) => other !== person && normalizeText(other).startsWith(`${normalizeText(person)} `),
       ),
   );
+}
+
+function buildConvocationReply(rows: ServiceRow[], year: number, personName: string): string {
+  const serviceDetails = rows
+    .filter((row) => row.date.startsWith(`${year}-`))
+    .flatMap((row) => {
+      const roles = row.content.roles
+        .filter((role) =>
+          splitPeople(role.person).some((person) => isMentionedPerson(person, personName)),
+        )
+        .map((role) => role.name.trim() || "Instrumentista");
+      const isVocalist = row.content.voces.some((voice) =>
+        splitPeople(voice).some((person) => isMentionedPerson(person, personName)),
+      );
+      if (roles.length === 0 && !isVocalist) return [];
+
+      const songs = row.content.sections.flatMap((section) =>
+        section.songs
+          .filter((song) => song.name.trim())
+          .map(
+            (song) =>
+              `${song.name.trim()}${song.note.trim() ? ` (nota: ${song.note.trim()})` : ""}`,
+          ),
+      );
+      const assignments = [...roles, ...(isVocalist ? ["Vocalista"] : [])].join(", ");
+      return [
+        `• ${longDate(parseDate(row.date))}: ${assignments}${songs.length ? `\n  Canciones: ${songs.join(", ")}` : ""}`,
+      ];
+    });
+
+  if (serviceDetails.length === 0) {
+    return `Reconozco a ${personName}, pero no aparece convocado en los servicios cargados de ${year}.`;
+  }
+  return `Encontré a ${personName} en ${serviceDetails.length} servicio(s):\n${serviceDetails.join("\n")}`;
 }
 
 function isConvocationLookup(question: string): boolean {
@@ -284,9 +322,10 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
     const message = rawMessage.trim();
     if (!message || sending) return;
 
+    const isConvocationQuestion = isConvocationLookup(message);
     if (
       !pendingConvocationQuestion &&
-      isConvocationLookup(message) &&
+      isConvocationQuestion &&
       !people.some((person) => isMentionedPerson(person, message))
     ) {
       setQuestion("");
@@ -304,25 +343,13 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
       return;
     }
 
-    let questionForAssistant = message;
-    if (pendingConvocationQuestion) {
+    if (pendingConvocationQuestion || isConvocationQuestion) {
       const assignedMatches = findPersonMatches(message, assignedPeople);
       const personMatches =
         assignedMatches.length > 0 ? assignedMatches : findPersonMatches(message, people);
-      if (personMatches.length === 0) {
-        setQuestion("");
-        setMessages((current) => [
-          ...current,
-          { role: "user", content: message },
-          {
-            role: "assistant",
-            content: `No reconozco “${message}” en la lista de personas. Revisa cómo se escribe e inténtalo otra vez.`,
-          },
-        ]);
-        return;
-      }
       if (personMatches.length > 1) {
         setQuestion("");
+        setPendingConvocationQuestion(pendingConvocationQuestion || message);
         setMessages((current) => [
           ...current,
           { role: "user", content: message },
@@ -333,41 +360,32 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
         ]);
         return;
       }
+
       const personName = personMatches[0];
-      if (!assignedPeople.some((person) => isMentionedPerson(person, personName))) {
+      if (!personName) {
         setQuestion("");
-        setPendingConvocationQuestion("");
         setMessages((current) => [
           ...current,
           { role: "user", content: message },
           {
             role: "assistant",
-            content: `Reconozco a ${personName}, pero no aparece convocado en los servicios cargados de ${year}.`,
+            content:
+              "No reconocí ese nombre en la lista. Prueba con otra parte del nombre o con el nombre completo.",
           },
         ]);
         return;
       }
+
+      const answer = buildConvocationReply(rows, year, personName);
+      setQuestion("");
       setPendingConvocationQuestion("");
-      questionForAssistant = `${pendingConvocationQuestion}\nNombre consultado: ${personName}`;
-    } else if (isConvocationLookup(message)) {
-      const matchingAssignments = assignedPeople.filter((person) =>
-        isMentionedPerson(person, message),
-      );
-      if (matchingAssignments.length === 0) {
-        const knownPeople = people.filter((person) => isMentionedPerson(person, message));
-        if (knownPeople.length > 0) {
-          setQuestion("");
-          setMessages((current) => [
-            ...current,
-            { role: "user", content: message },
-            {
-              role: "assistant",
-              content: `Reconozco a ${knownPeople.join(", ")}, pero no aparece convocado en los servicios cargados de ${year}.`,
-            },
-          ]);
-          return;
-        }
-      }
+      setError("");
+      setMessages((current) => [
+        ...current,
+        { role: "user", content: message },
+        { role: "assistant", content: answer },
+      ]);
+      return;
     }
 
     setQuestion("");
@@ -376,11 +394,11 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
     setSending(true);
 
     try {
-      const context = buildContext(rows, year, catalogQuery.data ?? [], questionForAssistant);
+      const context = buildContext(rows, year, catalogQuery.data ?? [], message);
       const prompt = [
         "Responde en español usando solo los datos incluidos. Si preguntan por una persona, indica cada fecha/servicio y su rol o voz; incluye canciones y notas pertinentes. Si hay varias personas con el mismo nombre, acláralo. No inventes datos ni afirmes que no hay convocatorias si el contexto indica que se truncó.",
         context,
-        `Pregunta: ${questionForAssistant}`,
+        `Pregunta: ${message}`,
       ].join("\n\n");
       const body = JSON.stringify({ message: prompt });
       if (prompt.length > MAX_MESSAGE_LENGTH) {
@@ -495,8 +513,8 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
             </button>
           </form>
           <p className="music-assistant-privacy">
-            Para buscar convocatorias, se envían a la IA solo los servicios coincidentes; no letras
-            ni enlaces.
+            Las convocatorias se consultan localmente. Otras preguntas usan la IA; no se envían
+            letras ni enlaces.
           </p>
         </section>
       )}

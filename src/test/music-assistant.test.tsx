@@ -64,7 +64,7 @@ describe("MusicAssistant", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("asks for a name in the input before looking up convocations", async () => {
+  it("asks for a name and answers a misspelled name from calendar data", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ reply: "Isaac está convocado el 6 de diciembre como Bajo." }),
@@ -105,19 +105,60 @@ describe("MusicAssistant", () => {
     fireEvent.change(input, { target: { value: "isac" } });
     fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
 
-    expect(
-      await screen.findByText("Isaac está convocado el 6 de diciembre como Bajo."),
-    ).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledOnce();
-    const [, request] = fetchMock.mock.calls[0] as [string, RequestInit];
-    const body = JSON.parse(String(request.body)) as { message: string };
-    expect(body.message).toContain("en que fecha estoy convocado??");
-    expect(body.message).toContain("Nombre consultado: Isaac Ortega");
-    expect(body.message).toContain("2026-12-06");
-    expect(body.message).toContain("2026-12-13");
-    expect(body.message).toContain("Bajo: Isaac Ortega");
-    expect(body.message).toContain("Vocalistas: Isaac Ortega");
-    expect(body.message).not.toContain("María López");
+    const reply = await screen.findByText(/Encontré a Isaac Ortega en 2 servicio\(s\)/);
+    expect(reply).toHaveTextContent("Domingo 6 de Diciembre 2026: Bajo");
+    expect(reply).toHaveTextContent("Domingo 13 de Diciembre 2026: Vocalista");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("resolves a partial name in the original convocation question locally", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MusicAssistant
+          rows={[
+            {
+              date: "2026-12-06",
+              content: {
+                roles: [{ name: "Bajo", person: "Isaac Ortega" }],
+                voces: [],
+                sections: [
+                  {
+                    title: "ADORACIÓN",
+                    songs: [
+                      {
+                        name: "Canto de prueba",
+                        source: "",
+                        lead: "",
+                        note: "Tono Sol",
+                        lyrics: "No mostrar letra",
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+          ]}
+          year={2026}
+        />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Abrir asistente de música" }));
+    const input = await screen.findByLabelText("Pregunta para el asistente");
+    await waitFor(() => expect(input).toBeEnabled());
+    fireEvent.change(input, {
+      target: { value: "¿Para qué fecha estoy convocado? Me llamo isaac" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
+
+    const reply = await screen.findByText(/Encontré a Isaac Ortega en 1 servicio/);
+    expect(reply).toHaveTextContent("Domingo 6 de Diciembre 2026: Bajo");
+    expect(reply).toHaveTextContent("Canto de prueba (nota: Tono Sol)");
+    expect(reply).not.toHaveTextContent("No mostrar letra");
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("prioritizes services matching a person's name and includes assignments and song notes without lyrics", async () => {
@@ -146,7 +187,7 @@ describe("MusicAssistant", () => {
     };
 
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const question = "¿Para qué fecha estoy convocado? Me llamo Isaac.";
+    const question = "¿Qué canciones canta Isaac?";
     const rows = [
       { date: "2026-12-06", content: service },
       ...Array.from({ length: 60 }, (_, index) => ({
