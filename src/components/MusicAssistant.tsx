@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { MessageCircle, Send, X } from "lucide-react";
@@ -12,6 +12,7 @@ const MAX_CONTEXT_LENGTH = 2_200;
 const MAX_MESSAGE_LENGTH = 2_900;
 const MAX_REQUEST_BYTES = 5_700;
 const MAX_SCHEDULE_LENGTH = 1_500;
+const MAX_SUGGESTED_NAMES = 8;
 
 type ServiceRow = { date: string; content: Service };
 type ChatMessage = { role: "assistant" | "user"; content: string };
@@ -35,6 +36,27 @@ function isMentionedPerson(name: string, question: string): boolean {
     .some((part) => part.length >= 3 && new RegExp(`\\b${part}\\b`).test(normalizedQuestion));
 }
 
+function getPeople(rows: ServiceRow[], year: number): string[] {
+  const people = rows
+    .filter((row) => row.date.startsWith(`${year}-`))
+    .flatMap((row) => [
+      ...row.content.roles.map((role) => role.person),
+      ...row.content.voces,
+      ...row.content.sections.flatMap((section) => section.songs.map((song) => song.lead)),
+    ])
+    .map((person) => person.trim())
+    .filter(Boolean);
+  return [...new Map(people.map((person) => [normalizeText(person), person])).values()].sort(
+    (a, b) => a.localeCompare(b, "es"),
+  );
+}
+
+function isConvocationLookup(question: string): boolean {
+  return /\b(convocad\w*|asignad\w*|me toca|mi turno|mi convocatoria|mi servicio)\b/.test(
+    normalizeText(question),
+  );
+}
+
 function buildContext(
   rows: ServiceRow[],
   year: number,
@@ -50,22 +72,33 @@ function buildContext(
     ];
     return people.some((person) => isMentionedPerson(person, question));
   });
+  const filterToMentionedPerson = matchingRows.length > 0;
   const contextRows = matchingRows.length ? matchingRows : yearRows;
   const repertoireRows = contextRows;
   const prioritizedRows = contextRows;
   const schedule = prioritizedRows.flatMap((row) => {
     const rolesText = row.content.roles
-      .filter((role) => role.name.trim() || role.person.trim())
+      .filter(
+        (role) =>
+          (!filterToMentionedPerson || isMentionedPerson(role.person, question)) &&
+          (role.name.trim() || role.person.trim()),
+      )
       .map((role) => `${role.name.trim() || "Rol"}: ${role.person.trim() || "A confirmar"}`)
       .join(", ");
-    const vocesText = row.content.voces.filter((voice) => voice.trim()).join(", ");
+    const vocesText = row.content.voces
+      .filter(
+        (voice) => voice.trim() && (!filterToMentionedPerson || isMentionedPerson(voice, question)),
+      )
+      .join(", ");
     const sections = row.content.sections.flatMap((section) => {
       const songs = section.songs
         .filter((song) => song.name.trim())
         .map((song) => {
           const details = [
             song.source.trim(),
-            song.lead.trim() ? `responsable: ${song.lead.trim()}` : "",
+            song.lead.trim() && (!filterToMentionedPerson || isMentionedPerson(song.lead, question))
+              ? `responsable: ${song.lead.trim()}`
+              : "",
             song.note.trim() ? `nota: ${song.note.trim()}` : "",
           ].filter(Boolean);
           return `${song.name.trim()}${details.length ? ` (${details.join("; ")})` : ""}`;
@@ -140,6 +173,8 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [sending, setSending] = useState(false);
+  const [pendingConvocationQuestion, setPendingConvocationQuestion] = useState("");
+  const people = getPeople(rows, year);
   const getGlobalSongs = useServerFn(listGlobalSongs);
   const catalogQuery = useQuery({
     queryKey: ["global-songs"],
@@ -157,10 +192,48 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
   ]);
   const [error, setError] = useState("");
 
-  async function sendQuestion(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const message = question.trim();
+  async function sendQuestion(rawMessage = question) {
+    const message = rawMessage.trim();
     if (!message || sending) return;
+
+    if (
+      !pendingConvocationQuestion &&
+      isConvocationLookup(message) &&
+      !people.some((person) => isMentionedPerson(person, message))
+    ) {
+      setQuestion("");
+      setPendingConvocationQuestion(message);
+      setError("");
+      setMessages((current) => [
+        ...current,
+        { role: "user", content: message },
+        {
+          role: "assistant",
+          content:
+            "¿Cuál es tu nombre, tal como aparece en la convocatoria? Puedes escribirlo o elegirlo aquí.",
+        },
+      ]);
+      return;
+    }
+
+    let questionForAssistant = message;
+    if (pendingConvocationQuestion) {
+      const personIsListed = people.some((person) => isMentionedPerson(person, message));
+      setPendingConvocationQuestion("");
+      if (!personIsListed) {
+        setQuestion("");
+        setMessages((current) => [
+          ...current,
+          { role: "user", content: message },
+          {
+            role: "assistant",
+            content: `No encuentro “${message}” entre las convocatorias de ${year}. Revisa el nombre o prueba con otro.`,
+          },
+        ]);
+        return;
+      }
+      questionForAssistant = `${pendingConvocationQuestion}\nNombre consultado: ${message}`;
+    }
 
     setQuestion("");
     setError("");
@@ -168,11 +241,11 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
     setSending(true);
 
     try {
-      const context = buildContext(rows, year, catalogQuery.data ?? [], message);
+      const context = buildContext(rows, year, catalogQuery.data ?? [], questionForAssistant);
       const prompt = [
         "Responde en español usando solo los datos incluidos. Si preguntan por una persona, indica cada fecha/servicio y su rol o voz; incluye canciones y notas pertinentes. Si hay varias personas con el mismo nombre, acláralo. No inventes datos ni afirmes que no hay convocatorias si el contexto indica que se truncó.",
         context,
-        `Pregunta: ${message}`,
+        `Pregunta: ${questionForAssistant}`,
       ].join("\n\n");
       const body = JSON.stringify({ message: prompt });
       if (prompt.length > MAX_MESSAGE_LENGTH) {
@@ -238,6 +311,25 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
                 {item.content}
               </p>
             ))}
+            {pendingConvocationQuestion && (
+              <div
+                className="music-assistant-name-options"
+                role="group"
+                aria-label="Elige tu nombre"
+              >
+                <span>O elige tu nombre:</span>
+                {people.slice(0, MAX_SUGGESTED_NAMES).map((person) => (
+                  <button
+                    key={normalizeText(person)}
+                    type="button"
+                    disabled={sending || catalogQuery.isLoading}
+                    onClick={() => void sendQuestion(person)}
+                  >
+                    {person}
+                  </button>
+                ))}
+              </div>
+            )}
             {sending && (
               <p className="music-assistant-message assistant" role="status">
                 Consultando las listas…
@@ -255,7 +347,13 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
               </p>
             )}
           </div>
-          <form className="music-assistant-form" onSubmit={(event) => void sendQuestion(event)}>
+          <form
+            className="music-assistant-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void sendQuestion();
+            }}
+          >
             <label className="sr-only" htmlFor="music-assistant-question">
               Pregunta para el asistente
             </label>
@@ -264,7 +362,11 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
               maxLength={MAX_QUESTION_LENGTH}
-              placeholder="Pregunta por una convocatoria, fecha o canción…"
+              placeholder={
+                pendingConvocationQuestion
+                  ? "Escribe tu nombre tal como aparece en la lista…"
+                  : "Pregunta por una convocatoria, fecha o canción…"
+              }
               autoComplete="off"
               disabled={sending || catalogQuery.isLoading}
             />
@@ -277,7 +379,7 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
             </button>
           </form>
           <p className="music-assistant-privacy">
-            Se envían nombres, roles, voces, fechas, canciones y notas al servicio de IA; no letras
+            Para buscar convocatorias, se envían a la IA solo los servicios coincidentes; no letras
             ni enlaces.
           </p>
         </section>

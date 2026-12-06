@@ -26,6 +26,60 @@ afterEach(() => {
 });
 
 describe("MusicAssistant", () => {
+  it("asks for the name and offers a listed person before looking up convocations", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ reply: "Isaac está convocado el 6 de diciembre como Bajo." }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const service: Service = {
+      roles: [{ name: "Bajo", person: "Isaac Ortega" }],
+      voces: ["María López"],
+      sections: [],
+    };
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MusicAssistant
+          rows={[
+            { date: "2026-12-06", content: service },
+            {
+              date: "2026-12-13",
+              content: { roles: [], voces: ["Isaac Ortega"], sections: [] },
+            },
+          ]}
+          year={2026}
+        />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Abrir asistente de música" }));
+    const input = await screen.findByLabelText("Pregunta para el asistente");
+    await waitFor(() => expect(input).toBeEnabled());
+    fireEvent.change(input, { target: { value: "en que fecha estoy convocado??" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
+
+    expect(
+      await screen.findByText(/¿Cuál es tu nombre, tal como aparece en la convocatoria/),
+    ).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Isaac Ortega" }));
+
+    expect(
+      await screen.findByText("Isaac está convocado el 6 de diciembre como Bajo."),
+    ).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const [, request] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(request.body)) as { message: string };
+    expect(body.message).toContain("en que fecha estoy convocado??");
+    expect(body.message).toContain("Nombre consultado: Isaac Ortega");
+    expect(body.message).toContain("2026-12-06");
+    expect(body.message).toContain("2026-12-13");
+    expect(body.message).toContain("Bajo: Isaac Ortega");
+    expect(body.message).toContain("Vocalistas: Isaac Ortega");
+    expect(body.message).not.toContain("María López");
+  });
+
   it("prioritizes services matching a person's name and includes assignments and song notes without lyrics", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
@@ -42,7 +96,7 @@ describe("MusicAssistant", () => {
             {
               name: "Canto de prueba",
               source: "CFA Music",
-              lead: "Rubén",
+              lead: "Isaac Ortega",
               note: "Tono Sol",
               lyrics: "Letra no enviada",
             },
@@ -67,6 +121,7 @@ describe("MusicAssistant", () => {
                 {
                   ...service.sections[0].songs[0],
                   name: `Canto adicional ${index} ${"repertorio ".repeat(4)}`,
+                  lead: "Rubén",
                 },
               ],
             },
@@ -92,9 +147,9 @@ describe("MusicAssistant", () => {
     expect(body.message).toContain(`Pregunta: ${question}`);
     expect(body.message).toContain("2026-12-06");
     expect(body.message).toContain("Bajo: Isaac Ortega");
-    expect(body.message).toContain("Vocalistas: María López");
+    expect(body.message).not.toContain("Vocalistas: María López");
     expect(body.message).toContain(
-      "Canto de prueba (CFA Music; responsable: Rubén; nota: Tono Sol)",
+      "Canto de prueba (CFA Music; responsable: Isaac Ortega; nota: Tono Sol)",
     );
     expect(body.message).not.toContain("Canción del catálogo (Grupo Global)");
     expect(body.message).not.toContain("Otra persona");
