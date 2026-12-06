@@ -12,7 +12,6 @@ const MAX_CONTEXT_LENGTH = 2_200;
 const MAX_MESSAGE_LENGTH = 2_900;
 const MAX_REQUEST_BYTES = 5_700;
 const MAX_SCHEDULE_LENGTH = 1_500;
-const MAX_SUGGESTED_NAMES = 8;
 
 type ServiceRow = { date: string; content: Service };
 type ChatMessage = { role: "assistant" | "user"; content: string };
@@ -24,6 +23,13 @@ function normalizeText(value: string): string {
     .toLocaleLowerCase("es")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function splitPeople(value: string): string[] {
+  return value
+    .split(/\s+(?:[-–—/&])\s+|\s*,\s*|\s+(?:y|and)\s+/i)
+    .map((person) => person.trim())
+    .filter((person) => person && !/^(?:a confirmar|por confirmar|sin asignar)$/i.test(person));
 }
 
 function isMentionedPerson(name: string, question: string): boolean {
@@ -40,11 +46,12 @@ function getPeople(rows: ServiceRow[], year: number): string[] {
   const people = rows
     .filter((row) => row.date.startsWith(`${year}-`))
     .flatMap((row) => [
-      ...row.content.roles.map((role) => role.person),
-      ...row.content.voces,
-      ...row.content.sections.flatMap((section) => section.songs.map((song) => song.lead)),
+      ...row.content.roles.flatMap((role) => splitPeople(role.person)),
+      ...row.content.voces.flatMap((voice) => splitPeople(voice)),
+      ...row.content.sections.flatMap((section) =>
+        section.songs.flatMap((song) => splitPeople(song.lead)),
+      ),
     ])
-    .map((person) => person.trim())
     .filter(Boolean);
   return [...new Map(people.map((person) => [normalizeText(person), person])).values()].sort(
     (a, b) => a.localeCompare(b, "es"),
@@ -66,9 +73,11 @@ function buildContext(
   const yearRows = rows.filter((row) => row.date.startsWith(`${year}-`));
   const matchingRows = yearRows.filter((row) => {
     const people = [
-      ...row.content.roles.map((role) => role.person),
-      ...row.content.voces,
-      ...row.content.sections.flatMap((section) => section.songs.map((song) => song.lead)),
+      ...row.content.roles.flatMap((role) => splitPeople(role.person)),
+      ...row.content.voces.flatMap((voice) => splitPeople(voice)),
+      ...row.content.sections.flatMap((section) =>
+        section.songs.flatMap((song) => splitPeople(song.lead)),
+      ),
     ];
     return people.some((person) => isMentionedPerson(person, question));
   });
@@ -78,27 +87,31 @@ function buildContext(
   const prioritizedRows = contextRows;
   const schedule = prioritizedRows.flatMap((row) => {
     const rolesText = row.content.roles
-      .filter(
-        (role) =>
-          (!filterToMentionedPerson || isMentionedPerson(role.person, question)) &&
-          (role.name.trim() || role.person.trim()),
-      )
-      .map((role) => `${role.name.trim() || "Rol"}: ${role.person.trim() || "A confirmar"}`)
+      .flatMap((role) => {
+        const assignedPeople = splitPeople(role.person).filter(
+          (person) => !filterToMentionedPerson || isMentionedPerson(person, question),
+        );
+        if (filterToMentionedPerson && assignedPeople.length === 0) return [];
+        if (!role.name.trim() && !role.person.trim()) return [];
+        return [
+          `${role.name.trim() || "Rol"}: ${assignedPeople.join(", ") || role.person.trim() || "A confirmar"}`,
+        ];
+      })
       .join(", ");
     const vocesText = row.content.voces
-      .filter(
-        (voice) => voice.trim() && (!filterToMentionedPerson || isMentionedPerson(voice, question)),
-      )
+      .flatMap((voice) => splitPeople(voice))
+      .filter((person) => !filterToMentionedPerson || isMentionedPerson(person, question))
       .join(", ");
     const sections = row.content.sections.flatMap((section) => {
       const songs = section.songs
         .filter((song) => song.name.trim())
         .map((song) => {
+          const responsiblePeople = splitPeople(song.lead).filter(
+            (person) => !filterToMentionedPerson || isMentionedPerson(person, question),
+          );
           const details = [
             song.source.trim(),
-            song.lead.trim() && (!filterToMentionedPerson || isMentionedPerson(song.lead, question))
-              ? `responsable: ${song.lead.trim()}`
-              : "",
+            responsiblePeople.length ? `responsable: ${responsiblePeople.join(", ")}` : "",
             song.note.trim() ? `nota: ${song.note.trim()}` : "",
           ].filter(Boolean);
           return `${song.name.trim()}${details.length ? ` (${details.join("; ")})` : ""}`;
@@ -210,7 +223,7 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
         {
           role: "assistant",
           content:
-            "¿Cuál es tu nombre, tal como aparece en la convocatoria? Puedes escribirlo o elegirlo aquí.",
+            "¿Cuál es tu nombre, tal como aparece en la convocatoria? Escríbelo en el campo de abajo.",
         },
       ]);
       return;
@@ -311,25 +324,6 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
                 {item.content}
               </p>
             ))}
-            {pendingConvocationQuestion && (
-              <div
-                className="music-assistant-name-options"
-                role="group"
-                aria-label="Elige tu nombre"
-              >
-                <span>O elige tu nombre:</span>
-                {people.slice(0, MAX_SUGGESTED_NAMES).map((person) => (
-                  <button
-                    key={normalizeText(person)}
-                    type="button"
-                    disabled={sending || catalogQuery.isLoading}
-                    onClick={() => void sendQuestion(person)}
-                  >
-                    {person}
-                  </button>
-                ))}
-              </div>
-            )}
             {sending && (
               <p className="music-assistant-message assistant" role="status">
                 Consultando las listas…

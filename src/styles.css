@@ -3032,26 +3032,6 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   background: var(--ink);
   color: var(--paper);
 }
-.music-assistant-name-options {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-  max-width: 100%;
-  color: var(--ink-3);
-  font-size: 12px;
-}
-.music-assistant-name-options span { flex-basis: 100%; }
-.music-assistant-name-options button {
-  padding: 7px 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-.music-assistant-name-options button:disabled { opacity: .5; cursor: not-allowed; }
 .music-assistant-error { margin: 0; color: var(--destructive); font-size: 12px; line-height: 1.45; }
 .music-assistant-form {
   display: flex;

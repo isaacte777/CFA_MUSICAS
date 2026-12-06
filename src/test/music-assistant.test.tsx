@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 describe("MusicAssistant", () => {
-  it("asks for the name and offers a listed person before looking up convocations", async () => {
+  it("asks for a name in the input before looking up convocations", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ reply: "Isaac está convocado el 6 de diciembre como Bajo." }),
@@ -62,8 +62,10 @@ describe("MusicAssistant", () => {
     expect(
       await screen.findByText(/¿Cuál es tu nombre, tal como aparece en la convocatoria/),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Isaac Ortega" })).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Isaac Ortega" }));
+    fireEvent.change(input, { target: { value: "Isaac Ortega" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
 
     expect(
       await screen.findByText("Isaac está convocado el 6 de diciembre como Bajo."),
@@ -87,7 +89,7 @@ describe("MusicAssistant", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     const service: Service = {
-      roles: [{ name: "Bajo", person: "Isaac Ortega" }],
+      roles: [{ name: "Bajo", person: "Isaac Ortega - Carlos Acuña" }],
       voces: ["María López"],
       sections: [
         {
@@ -96,7 +98,7 @@ describe("MusicAssistant", () => {
             {
               name: "Canto de prueba",
               source: "CFA Music",
-              lead: "Isaac Ortega",
+              lead: "Isaac Ortega - Rubén",
               note: "Tono Sol",
               lyrics: "Letra no enviada",
             },
@@ -151,6 +153,8 @@ describe("MusicAssistant", () => {
     expect(body.message).toContain(
       "Canto de prueba (CFA Music; responsable: Isaac Ortega; nota: Tono Sol)",
     );
+    expect(body.message).not.toContain("Carlos Acuña");
+    expect(body.message).not.toContain("Rubén");
     expect(body.message).not.toContain("Canción del catálogo (Grupo Global)");
     expect(body.message).not.toContain("Otra persona");
     expect(body.message).not.toContain("Nombre de catálogo");
