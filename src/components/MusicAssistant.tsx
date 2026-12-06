@@ -14,7 +14,13 @@ const MAX_REQUEST_BYTES = 5_700;
 const MAX_SCHEDULE_LENGTH = 1_500;
 
 type ServiceRow = { date: string; content: Service };
-type ChatMessage = { role: "assistant" | "user"; content: string };
+type ConvocationSong = { name: string; note: string };
+type ConvocationDetail = { date: string; assignments: string[]; songs: ConvocationSong[] };
+type ChatMessage = {
+  role: "assistant" | "user";
+  content: string;
+  convocations?: ConvocationDetail[];
+};
 
 function normalizeText(value: string): string {
   return value
@@ -135,8 +141,12 @@ function findPersonMatches(value: string, people: string[]): string[] {
   );
 }
 
-function buildConvocationReply(rows: ServiceRow[], year: number, personName: string): string {
-  const serviceDetails = rows
+function getConvocationDetails(
+  rows: ServiceRow[],
+  year: number,
+  personName: string,
+): ConvocationDetail[] {
+  return rows
     .filter((row) => row.date.startsWith(`${year}-`))
     .flatMap((row) => {
       const roles = row.content.roles
@@ -152,21 +162,14 @@ function buildConvocationReply(rows: ServiceRow[], year: number, personName: str
       const songs = row.content.sections.flatMap((section) =>
         section.songs
           .filter((song) => song.name.trim())
-          .map(
-            (song) =>
-              `${song.name.trim()}${song.note.trim() ? ` (nota: ${song.note.trim()})` : ""}`,
-          ),
+          .map((song) => ({
+            name: song.name.trim(),
+            note: song.note.trim(),
+          })),
       );
-      const assignments = [...roles, ...(isVocalist ? ["Vocalista"] : [])].join(", ");
-      return [
-        `• ${longDate(parseDate(row.date))}: ${assignments}${songs.length ? `\n  Canciones: ${songs.join(", ")}` : ""}`,
-      ];
+      const assignments = [...new Set([...roles, ...(isVocalist ? ["Vocalista"] : [])])];
+      return [{ date: longDate(parseDate(row.date)), assignments, songs }];
     });
-
-  if (serviceDetails.length === 0) {
-    return `Reconozco a ${personName}, pero no aparece convocado en los servicios cargados de ${year}.`;
-  }
-  return `Encontré a ${personName} en ${serviceDetails.length} servicio(s):\n${serviceDetails.join("\n")}`;
 }
 
 function isConvocationLookup(question: string): boolean {
@@ -376,14 +379,21 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
         return;
       }
 
-      const answer = buildConvocationReply(rows, year, personName);
+      const convocations = getConvocationDetails(rows, year, personName);
       setQuestion("");
       setPendingConvocationQuestion("");
       setError("");
       setMessages((current) => [
         ...current,
         { role: "user", content: message },
-        { role: "assistant", content: answer },
+        {
+          role: "assistant",
+          content:
+            convocations.length > 0
+              ? `Encontré a ${personName} en ${convocations.length} ${convocations.length === 1 ? "servicio" : "servicios"}:`
+              : `Reconozco a ${personName}, pero no aparece convocado en los servicios cargados de ${year}.`,
+          ...(convocations.length > 0 ? { convocations } : {}),
+        },
       ]);
       return;
     }
@@ -459,11 +469,49 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
             </button>
           </header>
           <div className="music-assistant-messages" aria-live="polite">
-            {messages.map((item, index) => (
-              <p key={`${item.role}-${index}`} className={`music-assistant-message ${item.role}`}>
-                {item.content}
-              </p>
-            ))}
+            {messages.map((item, index) =>
+              item.convocations ? (
+                <article
+                  key={`${item.role}-${index}`}
+                  className="music-assistant-message assistant music-assistant-convocations"
+                >
+                  <p className="music-assistant-convocations-intro">{item.content}</p>
+                  {item.convocations.map((service, serviceIndex) => (
+                    <section
+                      key={`${service.date}-${serviceIndex}`}
+                      className="music-assistant-convocation"
+                    >
+                      <h3>{service.date}</h3>
+                      <div className="music-assistant-assignment">
+                        <span>Convocado específicamente como:</span>
+                        <div>
+                          {service.assignments.map((assignment) => (
+                            <strong key={assignment}>{assignment}</strong>
+                          ))}
+                        </div>
+                      </div>
+                      {service.songs.length > 0 && (
+                        <div className="music-assistant-songs">
+                          <span>Canciones del servicio</span>
+                          <ul>
+                            {service.songs.map((song, songIndex) => (
+                              <li key={`${song.name}-${songIndex}`}>
+                                {song.name}
+                                {song.note ? ` — Nota: ${song.note}` : ""}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </section>
+                  ))}
+                </article>
+              ) : (
+                <p key={`${item.role}-${index}`} className={`music-assistant-message ${item.role}`}>
+                  {item.content}
+                </p>
+              ),
+            )}
             {sending && (
               <p className="music-assistant-message assistant" role="status">
                 Consultando las listas…

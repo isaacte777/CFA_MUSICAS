@@ -105,9 +105,15 @@ describe("MusicAssistant", () => {
     fireEvent.change(input, { target: { value: "isac" } });
     fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
 
-    const reply = await screen.findByText(/Encontré a Isaac Ortega en 2 servicio\(s\)/);
-    expect(reply).toHaveTextContent("Domingo 6 de Diciembre 2026: Bajo");
-    expect(reply).toHaveTextContent("Domingo 13 de Diciembre 2026: Vocalista");
+    await screen.findByText("Encontré a Isaac Ortega en 2 servicios:");
+    expect(
+      screen.getByRole("heading", { name: "Domingo 6 de Diciembre 2026" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Domingo 13 de Diciembre 2026" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Bajo")).toBeInTheDocument();
+    expect(screen.getByText("Vocalista")).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -154,10 +160,14 @@ describe("MusicAssistant", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
 
-    const reply = await screen.findByText(/Encontré a Isaac Ortega en 1 servicio/);
-    expect(reply).toHaveTextContent("Domingo 6 de Diciembre 2026: Bajo");
-    expect(reply).toHaveTextContent("Canto de prueba (nota: Tono Sol)");
-    expect(reply).not.toHaveTextContent("No mostrar letra");
+    await screen.findByText("Encontré a Isaac Ortega en 1 servicio:");
+    expect(
+      screen.getByRole("heading", { name: "Domingo 6 de Diciembre 2026" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Convocado específicamente como:")).toBeInTheDocument();
+    expect(screen.getByText("Bajo")).toBeInTheDocument();
+    expect(screen.getByText("Canto de prueba — Nota: Tono Sol")).toBeInTheDocument();
+    expect(screen.queryByText("No mostrar letra")).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

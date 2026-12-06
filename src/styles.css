@@ -3032,6 +3032,27 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   background: var(--ink);
   color: var(--paper);
 }
+.music-assistant-convocations { width: 100%; max-width: 100%; }
+.music-assistant-convocations-intro { margin: 0 0 4px; font-weight: 600; }
+.music-assistant-convocation { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line); }
+.music-assistant-convocation h3 { margin: 0 0 7px; font-size: 13px; font-weight: 700; }
+.music-assistant-assignment > span, .music-assistant-songs > span {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+}
+.music-assistant-assignment strong {
+  display: inline-block;
+  margin: 5px 5px 0 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 12px;
+}
+.music-assistant-songs { margin-top: 8px; }
+.music-assistant-songs ul { margin: 3px 0 0; padding-left: 18px; }
+.music-assistant-songs li { padding: 1px 0; }
 .music-assistant-error { margin: 0; color: var(--destructive); font-size: 12px; line-height: 1.45; }
 .music-assistant-form {
   display: flex;
