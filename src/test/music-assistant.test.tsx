@@ -5,6 +5,9 @@ import { MusicAssistant } from "@/components/MusicAssistant";
 import type { Service } from "@/lib/cfa-data";
 
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock("@/lib/library-data", () => ({
+  useLibraryPeople: () => ["Isaac", "Isaac Ortega", "A confirmar"],
+}));
 vi.mock("@/lib/tenant.functions", () => ({
   listGlobalSongs: vi.fn(async () => [
     {
@@ -26,6 +29,41 @@ afterEach(() => {
 });
 
 describe("MusicAssistant", () => {
+  it("recognizes a misspelled roster name without inventing a convocation", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MusicAssistant
+          rows={[
+            {
+              date: "2026-12-06",
+              content: { roles: [], voces: [], sections: [] },
+            },
+          ]}
+          year={2026}
+        />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Abrir asistente de música" }));
+    const input = await screen.findByLabelText("Pregunta para el asistente");
+    await waitFor(() => expect(input).toBeEnabled());
+    fireEvent.change(input, { target: { value: "en que fecha estoy convocado??" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
+    await screen.findByText(/¿Cuál es tu nombre/);
+    fireEvent.change(input, { target: { value: "isac" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
+
+    expect(
+      await screen.findByText(
+        "Reconozco a Isaac Ortega, pero no aparece convocado en los servicios cargados de 2026.",
+      ),
+    ).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("asks for a name in the input before looking up convocations", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,

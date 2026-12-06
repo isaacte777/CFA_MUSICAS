@@ -120,7 +120,15 @@ function findPersonMatches(value: string, people: string[]): string[] {
     return { person, score };
   });
   const bestScore = Math.max(0, ...scored.map(({ score }) => score));
-  return scored.filter(({ score }) => score > 0 && score === bestScore).map(({ person }) => person);
+  const bestMatches = scored
+    .filter(({ score }) => score > 0 && score === bestScore)
+    .map(({ person }) => person);
+  return bestMatches.filter(
+    (person) =>
+      !bestMatches.some(
+        (other) => other !== person && normalizeText(other).startsWith(`${normalizeText(person)} `),
+      ),
+  );
 }
 
 function isConvocationLookup(question: string): boolean {
