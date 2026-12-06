@@ -173,6 +173,15 @@ describe("MusicAssistant", () => {
     expect(screen.getByText("Canto de prueba — Nota: Tono Sol")).toBeInTheDocument();
     expect(screen.queryByText("No mostrar letra")).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: "cuales son las canciones" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
+
+    expect(
+      await screen.findByText("Estas son las canciones de tus servicios convocados:"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Canto de prueba — Nota: Tono Sol")).toHaveLength(2);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("prioritizes services matching a person's name and includes assignments and song notes without lyrics", async () => {

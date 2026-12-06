@@ -20,6 +20,7 @@ type ChatMessage = {
   role: "assistant" | "user";
   content: string;
   convocations?: ConvocationDetail[];
+  showAssignments?: boolean;
 };
 
 function normalizeText(value: string): string {
@@ -191,6 +192,10 @@ function isConvocationLookup(question: string): boolean {
   return /\b(convocad\w*|asignad\w*|me toca|mi turno|mi convocatoria|mi servicio)\b/.test(
     normalizeText(question),
   );
+}
+
+function isSongLookup(question: string): boolean {
+  return /\b(cancion(?:es)?|temas|repertorio)\b/.test(normalizeText(question));
 }
 
 function buildContext(
@@ -413,6 +418,30 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
       return;
     }
 
+    const previousConvocations = [...messages]
+      .reverse()
+      .find((item) => item.role === "assistant" && item.convocations)?.convocations;
+    if (isSongLookup(message) && previousConvocations) {
+      const servicesWithSongs = previousConvocations.filter((service) => service.songs.length > 0);
+      setQuestion("");
+      setError("");
+      setMessages((current) => [
+        ...current,
+        { role: "user", content: message },
+        {
+          role: "assistant",
+          content:
+            servicesWithSongs.length > 0
+              ? "Estas son las canciones de tus servicios convocados:"
+              : "No hay canciones cargadas en los servicios de tu convocatoria.",
+          ...(servicesWithSongs.length > 0
+            ? { convocations: servicesWithSongs, showAssignments: false }
+            : {}),
+        },
+      ]);
+      return;
+    }
+
     setQuestion("");
     setError("");
     setMessages((current) => [...current, { role: "user", content: message }]);
@@ -497,14 +526,16 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
                       className="music-assistant-convocation"
                     >
                       <h3>{service.date}</h3>
-                      <div className="music-assistant-assignment">
-                        <span>Convocado específicamente como:</span>
-                        <div>
-                          {service.assignments.map((assignment) => (
-                            <strong key={assignment}>{assignment}</strong>
-                          ))}
+                      {item.showAssignments !== false && (
+                        <div className="music-assistant-assignment">
+                          <span>Convocado específicamente como:</span>
+                          <div>
+                            {service.assignments.map((assignment) => (
+                              <strong key={assignment}>{assignment}</strong>
+                            ))}
+                          </div>
                         </div>
-                      </div>
+                      )}
                       {service.songs.length > 0 && (
                         <div className="music-assistant-songs">
                           <span>Canciones del servicio</span>
