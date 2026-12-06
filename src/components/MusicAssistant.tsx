@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { MessageCircle, Send, X } from "lucide-react";
 import type { Service } from "@/lib/cfa-data";
-import type { LibrarySong } from "@/lib/library-data";
+import { useLibraryPeople, type LibrarySong } from "@/lib/library-data";
 import { listGlobalSongs } from "@/lib/tenant.functions";
 
 const ASSISTANT_URL = "https://cfa-musicas-ai.aortegaalbares.workers.dev/chat";
@@ -32,17 +32,57 @@ function splitPeople(value: string): string[] {
     .filter((person) => person && !/^(?:a confirmar|por confirmar|sin asignar)$/i.test(person));
 }
 
+function words(value: string): string[] {
+  return normalizeText(value)
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+}
+
+function isOneEditApart(left: string, right: string): boolean {
+  if (Math.abs(left.length - right.length) > 1 || Math.min(left.length, right.length) < 4)
+    return false;
+  let leftIndex = 0;
+  let rightIndex = 0;
+  let edits = 0;
+  while (leftIndex < left.length && rightIndex < right.length) {
+    if (left[leftIndex] === right[rightIndex]) {
+      leftIndex += 1;
+      rightIndex += 1;
+      continue;
+    }
+    edits += 1;
+    if (edits > 1) return false;
+    if (left.length > right.length) leftIndex += 1;
+    else if (right.length > left.length) rightIndex += 1;
+    else {
+      leftIndex += 1;
+      rightIndex += 1;
+    }
+  }
+  return edits + Number(leftIndex < left.length || rightIndex < right.length) <= 1;
+}
+
 function isMentionedPerson(name: string, question: string): boolean {
   const personName = normalizeText(name);
   if (!personName) return false;
   const normalizedQuestion = normalizeText(question);
   if (normalizedQuestion.includes(personName)) return true;
-  return personName
-    .split(" ")
-    .some((part) => part.length >= 3 && new RegExp(`\\b${part}\\b`).test(normalizedQuestion));
+  const personWords = words(personName);
+  const questionWords = words(normalizedQuestion);
+  return personWords.some((personWord) =>
+    questionWords.some(
+      (questionWord) => personWord === questionWord || isOneEditApart(personWord, questionWord),
+    ),
+  );
 }
 
-function getPeople(rows: ServiceRow[], year: number): string[] {
+function uniquePeople(people: string[]): string[] {
+  return [...new Map(people.map((person) => [normalizeText(person), person])).values()].sort(
+    (a, b) => a.localeCompare(b, "es"),
+  );
+}
+
+function getPeople(rows: ServiceRow[], year: number, libraryPeople: string[]): string[] {
   const people = rows
     .filter((row) => row.date.startsWith(`${year}-`))
     .flatMap((row) => [
@@ -52,10 +92,35 @@ function getPeople(rows: ServiceRow[], year: number): string[] {
         section.songs.flatMap((song) => splitPeople(song.lead)),
       ),
     ])
-    .filter(Boolean);
-  return [...new Map(people.map((person) => [normalizeText(person), person])).values()].sort(
-    (a, b) => a.localeCompare(b, "es"),
+    .concat(libraryPeople.flatMap((person) => splitPeople(person)));
+  return uniquePeople(people);
+}
+
+function getAssignedPeople(rows: ServiceRow[], year: number): string[] {
+  return uniquePeople(
+    rows
+      .filter((row) => row.date.startsWith(`${year}-`))
+      .flatMap((row) => [
+        ...row.content.roles.flatMap((role) => splitPeople(role.person)),
+        ...row.content.voces.flatMap((voice) => splitPeople(voice)),
+      ]),
   );
+}
+
+function findPersonMatches(value: string, people: string[]): string[] {
+  const queryWords = words(value);
+  if (queryWords.length === 0) return [];
+  const scored = people.map((person) => {
+    const personWords = words(person);
+    const score = queryWords.filter((queryWord) =>
+      personWords.some(
+        (personWord) => personWord === queryWord || isOneEditApart(personWord, queryWord),
+      ),
+    ).length;
+    return { person, score };
+  });
+  const bestScore = Math.max(0, ...scored.map(({ score }) => score));
+  return scored.filter(({ score }) => score > 0 && score === bestScore).map(({ person }) => person);
 }
 
 function isConvocationLookup(question: string): boolean {
@@ -187,7 +252,9 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
   const [question, setQuestion] = useState("");
   const [sending, setSending] = useState(false);
   const [pendingConvocationQuestion, setPendingConvocationQuestion] = useState("");
-  const people = getPeople(rows, year);
+  const libraryPeople = useLibraryPeople();
+  const people = getPeople(rows, year, libraryPeople);
+  const assignedPeople = getAssignedPeople(rows, year);
   const getGlobalSongs = useServerFn(listGlobalSongs);
   const catalogQuery = useQuery({
     queryKey: ["global-songs"],
@@ -231,21 +298,68 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
 
     let questionForAssistant = message;
     if (pendingConvocationQuestion) {
-      const personIsListed = people.some((person) => isMentionedPerson(person, message));
-      setPendingConvocationQuestion("");
-      if (!personIsListed) {
+      const assignedMatches = findPersonMatches(message, assignedPeople);
+      const personMatches =
+        assignedMatches.length > 0 ? assignedMatches : findPersonMatches(message, people);
+      if (personMatches.length === 0) {
         setQuestion("");
         setMessages((current) => [
           ...current,
           { role: "user", content: message },
           {
             role: "assistant",
-            content: `No encuentro “${message}” entre las convocatorias de ${year}. Revisa el nombre o prueba con otro.`,
+            content: `No reconozco “${message}” en la lista de personas. Revisa cómo se escribe e inténtalo otra vez.`,
           },
         ]);
         return;
       }
-      questionForAssistant = `${pendingConvocationQuestion}\nNombre consultado: ${message}`;
+      if (personMatches.length > 1) {
+        setQuestion("");
+        setMessages((current) => [
+          ...current,
+          { role: "user", content: message },
+          {
+            role: "assistant",
+            content: `Encontré varios nombres parecidos: ${personMatches.join(", ")}. Escribe el nombre completo para distinguirlos.`,
+          },
+        ]);
+        return;
+      }
+      const personName = personMatches[0];
+      if (!assignedPeople.some((person) => isMentionedPerson(person, personName))) {
+        setQuestion("");
+        setPendingConvocationQuestion("");
+        setMessages((current) => [
+          ...current,
+          { role: "user", content: message },
+          {
+            role: "assistant",
+            content: `Reconozco a ${personName}, pero no aparece convocado en los servicios cargados de ${year}.`,
+          },
+        ]);
+        return;
+      }
+      setPendingConvocationQuestion("");
+      questionForAssistant = `${pendingConvocationQuestion}\nNombre consultado: ${personName}`;
+    } else if (isConvocationLookup(message)) {
+      const matchingAssignments = assignedPeople.filter((person) =>
+        isMentionedPerson(person, message),
+      );
+      if (matchingAssignments.length === 0) {
+        const knownPeople = people.filter((person) => isMentionedPerson(person, message));
+        if (knownPeople.length > 0) {
+          setQuestion("");
+          setMessages((current) => [
+            ...current,
+            { role: "user", content: message },
+            {
+              role: "assistant",
+              content: `Reconozco a ${knownPeople.join(", ")}, pero no aparece convocado en los servicios cargados de ${year}.`,
+            },
+          ]);
+          return;
+        }
+      }
     }
 
     setQuestion("");

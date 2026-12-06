@@ -64,7 +64,7 @@ describe("MusicAssistant", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Isaac Ortega" })).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
-    fireEvent.change(input, { target: { value: "Isaac Ortega" } });
+    fireEvent.change(input, { target: { value: "isac" } });
     fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
 
     expect(
