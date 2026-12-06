@@ -71,7 +71,10 @@ describe("MusicAssistant", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     const service: Service = {
-      roles: [{ name: "Bajo", person: "Isaac Ortega" }],
+      roles: [
+        { name: "Bajo", person: "Isaac Ortega" },
+        { name: "Cajón Peruano", person: "Geremias Ortega" },
+      ],
       voces: ["María López"],
       sections: [],
     };
@@ -114,6 +117,7 @@ describe("MusicAssistant", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Bajo")).toBeInTheDocument();
     expect(screen.getByText("Vocalista")).toBeInTheDocument();
+    expect(screen.queryByText("Cajón Peruano")).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

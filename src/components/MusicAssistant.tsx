@@ -76,6 +76,21 @@ function matchesPersonWord(queryWord: string, personWord: string): boolean {
   );
 }
 
+function isSamePerson(assignment: string, selectedPerson: string): boolean {
+  const assignmentWords = words(assignment);
+  const selectedWords = words(selectedPerson);
+  if (assignmentWords.length === 0 || selectedWords.length === 0) return false;
+
+  const firstNamesMatch = matchesPersonWord(assignmentWords[0], selectedWords[0]);
+  if (!firstNamesMatch) return false;
+  if (assignmentWords.length === 1 || selectedWords.length === 1) return true;
+
+  return matchesPersonWord(
+    assignmentWords[assignmentWords.length - 1],
+    selectedWords[selectedWords.length - 1],
+  );
+}
+
 function isMentionedPerson(name: string, question: string): boolean {
   const personName = normalizeText(name);
   if (!personName) return false;
@@ -151,11 +166,11 @@ function getConvocationDetails(
     .flatMap((row) => {
       const roles = row.content.roles
         .filter((role) =>
-          splitPeople(role.person).some((person) => isMentionedPerson(person, personName)),
+          splitPeople(role.person).some((person) => isSamePerson(person, personName)),
         )
         .map((role) => role.name.trim() || "Instrumentista");
       const isVocalist = row.content.voces.some((voice) =>
-        splitPeople(voice).some((person) => isMentionedPerson(person, personName)),
+        splitPeople(voice).some((person) => isSamePerson(person, personName)),
       );
       if (roles.length === 0 && !isVocalist) return [];
 
