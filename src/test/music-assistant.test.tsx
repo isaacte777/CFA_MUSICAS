@@ -26,15 +26,15 @@ afterEach(() => {
 });
 
 describe("MusicAssistant", () => {
-  it("sends the question and public calendar repertoire without lyrics or musician names", async () => {
+  it("prioritizes services matching a person's name and includes assignments and song notes without lyrics", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ reply: "La lista incluye Canto de prueba." }),
     });
     vi.stubGlobal("fetch", fetchMock);
     const service: Service = {
-      roles: [{ name: "Bajo", person: "Nombre privado" }],
-      voces: [],
+      roles: [{ name: "Bajo", person: "Isaac Ortega" }],
+      voces: ["María López"],
       sections: [
         {
           title: "ADORACIÓN",
@@ -42,8 +42,8 @@ describe("MusicAssistant", () => {
             {
               name: "Canto de prueba",
               source: "CFA Music",
-              lead: "Nombre privado",
-              note: "",
+              lead: "Rubén",
+              note: "Tono Sol",
               lyrics: "Letra no enviada",
             },
           ],
@@ -52,13 +52,14 @@ describe("MusicAssistant", () => {
     };
 
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const question = `¿Qué canción se canta el 6 de diciembre? ${"x".repeat(450)}`;
+    const question = "¿Para qué fecha estoy convocado? Me llamo Isaac.";
     const rows = [
       { date: "2026-12-06", content: service },
       ...Array.from({ length: 60 }, (_, index) => ({
         date: `2026-${String((index % 12) + 1).padStart(2, "0")}-01`,
         content: {
           ...service,
+          roles: [{ name: "Guitarra", person: `Otra persona ${index}` }],
           sections: [
             {
               ...service.sections[0],
@@ -90,9 +91,13 @@ describe("MusicAssistant", () => {
     const body = JSON.parse(String(request.body)) as { message: string };
     expect(body.message).toContain(`Pregunta: ${question}`);
     expect(body.message).toContain("2026-12-06");
-    expect(body.message).toContain("Canto de prueba (CFA Music)");
-    expect(body.message).toContain("Canción del catálogo (Grupo Global)");
-    expect(body.message).toContain("Nombre privado");
+    expect(body.message).toContain("Bajo: Isaac Ortega");
+    expect(body.message).toContain("Vocalistas: María López");
+    expect(body.message).toContain(
+      "Canto de prueba (CFA Music; responsable: Rubén; nota: Tono Sol)",
+    );
+    expect(body.message).not.toContain("Canción del catálogo (Grupo Global)");
+    expect(body.message).not.toContain("Otra persona");
     expect(body.message).not.toContain("Nombre de catálogo");
     expect(body.message).not.toContain("Letra no enviada");
     expect(body.message).not.toContain("Letra del catálogo");
