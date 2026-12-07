@@ -10,10 +10,10 @@ import { listGlobalSongs } from "@/lib/tenant.functions";
 
 const ASSISTANT_URL = "https://cfa-musicas-ai.aortegaalbares.workers.dev/chat";
 const MAX_QUESTION_LENGTH = 500;
-const MAX_CONTEXT_LENGTH = 2_200;
+const MAX_CONTEXT_LENGTH = 1_600;
 const MAX_MESSAGE_LENGTH = 2_900;
 const MAX_REQUEST_BYTES = 5_700;
-const MAX_SCHEDULE_LENGTH = 1_500;
+const MAX_SCHEDULE_LENGTH = 1_300;
 const MAX_HISTORY_LENGTH = 700;
 const RECENT_MESSAGE_COUNT = 6;
 
@@ -98,13 +98,15 @@ function isSamePerson(assignment: string, selectedPerson: string): boolean {
 
 function isMentionedPerson(name: string, question: string): boolean {
   const personName = normalizeText(name);
-  if (!personName) return false;
+  if (personName.length < 3) return false;
   const normalizedQuestion = normalizeText(question);
   if (normalizedQuestion.includes(personName)) return true;
   const personWords = words(personName);
   const questionWords = words(normalizedQuestion);
-  return personWords.some((personWord) =>
-    questionWords.some((questionWord) => matchesPersonWord(questionWord, personWord)),
+  return personWords.some(
+    (personWord) =>
+      personWord.length >= 3 &&
+      questionWords.some((questionWord) => matchesPersonWord(questionWord, personWord)),
   );
 }
 

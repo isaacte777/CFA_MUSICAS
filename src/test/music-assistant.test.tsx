@@ -336,14 +336,22 @@ describe("MusicAssistant", () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={queryClient}>
-        <MusicAssistant rows={[]} year={2026} />
+        <MusicAssistant
+          rows={[
+            {
+              date: "2026-12-06",
+              content: { roles: [], voces: ["C"], sections: [] },
+            },
+          ]}
+          year={2026}
+        />
       </QueryClientProvider>,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Abrir asistente de música" }));
     const input = await screen.findByLabelText("Pregunta para el asistente");
     await waitFor(() => expect(input).toBeEnabled());
-    fireEvent.change(input, { target: { value: "¿Cuál es la tercera de D?" } });
+    fireEvent.change(input, { target: { value: "¿Cuál es la quinta justa de C?" } });
     fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
 
     expect(
@@ -402,5 +410,52 @@ describe("MusicAssistant", () => {
     expect(body.message).not.toContain("2026-01-01");
     expect(await screen.findByText("Canto especial")).toBeInTheDocument();
     expect(screen.getByText("Canto especial").closest("strong")).toBeInTheDocument();
+  });
+
+  it("keeps a long calendar question within the assistant request limits", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ reply: "Encontré canciones en el calendario." }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const rows = Array.from({ length: 40 }, (_, index) => ({
+      date: "2026-01-01",
+      content: {
+        roles: [],
+        voces: [],
+        sections: [
+          {
+            title: "ADORACIÓN",
+            songs: [
+              {
+                name: `Canto ${index} ${"repertorio ".repeat(8)}`,
+                source: "",
+                lead: "",
+                note: "",
+                lyrics: "",
+              },
+            ],
+          },
+        ],
+      },
+    }));
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MusicAssistant rows={rows} year={2026} />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Abrir asistente de música" }));
+    const input = await screen.findByLabelText("Pregunta para el asistente");
+    await waitFor(() => expect(input).toBeEnabled());
+    fireEvent.change(input, { target: { value: "¿Qué canciones hay en el calendario?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
+
+    expect(await screen.findByText("Encontré canciones en el calendario.")).toBeInTheDocument();
+    const [, request] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(request.body)) as { message: string };
+    expect(body.message.length).toBeLessThan(2_900);
+    expect(new TextEncoder().encode(String(request.body)).byteLength).toBeLessThan(5_700);
   });
 });
