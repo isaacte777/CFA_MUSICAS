@@ -6,7 +6,12 @@
 .announcement-manager h2 { font-size: 1.05rem; margin: 0 0 10px; }
 .announcement-manager textarea, .announcement-manager select { width: 100%; font: inherit; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); }
 .announcement-check { display: flex; align-items: center; gap: 8px; }
+.announcement-submit { min-height: 52px; justify-content: center; gap: 10px; border-radius: 12px; box-shadow: 0 8px 20px color-mix(in oklch, var(--navy) 18%, transparent); transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease; }
+.announcement-submit .icon { width: 18px; height: 18px; }
+.announcement-submit:not(:disabled):hover { transform: translateY(-1px); filter: brightness(1.06); box-shadow: 0 12px 24px color-mix(in oklch, var(--navy) 24%, transparent); }
+.announcement-submit:disabled { cursor: progress; opacity: 0.72; }
 .announcement-list { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 10px; }
 .announcement-list li { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 4px; }
 .announcement-list li span { font-size: 0.85rem; opacity: 0.75; }
 .announcement-list li div { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .announcement-submit { transition: none; } }

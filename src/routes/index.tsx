@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil, Save, Trash2, Copy, RotateCcw, Library, PlugZap, Building2 } from 'lucide-react';
+import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil, Save, Trash2, Copy, RotateCcw, Library, PlugZap, Building2, MessageSquare } from 'lucide-react';
 import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
@@ -33,6 +33,17 @@ export const Route = createFileRoute('/')({
 
 function SourceButton(props: ComponentProps<typeof Button>) {
   return <Button variant="source" size="source" {...props} />;
+}
+
+function AnnouncementAction() {
+  return (
+    <SourceButton asChild className="admin-btn message-btn">
+      <a href={`${import.meta.env.BASE_URL}admin`} aria-label="Dejar mensaje" title="Dejar mensaje">
+        <MessageSquare className="icon" />
+        <span>Dejar mensaje</span>
+      </a>
+    </SourceButton>
+  );
 }
 
 type Tab = 'calendar' | 'year' | 'repertorio' | 'playback';
@@ -68,7 +79,7 @@ function Index() {
   return <>
     <header className="app-header"><div className={`header-inner ${hasAdminHeaderMenu ? 'has-admin-dropdown' : ''}`}>
       <div className="brand"><div className="brand-logo"><img src={cfaLogoUrl} alt="CFA Artes" className="logo-img" /></div><div className="brand-text"><h1>CFA ARTES</h1><p>Calendario de Ministerio · Artes Caacupé</p></div><div className="mobile-header-tools" role="group" aria-label="Acciones rápidas">
-        <SourceButton className="ghost-btn" aria-label="Imprimir / Guardar como PDF" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" /></SourceButton>
+        {auth.isSuperAdmin && <AnnouncementAction />}
         <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : "Administrar"} title={auth.isAdmin ? "Administradores" : "Administrar"}><LockKeyhole className="icon" /></a></SourceButton>
       </div></div>
       <nav className="main-nav" aria-label="Secciones">
@@ -87,7 +98,7 @@ function Index() {
         </div>}
         <div className="header-tools" role="group" aria-label="Herramientas">
         {auth.multiTenantReady && auth.email && <a className="church-manage-link" aria-label="Administrar iglesias" title="Administrar iglesias" href={`${import.meta.env.BASE_URL}iglesias`}><Building2 className="icon" /><span className="church-link-label">Iglesias</span></a>}
-        <SourceButton className="ghost-btn" aria-label="Imprimir / Guardar como PDF" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" /><span>Imprimir</span></SourceButton>
+        {auth.isSuperAdmin && <AnnouncementAction />}
         <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : "Administrar"} title={auth.isAdmin ? "Administradores" : "Administrar"}><LockKeyhole className="icon" /><span className="admin-label-full">{auth.isAdmin ? "Administradores" : "Administrar"}</span><span className="admin-label-short">Admin</span></a></SourceButton>
         </div>
       </div>

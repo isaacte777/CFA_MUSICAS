@@ -196,6 +196,21 @@
   font-size: 13px;
   flex-shrink: 0;
 }
+.header-tools .message-btn,
+.mobile-header-tools .admin-btn.message-btn {
+  background: var(--header-selected);
+  border-color: var(--header-selected);
+  color: var(--header-selected-foreground);
+  font-weight: 700;
+}
+.header-tools .message-btn:hover,
+.mobile-header-tools .admin-btn.message-btn:hover {
+  background: var(--header-selected);
+  border-color: var(--header-selected);
+  color: var(--header-selected-foreground);
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
 .admin-btn .icon, .admin-btn.is-admin .icon { display: block; color: inherit; }
 .church-manage-link:hover, .header-tools .ghost-btn:hover, .admin-btn:hover {
   background: var(--header-hover);
@@ -210,10 +225,10 @@
 .mobile-tools-toggle { display: none; }
 .mobile-header-tools { display: none; }
 @media (max-width: 1500px) {
-  .header-tools .church-link-label, .header-tools .ghost-btn > span, .admin-label-full { display: none; }
+  .header-tools .church-link-label, .header-tools .ghost-btn > span, .header-tools .message-btn > span, .admin-label-full { display: none; }
   .admin-label-short { display: inline; }
   .church-select-trigger { width: 160px; max-width: 160px; }
-  .church-manage-link, .header-tools .ghost-btn { width: 40px; min-width: 40px; padding: 0; }
+  .church-manage-link, .header-tools .ghost-btn, .header-tools .message-btn { width: 40px; min-width: 40px; padding: 0; }
   .header-actions { gap: 8px; }
   .header-tools { gap: 6px; }
 }
@@ -230,9 +245,9 @@
   }
   .brand { gap: 8px; }
   .brand-logo { width: 38px; height: 38px; }
-  .header-tools .church-link-label, .header-tools .ghost-btn > span, .admin-label-full { display: none; }
+  .header-tools .church-link-label, .header-tools .ghost-btn > span, .header-tools .message-btn > span, .admin-label-full { display: none; }
   .admin-label-short { display: none; }
-  .church-manage-link, .header-tools .ghost-btn, .header-actions .admin-btn { width: 36px; min-width: 36px; padding: 0; }
+  .church-manage-link, .header-tools .ghost-btn, .header-tools .message-btn, .header-actions .admin-btn { width: 36px; min-width: 36px; padding: 0; }
   .church-switcher { gap: 4px; }
   .church-select-trigger { width: 112px; max-width: 112px; }
   .header-actions { gap: 5px; }
@@ -357,6 +372,16 @@
   }
   .mobile-header-tools .ghost-btn:hover,
   .mobile-header-tools .admin-btn:hover { background: var(--header-hover); }
+  .mobile-header-tools .admin-btn.message-btn {
+    width: 34px;
+    min-width: 34px;
+    padding: 0;
+    background: var(--header-selected);
+    border-color: var(--header-selected);
+    color: var(--header-selected-foreground);
+  }
+  .mobile-header-tools .admin-btn.message-btn:hover { background: var(--header-selected); }
+  .mobile-header-tools .message-btn > span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .header-actions, .mobile-tools-toggle .icon { transition: none; }

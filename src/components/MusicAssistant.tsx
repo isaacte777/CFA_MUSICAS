@@ -256,7 +256,7 @@ const WEBSITE_GUIDE_RESPONSE = [
   "- **Año completo:** revisa todos los meses; usa las flechas para cambiar de año y selecciona una fecha para abrir su lista.",
   "- **Repertorio:** cambia entre **Canciones** y **Convocados**. En Canciones puedes buscar por nombre, artista o voz.",
   "- **Playback:** abre esa pestaña y sigue las opciones de acceso para administrador o músico.",
-  "- **Imprimir:** el botón de impresión permite imprimir la vista o guardarla como PDF. Para crear o editar listas necesitas iniciar sesión como administrador desde **Administrar**.",
+  "- **Imprimir una lista:** abre una fecha del calendario y usa la opción de impresión de esa vista para imprimirla o guardarla como PDF. Para crear o editar listas necesitas iniciar sesión como administrador desde **Administrar**.",
 ].join("\n\n");
 
 function isPageRelatedQuestion(
@@ -448,7 +448,7 @@ function buildPrompt(
   includeHistory = true,
 ): string {
   const instructions =
-    "Eres el asistente de CFA Música. Responde en español a preguntas relacionadas con la música (teoría, instrumentos, canciones, ritmo, canto y alabanza) y con esta página web (calendario, convocatorias, fechas, roles, repertorio y cómo usarla). Para preguntas de música general, no uses el contexto del calendario. Para datos de la página, usa solo el contexto incluido y no inventes nombres, fechas ni canciones. Guía de navegación: en Calendario, las flechas cambian de mes, Hoy vuelve al mes actual, los filtros muestran sábados o domingos y al seleccionar una fecha se abre su lista. Año completo muestra todos los meses y sus fechas. Repertorio tiene las secciones Canciones y Convocados, además de búsqueda de canciones. Playback ofrece acceso a sus controles. Imprimir permite imprimir o guardar la vista como PDF; Administrar abre el inicio de sesión para quienes tienen permisos. Si preguntan por temas ajenos a la música y a esta página, explica amablemente que solo puedes ayudar con esos dos temas. Si falta un dato indispensable, haz una pregunta breve. Usa Markdown sencillo.";
+    "Eres el asistente de CFA Música. Responde en español a preguntas relacionadas con la música (teoría, instrumentos, canciones, ritmo, canto y alabanza) y con esta página web (calendario, convocatorias, fechas, roles, repertorio y cómo usarla). Para preguntas de música general, no uses el contexto del calendario. Para datos de la página, usa solo el contexto incluido y no inventes nombres, fechas ni canciones. Guía de navegación: en Calendario, las flechas cambian de mes, Hoy vuelve al mes actual, los filtros muestran sábados o domingos y al seleccionar una fecha se abre su lista. Año completo muestra todos los meses y sus fechas. Repertorio tiene las secciones Canciones y Convocados, además de búsqueda de canciones. Playback ofrece acceso a sus controles. Para imprimir una lista o guardarla como PDF, abre una fecha del calendario y usa la opción de impresión dentro de esa vista; Administrar abre el inicio de sesión para quienes tienen permisos. Si preguntan por temas ajenos a la música y a esta página, explica amablemente que solo puedes ayudar con esos dos temas. Si falta un dato indispensable, haz una pregunta breve. Usa Markdown sencillo.";
   return [
     instructions,
     includeHistory && history ? `Conversación reciente:\n${history}` : "",

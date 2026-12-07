@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { deleteAnnouncement, listAnnouncements, saveAnnouncement, type Announcement, type DisplayMode } from '@/lib/announcements';
 import '@/components/announcements.css';
@@ -48,7 +49,10 @@ export function AnnouncementManager() {
         <input id="ann-times" type="number" min={1} max={100} value={form.max_views} onChange={e => setForm({ ...form, max_views: Math.min(100, Math.max(1, Number(e.target.value) || 1)) })} />
       </>}
       <label className="announcement-check"><input type="checkbox" checked={form.active} onChange={e => setForm({ ...form, active: e.target.checked })} /> Activo</label>
-      <Button variant="source" size="source" className="primary-btn wide" disabled={busy}>{editing ? 'Guardar cambios' : 'Publicar aviso'}</Button>
+      <Button variant="source" size="source" className="primary-btn wide announcement-submit" disabled={busy}>
+        <Send className="icon" aria-hidden="true" />
+        {busy ? editing ? 'Guardando aviso…' : 'Publicando aviso…' : editing ? 'Guardar cambios' : 'Publicar aviso'}
+      </Button>
       {editing && <Button variant="source" size="source" type="button" className="account-link" onClick={() => { setEditing(undefined); setForm(empty); }}>Cancelar edición</Button>}
     </form>
     <ul className="announcement-list">
