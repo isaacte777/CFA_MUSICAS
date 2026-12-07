@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Send } from 'lucide-react';
+import { Megaphone, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { deleteAnnouncement, listAnnouncements, saveAnnouncement, type Announcement, type DisplayMode } from '@/lib/announcements';
 import '@/components/announcements.css';
@@ -13,9 +13,14 @@ export function AnnouncementManager() {
   const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState<string | undefined>();
   const [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   async function load() {
+    setLoading(true);
+    setLoadError('');
     try { setItems(await listAnnouncements(false)); setError(''); }
-    catch { setError('No se pudieron cargar los avisos.'); }
+    catch { setLoadError('No se pudieron cargar los avisos. Comprueba tu conexión e inténtalo de nuevo.'); }
+    finally { setLoading(false); }
   }
   useEffect(() => { void load(); }, []);
   async function submit(e: FormEvent) {
@@ -31,14 +36,27 @@ export function AnnouncementManager() {
     try { await fn(); await load(); } catch { setError('No se pudo completar la acción.'); } finally { setBusy(false); }
   }
   return <section className="announcement-manager">
-    <h2>Avisos para usuarios</h2>
-    {error && <p className="form-error" role="alert">{error}</p>}
-    <form className="auth-form" onSubmit={submit}>
+    <header className="announcement-manager-header">
+      <span className="announcement-manager-icon"><Megaphone aria-hidden="true" /></span>
+      <div>
+        <p className="announcement-eyebrow">MENSAJES PARA USUARIOS</p>
+        <h2 id="announcement-manager-title">Centro de avisos</h2>
+        <p className="announcement-description">Publica novedades para quienes usan CFA Músicas.</p>
+      </div>
+    </header>
+    {error && <p className="form-error announcement-error" role="alert">{error}</p>}
+    <form className="auth-form announcement-form" onSubmit={submit}>
+      <div className="announcement-section-heading">
+        <div>
+          <h3>{editing ? 'Editar aviso' : 'Crear un aviso'}</h3>
+          <p>Completa el contenido y elige cuándo volver a mostrarlo.</p>
+        </div>
+      </div>
       <label htmlFor="ann-title">Título</label>
-      <input id="ann-title" maxLength={160} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} />
+      <input id="ann-title" maxLength={160} required value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} />
       <label htmlFor="ann-body">Mensaje</label>
-      <textarea id="ann-body" rows={4} maxLength={4000} value={form.body} onChange={e => setForm({ ...form, body: e.target.value })} />
-      <label htmlFor="ann-mode">¿Cuántas veces se muestra?</label>
+      <textarea id="ann-body" rows={4} maxLength={4000} required value={form.body} onChange={e => setForm({ ...form, body: e.target.value })} />
+      <label htmlFor="ann-mode">Frecuencia de visualización</label>
       <select id="ann-mode" value={form.display_mode} onChange={e => setForm({ ...form, display_mode: e.target.value as DisplayMode })}>
         <option value="once">Una sola vez</option>
         <option value="times">Un número de veces</option>
@@ -48,23 +66,41 @@ export function AnnouncementManager() {
         <label htmlFor="ann-times">Número de veces</label>
         <input id="ann-times" type="number" min={1} max={100} value={form.max_views} onChange={e => setForm({ ...form, max_views: Math.min(100, Math.max(1, Number(e.target.value) || 1)) })} />
       </>}
-      <label className="announcement-check"><input type="checkbox" checked={form.active} onChange={e => setForm({ ...form, active: e.target.checked })} /> Activo</label>
+      <label className="announcement-check"><input type="checkbox" checked={form.active} onChange={e => setForm({ ...form, active: e.target.checked })} /> Publicar como activo</label>
       <Button variant="source" size="source" className="primary-btn wide announcement-submit" disabled={busy}>
         <Send className="icon" aria-hidden="true" />
         {busy ? editing ? 'Guardando aviso…' : 'Publicando aviso…' : editing ? 'Guardar cambios' : 'Publicar aviso'}
       </Button>
-      {editing && <Button variant="source" size="source" type="button" className="account-link" onClick={() => { setEditing(undefined); setForm(empty); }}>Cancelar edición</Button>}
+      {editing && <Button variant="source" size="source" type="button" className="announcement-cancel" onClick={() => { setEditing(undefined); setForm(empty); }}>Cancelar edición</Button>}
     </form>
-    <ul className="announcement-list">
-      {items.map(a => <li key={a.id}>
-        <strong>{a.title}</strong>
-        <span>{modeLabel(a)} · {a.active ? 'Activo' : 'Pausado'}</span>
+    <section className="announcement-existing" aria-labelledby="announcement-existing-title">
+      <div className="announcement-section-heading">
         <div>
-          <Button variant="source" size="source" type="button" className="account-link" disabled={busy} onClick={() => { setEditing(a.id); setForm({ title: a.title, body: a.body, display_mode: a.display_mode, max_views: a.max_views, active: a.active }); }}>Editar</Button>
-          <Button variant="source" size="source" type="button" className="account-link" disabled={busy} onClick={() => act(() => saveAnnouncement({ ...a, active: !a.active }, a.id))}>{a.active ? 'Pausar' : 'Activar'}</Button>
-          <Button variant="source" size="source" type="button" className="account-link" disabled={busy} onClick={() => { if (confirm('¿Eliminar este aviso?')) void act(() => deleteAnnouncement(a.id)); }}>Eliminar</Button>
+          <h3 id="announcement-existing-title">Avisos existentes</h3>
+          <p>Administra los mensajes publicados y pausados.</p>
         </div>
-      </li>)}
-    </ul>
+        {!loading && <span className="announcement-count">{items.length}</span>}
+      </div>
+      {loading ? <p className="announcement-list-state" role="status">Cargando avisos…</p> : loadError ? <div className="announcement-load-error" role="alert">
+        <p>{loadError}</p>
+        <Button variant="source" size="source" type="button" className="announcement-action" disabled={busy} onClick={() => void load()}>Reintentar</Button>
+      </div> : items.length ? <ul className="announcement-list">
+        {items.map(a => <li key={a.id}>
+          <div className="announcement-item-copy">
+            <strong>{a.title}</strong>
+            <p>{a.body}</p>
+          </div>
+          <div className="announcement-item-meta">
+            <span className={`announcement-status${a.active ? ' is-active' : ' is-paused'}`}>{a.active ? 'Activo' : 'Pausado'}</span>
+            <span>{modeLabel(a)}</span>
+          </div>
+          <div className="announcement-item-actions">
+            <Button variant="source" size="source" type="button" className="announcement-action" disabled={busy} onClick={() => { setEditing(a.id); setForm({ title: a.title, body: a.body, display_mode: a.display_mode, max_views: a.max_views, active: a.active }); }}>Editar</Button>
+            <Button variant="source" size="source" type="button" className="announcement-action" disabled={busy} onClick={() => act(() => saveAnnouncement({ ...a, active: !a.active }, a.id))}>{a.active ? 'Pausar' : 'Activar'}</Button>
+            <Button variant="source" size="source" type="button" className="announcement-action is-danger" disabled={busy} onClick={() => { if (confirm('¿Eliminar este aviso?')) void act(() => deleteAnnouncement(a.id)); }}>Eliminar</Button>
+          </div>
+        </li>)}
+      </ul> : <p className="announcement-list-state">Todavía no hay avisos. Publica el primero con el formulario.</p>}
+    </section>
   </section>;
 }

@@ -4,7 +4,6 @@ import { LockKeyhole, LogOut, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAdminAuth } from './AdminAuthProvider';
-import { AnnouncementManager } from './AnnouncementManager';
 import { adminLoginSchema } from '@/lib/admin-login-validation';
 
 export function AdminDialog({ onClose }: { onClose?: () => void } = {}) {
@@ -51,10 +50,9 @@ export function AdminDialog({ onClose }: { onClose?: () => void } = {}) {
     {auth.loading ? <p className="account-note">Verificando acceso…</p> : auth.email ? <>
       <p className="account-email">{auth.email}</p>
       {auth.isSuperAdmin ? <p className="account-note">Super Admin del catálogo global.</p> : auth.isChurchAdmin ? <p className="account-note">Administrador de {auth.churches.find(church => church.id === auth.activeChurchId)?.name ?? 'tu iglesia'}.</p> : auth.churches.length ? <p className="account-note">Músico de {auth.churches.find(church => church.id === auth.activeChurchId)?.name ?? 'tu iglesia'}.</p> : <p className="account-note">Aún no perteneces a una iglesia.</p>}
-      {auth.isSuperAdmin && <AnnouncementManager />}
-      {auth.multiTenantReady && <a className="account-link" href={`${import.meta.env.BASE_URL}iglesias`}>Administrar iglesias</a>}
-      {onClose ? <Button variant="source" size="source" className="primary-btn wide" onClick={onClose}>Volver al calendario</Button> : <Button variant="source" size="source" asChild className="primary-btn wide"><Link to="/">Volver al calendario</Link></Button>}
-      <Button variant="source" size="source" className="account-link" onClick={async () => { await supabase.auth.signOut(); await auth.refresh(); }}><LogOut className="icon" />Cerrar sesión</Button>
+      {!onClose && auth.multiTenantReady && <a className="account-link" href={`${import.meta.env.BASE_URL}iglesias`}>Administrar iglesias</a>}
+      {!onClose && <Button variant="source" size="source" asChild className="primary-btn wide"><Link to="/">Volver al calendario</Link></Button>}
+      <Button variant="source" size="source" className={`account-link admin-signout${onClose ? ' wide' : ''}`} onClick={async () => { await supabase.auth.signOut(); await auth.refresh(); }}><LogOut className="icon" />Cerrar sesión</Button>
     </> : <form className="auth-form" onSubmit={submit}>
       <label htmlFor="admin-email">Correo electrónico</label>
       <input id="admin-email" type="email" autoComplete="email" maxLength={254} value={email} onChange={e => setEmail(e.target.value)} required />
