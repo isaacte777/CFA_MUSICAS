@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { MessageCircle, Send, X } from "lucide-react";
-import { longDate, parseDate, type Service } from "@/lib/cfa-data";
+import { CalendarDays, MessageCircle, Music2, Send, X } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { longDate, MONTHS, parseDate, type Service } from "@/lib/cfa-data";
 import { useLibraryPeople, type LibrarySong } from "@/lib/library-data";
 import { listGlobalSongs } from "@/lib/tenant.functions";
 
@@ -12,6 +14,8 @@ const MAX_CONTEXT_LENGTH = 2_200;
 const MAX_MESSAGE_LENGTH = 2_900;
 const MAX_REQUEST_BYTES = 5_700;
 const MAX_SCHEDULE_LENGTH = 1_500;
+const MAX_HISTORY_LENGTH = 700;
+const RECENT_MESSAGE_COUNT = 6;
 
 type ServiceRow = { date: string; content: Service };
 type ConvocationSong = { name: string; note: string };
@@ -82,13 +86,13 @@ function isSamePerson(assignment: string, selectedPerson: string): boolean {
   const selectedWords = words(selectedPerson);
   if (assignmentWords.length === 0 || selectedWords.length === 0) return false;
 
-  const firstNamesMatch = matchesPersonWord(assignmentWords[0], selectedWords[0]);
+  const firstNamesMatch = matchesPersonWord(assignmentWords[0]!, selectedWords[0]!);
   if (!firstNamesMatch) return false;
   if (assignmentWords.length === 1 || selectedWords.length === 1) return true;
 
   return matchesPersonWord(
-    assignmentWords[assignmentWords.length - 1],
-    selectedWords[selectedWords.length - 1],
+    assignmentWords[assignmentWords.length - 1]!,
+    selectedWords[selectedWords.length - 1]!,
   );
 }
 
@@ -189,13 +193,35 @@ function getConvocationDetails(
 }
 
 function isConvocationLookup(question: string): boolean {
-  return /\b(convocad\w*|asignad\w*|me toca|mi turno|mi convocatoria|mi servicio)\b/.test(
-    normalizeText(question),
+  const normalized = normalizeText(question);
+  return (
+    /\b(convocad\w*|asignad\w*|me toca|me tocan|mi turno|mis turnos|mi convocatoria|mis convocatorias|mi servicio|mis servicios|mis fechas)\b/.test(
+      normalized,
+    ) ||
+    /\b(?:cuando|que dias?|que fechas?|en que fechas?)\s+(?:me\s+)?(?:toco|canto|participo|sirvo)\b/.test(
+      normalized,
+    )
   );
 }
 
 function isSongLookup(question: string): boolean {
-  return /\b(cancion(?:es)?|temas|repertorio)\b/.test(normalizeText(question));
+  return /\b(cancion(?:es)?|temas|repertorio|que (?:tocamos|cantamos|toco|canto))\b/.test(
+    normalizeText(question),
+  );
+}
+
+function isMentionedDate(date: string, question: string): boolean {
+  const normalized = normalizeText(question);
+  const parsed = parseDate(date);
+  const day = parsed.getDate();
+  const month = parsed.getMonth() + 1;
+  const monthName = normalizeText(MONTHS[parsed.getMonth()] ?? "");
+  return (
+    normalized.includes(date) ||
+    normalized.includes(monthName) ||
+    new RegExp(`\\b${day}\\s+de\\s+${monthName}\\b`).test(normalized) ||
+    new RegExp(`\\b${day}[/-]${month}\\b`).test(normalized)
+  );
 }
 
 function isPageRelatedQuestion(
@@ -238,7 +264,7 @@ function buildContext(
   question: string,
 ): string {
   const yearRows = rows.filter((row) => row.date.startsWith(`${year}-`));
-  const matchingRows = yearRows.filter((row) => {
+  const personRows = yearRows.filter((row) => {
     const people = [
       ...row.content.roles.flatMap((role) => splitPeople(role.person)),
       ...row.content.voces.flatMap((voice) => splitPeople(voice)),
@@ -248,7 +274,10 @@ function buildContext(
     ];
     return people.some((person) => isMentionedPerson(person, question));
   });
-  const filterToMentionedPerson = matchingRows.length > 0;
+  const matchingRows = yearRows.filter(
+    (row) => personRows.includes(row) || isMentionedDate(row.date, question),
+  );
+  const filterToMentionedPerson = personRows.length > 0;
   const contextRows = matchingRows.length ? matchingRows : yearRows;
   const repertoireRows = contextRows;
   const prioritizedRows = contextRows;
@@ -346,7 +375,52 @@ function buildContext(
     ? "\n[Hay convocatorias del nombre consultado que no cupieron completas; no concluyas que no existe otra fecha.]"
     : "";
 
-  return `${header}\n\nCalendario${matchingRows.length ? `; primero los servicios coincidentes con el nombre consultado (${matchingRows.length})` : ""}:\n${scheduleLines.join("\n")}${repertoireHeader}${repertoireText || "No hay canciones cargadas."}${omittedNote}${matchingNote}`;
+  return `${header}\n\nCalendario${matchingRows.length ? `; servicios relacionados con la consulta (${matchingRows.length})` : ""}:\n${scheduleLines.join("\n")}${repertoireHeader}${repertoireText || "No hay canciones cargadas."}${omittedNote}${matchingNote}`;
+}
+
+function AssistantText({ content }: { content: string }) {
+  return (
+    <div className="music-assistant-markdown">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          a: ({ children, ...props }) => (
+            <a {...props} target="_blank" rel="noopener noreferrer">
+              {children}
+            </a>
+          ),
+        }}
+      >
+        {content}
+      </ReactMarkdown>
+    </div>
+  );
+}
+
+function recentHistory(messages: ChatMessage[]): string {
+  const history = messages
+    .slice(-RECENT_MESSAGE_COUNT)
+    .map((item) => `${item.role === "user" ? "Usuario" : "Asistente"}: ${item.content}`)
+    .join("\n");
+  return history.length > MAX_HISTORY_LENGTH ? history.slice(-MAX_HISTORY_LENGTH) : history;
+}
+
+function buildPrompt(
+  message: string,
+  context: string,
+  history: string,
+  includeHistory = true,
+): string {
+  const instructions =
+    "Eres el asistente de esta página de CFA Música. Responde en español exclusivamente preguntas sobre sus convocatorias, fechas, roles, voces, canciones y notas, usando solo los datos incluidos. No respondas preguntas generales de música, teoría, acordes, cocina ni otros temas; indica que solo puedes ayudar con la información de esta página. Si falta un dato indispensable, haz una pregunta breve. No inventes datos ni afirmes que no hay convocatorias si el contexto está truncado. Usa Markdown sencillo.";
+  return [
+    instructions,
+    includeHistory && history ? `Conversación reciente:\n${history}` : "",
+    context,
+    `Pregunta: ${message}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: number }) {
@@ -373,6 +447,17 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
     },
   ]);
   const [error, setError] = useState("");
+  const messagesRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (open) inputRef.current?.focus();
+  }, [open]);
+
+  useEffect(() => {
+    const container = messagesRef.current;
+    if (open && container) container.scrollTop = container.scrollHeight;
+  }, [error, messages, open, sending]);
 
   async function sendQuestion(rawMessage = question) {
     const message = rawMessage.trim();
@@ -400,9 +485,12 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
     }
 
     if (pendingConvocationQuestion || isConvocationQuestion) {
-      const assignedMatches = findPersonMatches(message, assignedPeople);
+      const personSearchText = pendingConvocationQuestion
+        ? message.replace(/^(?:hola[,!\s]*)?(?:me llamo|mi nombre es|soy)\s+/i, "").trim()
+        : message;
+      const assignedMatches = findPersonMatches(personSearchText, assignedPeople);
       const personMatches =
-        assignedMatches.length > 0 ? assignedMatches : findPersonMatches(message, people);
+        assignedMatches.length > 0 ? assignedMatches : findPersonMatches(personSearchText, people);
       if (personMatches.length > 1) {
         setQuestion("");
         setPendingConvocationQuestion(pendingConvocationQuestion || message);
@@ -497,11 +585,11 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
 
     try {
       const context = buildContext(rows, year, catalogQuery.data ?? [], message);
-      const prompt = [
-        "Responde en español usando solo los datos incluidos. Si preguntan por una persona, indica cada fecha/servicio y su rol o voz; incluye canciones y notas pertinentes. Si hay varias personas con el mismo nombre, acláralo. No inventes datos ni afirmes que no hay convocatorias si el contexto indica que se truncó.",
-        context,
-        `Pregunta: ${message}`,
-      ].join("\n\n");
+      const history = recentHistory(messages);
+      let prompt = buildPrompt(message, context, history);
+      if (prompt.length > MAX_MESSAGE_LENGTH && history) {
+        prompt = buildPrompt(message, context, history, false);
+      }
       const body = JSON.stringify({ message: prompt });
       if (prompt.length > MAX_MESSAGE_LENGTH) {
         throw new Error("La pregunta y el contexto superan el límite del asistente.");
@@ -547,9 +635,14 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
           aria-labelledby="music-assistant-title"
         >
           <header className="music-assistant-header">
-            <div>
-              <h2 id="music-assistant-title">Asistente CFA Música</h2>
-              <p>Consulta convocatorias, roles y canciones de {year}</p>
+            <div className="music-assistant-identity">
+              <span className="music-assistant-symbol" aria-hidden="true">
+                <Music2 />
+              </span>
+              <div>
+                <h2 id="music-assistant-title">Asistente CFA Música</h2>
+                <p>Calendario {year} y ayuda musical</p>
+              </div>
             </div>
             <button
               type="button"
@@ -560,14 +653,16 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
               <X aria-hidden="true" />
             </button>
           </header>
-          <div className="music-assistant-messages" aria-live="polite">
+          <div className="music-assistant-messages" aria-live="polite" ref={messagesRef}>
             {messages.map((item, index) =>
               item.convocations ? (
                 <article
                   key={`${item.role}-${index}`}
                   className="music-assistant-message assistant music-assistant-convocations"
                 >
-                  <p className="music-assistant-convocations-intro">{item.content}</p>
+                  <div className="music-assistant-convocations-intro">
+                    <AssistantText content={item.content} />
+                  </div>
                   {item.convocations.map((service, serviceIndex) => (
                     <section
                       key={`${service.date}-${serviceIndex}`}
@@ -600,16 +695,46 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
                     </section>
                   ))}
                 </article>
+              ) : item.role === "assistant" ? (
+                <div key={`${item.role}-${index}`} className="music-assistant-message assistant">
+                  <AssistantText content={item.content} />
+                </div>
               ) : (
-                <p key={`${item.role}-${index}`} className={`music-assistant-message ${item.role}`}>
+                <p key={`${item.role}-${index}`} className="music-assistant-message user">
                   {item.content}
                 </p>
               ),
             )}
+            {messages.length === 1 && !sending && (
+              <div className="music-assistant-suggestions" aria-label="Preguntas sugeridas">
+                <button
+                  type="button"
+                  onClick={() => void sendQuestion("¿En qué fechas estoy convocado?")}
+                >
+                  <CalendarDays aria-hidden="true" />
+                  Mis convocatorias
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void sendQuestion("¿Qué canciones hay en el calendario?")}
+                >
+                  <Music2 aria-hidden="true" />
+                  Canciones del calendario
+                </button>
+              </div>
+            )}
             {sending && (
-              <p className="music-assistant-message assistant" role="status">
-                Consultando las listas…
-              </p>
+              <div
+                className="music-assistant-message assistant music-assistant-thinking"
+                role="status"
+              >
+                <span>Preparando respuesta</span>
+                <span className="music-assistant-dots" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              </div>
             )}
             {catalogQuery.isError && (
               <p className="music-assistant-error" role="status">
@@ -635,6 +760,7 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
             </label>
             <input
               id="music-assistant-question"
+              ref={inputRef}
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
               maxLength={MAX_QUESTION_LENGTH}
