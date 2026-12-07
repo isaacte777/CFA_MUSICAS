@@ -22,7 +22,11 @@
 .announcement-form input:not([type="checkbox"]), .announcement-form textarea, .announcement-form select { box-sizing: border-box; width: 100%; min-height: 46px; padding: 11px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; font-size: 14px; }
 .announcement-form textarea { min-height: 112px; resize: vertical; line-height: 1.5; }
 .announcement-form input:focus, .announcement-form textarea:focus, .announcement-form select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-.announcement-form .announcement-check { display: flex; align-items: center; gap: 10px; min-height: 38px; margin-top: 4px; cursor: pointer; user-select: none; font-size: 13px; font-weight: 600; color: var(--ink); }
+.announcement-display-options { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: 12px; align-items: end; }
+.announcement-frequency { min-width: 0; max-width: 320px; }
+.announcement-form .announcement-frequency label { display: block; margin: 3px 0 9px; }
+.announcement-form .announcement-frequency select { max-width: 320px; }
+.announcement-form .announcement-check { display: flex; align-items: center; justify-self: end; gap: 8px; min-width: 0; min-height: 46px; margin: 0; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--paper); white-space: nowrap; cursor: pointer; user-select: none; font-size: 13px; font-weight: 600; color: var(--ink); }
 .announcement-check input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; border: 1.5px solid var(--line-strong); border-radius: 5px; background: var(--paper); display: grid; place-content: center; margin: 0; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease; }
 .announcement-check input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
 .announcement-check input[type="checkbox"]:checked::before { content: ""; width: 9px; height: 5px; border-left: 2px solid white; border-bottom: 2px solid white; transform: rotate(-45deg) translate(1px, -1px); }
@@ -59,6 +63,8 @@
   .announcement-manager-icon { width: 42px; height: 42px; flex-basis: 42px; border-radius: 13px; }
   .announcement-manager-header h2 { font-size: 21px; }
   .announcement-form { margin-top: 16px; padding: 16px 13px; }
+  .announcement-display-options { grid-template-columns: minmax(0,1fr) max-content; gap: 8px; }
+  .announcement-form .announcement-check { gap: 6px; padding: 0 8px; font-size: 11px; }
   .announcement-list li { grid-template-columns: minmax(0,1fr); gap: 8px; padding: 12px; }
   .announcement-item-meta { justify-content: flex-start; }
   .announcement-item-actions { grid-column: auto; }

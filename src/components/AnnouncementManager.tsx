@@ -73,17 +73,21 @@ export function AnnouncementManager() {
       <input id="ann-title" maxLength={160} required value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} />
       <label htmlFor="ann-body">Mensaje</label>
       <textarea id="ann-body" rows={4} maxLength={4000} required value={form.body} onChange={e => setForm({ ...form, body: e.target.value })} />
-      <label htmlFor="ann-mode">Frecuencia de visualización</label>
-      <select id="ann-mode" value={form.display_mode} onChange={e => setForm({ ...form, display_mode: e.target.value as DisplayMode })}>
-        <option value="once">Una sola vez</option>
-        <option value="times">Un número de veces</option>
-        <option value="always">Siempre</option>
-      </select>
+      <div className="announcement-display-options">
+        <div className="announcement-frequency">
+          <label htmlFor="ann-mode">Frecuencia de visualización</label>
+          <select id="ann-mode" value={form.display_mode} onChange={e => setForm({ ...form, display_mode: e.target.value as DisplayMode })}>
+            <option value="once">Una sola vez</option>
+            <option value="times">Un número de veces</option>
+            <option value="always">Siempre</option>
+          </select>
+        </div>
+        <label className="announcement-check"><input type="checkbox" checked={form.active} onChange={e => setForm({ ...form, active: e.target.checked })} /> <span>Aviso activo</span></label>
+      </div>
       {form.display_mode === 'times' && <>
         <label htmlFor="ann-times">Número de veces</label>
         <input id="ann-times" type="number" min={1} max={100} value={form.max_views} onChange={e => setForm({ ...form, max_views: Math.min(100, Math.max(1, Number(e.target.value) || 1)) })} />
       </>}
-      <label className="announcement-check"><input type="checkbox" checked={form.active} onChange={e => setForm({ ...form, active: e.target.checked })} /> <span>Publicar como activo</span></label>
       <Button variant="source" size="source" className="primary-btn wide announcement-submit" disabled={busy}>
         <Send className="icon" aria-hidden="true" />
         {busy ? editing ? 'Guardando aviso…' : 'Publicando aviso…' : editing ? 'Guardar cambios' : 'Publicar aviso'}
