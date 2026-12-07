@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { ScheduleEditor } from '@/components/ScheduleEditor';
 import { SongLyricsButton } from '@/components/SongLyrics';
 import { RepertorioContent } from '@/routes/repertorio';
+import { ChurchesPage } from '@/routes/iglesias';
 import { PlaybackPanel } from '@/components/PlaybackPanel';
 import { MusicAssistant } from '@/components/MusicAssistant';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -46,7 +47,7 @@ function AnnouncementAction() {
   );
 }
 
-type Tab = 'calendar' | 'year' | 'repertorio' | 'playback';
+type Tab = 'calendar' | 'year' | 'repertorio' | 'playback' | 'churches';
 function Index() {
   const [period, setPeriod] = useState({ year: 2026, month: 10 });
   const [tab, setTab] = useState<Tab>('calendar');
@@ -97,7 +98,7 @@ function Index() {
           </Select>
         </div>}
         <div className="header-tools" role="group" aria-label="Herramientas">
-        {auth.multiTenantReady && auth.email && <a className="church-manage-link" aria-label="Administrar iglesias" title="Administrar iglesias" href={`${import.meta.env.BASE_URL}iglesias`}><Building2 className="icon" /><span className="church-link-label">Iglesias</span></a>}
+        {auth.multiTenantReady && auth.email && <button type="button" className={`church-manage-link ${tab === 'churches' ? 'active' : ''}`} aria-label="Administrar iglesias" title="Administrar iglesias" aria-pressed={tab === 'churches'} onClick={() => { setTab('churches'); setMobileToolsOpen(false); }}><Building2 className="icon" /><span className="church-link-label">Iglesias</span></button>}
         {auth.isSuperAdmin && <AnnouncementAction />}
         <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : "Administrar"} title={auth.isAdmin ? "Administradores" : "Administrar"}><LockKeyhole className="icon" /><span className="admin-label-full">{auth.isAdmin ? "Administradores" : "Administrar"}</span><span className="admin-label-short">Admin</span></a></SourceButton>
         </div>
@@ -139,6 +140,7 @@ function Index() {
       })}</div></section>}
       {tab === 'repertorio' && <section id="tab-repertorio" className="tab-panel active" role="tabpanel"><RepertorioContent inline /></section>}
       {tab === 'playback' && <section id="tab-playback" className="tab-panel active" role="tabpanel"><PlaybackPanel inline /></section>}
+      {tab === 'churches' && <section id="tab-churches" className="tab-panel active" role="tabpanel"><ChurchesPage inline /></section>}
     </main>
     <footer className="app-footer"><div className="footer-mark"><Music2 className="icon" /></div><p>CFA ARTES · Ministerio de alabanza y adoración</p></footer>
     <MusicAssistant rows={rows} year={period.year} />

@@ -583,13 +583,17 @@ code {
   padding: 0 12px;
   border: 1px solid var(--source-tone-37);
   border-radius: 10px;
+  background: transparent;
   color: var(--source-tone-38);
   font-size: 12px;
   font-weight: 600;
+  font-family: inherit;
   text-decoration: none;
+  cursor: pointer;
   transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
 }
 .church-manage-link:hover { background: var(--source-tone-36); border-color: var(--source-tone-39); box-shadow: var(--shadow-xs); transform: translateY(-1px); }
+.church-manage-link.active { background: var(--source-tone-36); border-color: var(--source-tone-39); }
 .church-manage-link:focus-visible, .ghost-btn:focus-visible, .admin-btn:focus-visible { outline: 2px solid var(--source-tone-30); outline-offset: 2px; }
 
 /* ─────────── SUB BAR ─────────── */
@@ -2471,6 +2475,7 @@ code {
 .ed-song-title-field > input { font-weight: 600; }
 .ed-song-suggestions { position: absolute; top: calc(100% + 6px); left: 0; z-index: 12; width: min(420px, calc(100vw - 48px)); max-height: 260px; overflow-y: auto; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: 0 12px 32px rgb(0 0 0 / 18%); }
 .ed-song-suggestions-hint { margin: 2px 6px 6px; color: var(--ink-3); font-size: 12px; }
+.ed-song-suggestions-empty { margin: 4px 6px; color: var(--ink-3); font-size: 13px; }
 .ed-song-suggestion { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
 .ed-song-suggestion:hover, .ed-song-suggestion:focus-visible { background: var(--canvas-2); outline: none; }
 .ed-song-suggestion-info { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -2566,6 +2571,7 @@ code {
 
 .church-form select, .church-inline-form select { min-width: 0; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; }
 .church-page { width: min(1120px, calc(100% - 32px)); min-height: 100dvh; margin: 0 auto; padding: 30px 0 56px; color: var(--ink); }
+.church-page.is-inline { min-height: 0; padding-top: 12px; }
 .church-page-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 22px; }
 .church-page-head > div, .church-section-title { display: flex; align-items: center; gap: 14px; }
 .church-page-head > div > .icon, .church-section-title > .icon, .invitation-intro > .icon, .invitation-state > .church-card > .icon { width: 30px; height: 30px; color: var(--accent); flex-shrink: 0; }

@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { useState, type FormEvent } from 'react';
@@ -31,7 +31,8 @@ export const Route = createFileRoute('/iglesias')({
   component: ChurchesPage,
 });
 
-function ChurchesPage() {
+export function ChurchesPage({ inline = false }: { inline?: boolean } = {}) {
+  const PageWrapper: 'div' | 'main' = inline ? 'div' : 'main';
   const auth = useAdminAuth();
   const queryClient = useQueryClient();
   const create = useServerFn(createChurch);
@@ -139,13 +140,13 @@ function ChurchesPage() {
     }
   }
 
-  if (auth.loading) return <main className="church-page"><p>Verificando sesión…</p></main>;
-  if (!auth.email) return <main className="church-page"><AdminDialog /></main>;
+  if (auth.loading) return <PageWrapper className={`church-page ${inline ? 'is-inline' : ''}`}><p>Verificando sesión…</p></PageWrapper>;
+  if (!auth.email) return <PageWrapper className={`church-page ${inline ? 'is-inline' : ''}`}><AdminDialog /></PageWrapper>;
 
-  return <main className="church-page">
+  return <PageWrapper className={`church-page ${inline ? 'is-inline' : ''}`}>
     <header className="church-page-head">
       <div><Building2 className="icon" /><div><h1>Iglesias</h1><p>Elige y administra el espacio de tu ministerio.</p></div></div>
-      <a href={`${import.meta.env.BASE_URL}`}>Volver al calendario</a>
+      {!inline && <Link to="/">Volver al calendario</Link>}
     </header>
 
     {error && <p className="church-feedback error" role="alert">{error}</p>}
@@ -215,5 +216,5 @@ function ChurchesPage() {
         </section>
       </section> : <section className="church-card"><h2>Elige o crea una iglesia</h2><p>Tu cuenta todavía no tiene una membresía. Puedes crear un espacio o aceptar una invitación.</p></section>}
     </>}
-  </main>;
+  </PageWrapper>;
 }

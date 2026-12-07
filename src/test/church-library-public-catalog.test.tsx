@@ -4,6 +4,7 @@ import { createElement, useState, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ScheduleEditor } from "@/components/ScheduleEditor";
 import { useChurchLibrary } from "@/lib/church-library";
+import { Route as IndexRoute } from "@/routes/index";
 import type { Service, Song } from "@/lib/cfa-data";
 import { importLibraryBackup, serializeLibraryBackup, type LibrarySong } from "@/lib/library-data";
 
@@ -13,14 +14,26 @@ const authState = vi.hoisted(() => ({
   isChurchAdmin: false,
   isSuperAdmin: false,
   activeChurchId: null as string | null,
+  email: "",
+  churches: [] as Array<{ id: string; name: string; role: "church_admin" | "musician" }>,
+  loading: false,
+  setActiveChurch: vi.fn(),
+  refresh: vi.fn(),
 }));
 const tenantFunctions = vi.hoisted(() => ({
+  cancelChurchInvitation: vi.fn(),
+  createChurch: vi.fn(),
+  createChurchInvitation: vi.fn(),
+  deleteChurchRosterEntry: vi.fn(),
+  listChurchInvitations: vi.fn(),
+  listChurchMembers: vi.fn(),
   listGlobalSongs: vi.fn(),
   listChurchRoster: vi.fn(),
+  removeChurchMember: vi.fn(),
+  renameChurch: vi.fn(),
   saveGlobalSong: vi.fn(),
   deleteGlobalSong: vi.fn(),
   saveChurchRosterEntry: vi.fn(),
-  deleteChurchRosterEntry: vi.fn(),
   importGlobalSongs: vi.fn(),
   importChurchRoster: vi.fn(),
 }));
@@ -58,6 +71,9 @@ describe("Public shared repertoire", () => {
       isChurchAdmin: false,
       isSuperAdmin: false,
       activeChurchId: null,
+      email: "",
+      churches: [],
+      loading: false,
     });
     importLibraryBackup(serializeLibraryBackup({ songs: [], people: [], roles: [] }));
     tenantFunctions.listGlobalSongs.mockReset().mockResolvedValue([sharedSong]);
@@ -75,6 +91,34 @@ describe("Public shared repertoire", () => {
 
     await waitFor(() => expect(result.current.songs).toEqual([sharedSong]));
     expect(tenantFunctions.listGlobalSongs).toHaveBeenCalledOnce();
+    client.clear();
+  });
+
+  it("opens church management in the main content area from the Iglesias button", async () => {
+    const activeChurchId = "4a537243-9e03-45e8-9835-7dbdbe956fe1";
+    const year = new Date().getFullYear();
+    authState.multiTenantReady = true;
+    authState.activeChurchId = activeChurchId;
+    authState.email = "musician@example.com";
+    authState.churches = [{ id: activeChurchId, name: "CFA Artes", role: "musician" }];
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(["services", activeChurchId, year], []);
+    client.setQueryData(["global-songs"], []);
+    const Component = IndexRoute.options.component;
+    if (!Component) throw new Error("Calendar component missing");
+
+    render(
+      <QueryClientProvider client={client}>
+        <Component />
+      </QueryClientProvider>,
+    );
+
+    const manageChurches = await screen.findByRole("button", { name: "Administrar iglesias" });
+    fireEvent.click(manageChurches);
+
+    const heading = await screen.findByRole("heading", { name: "Iglesias" });
+    expect(screen.getByRole("main")).toContainElement(heading);
+    expect(manageChurches).toHaveAttribute("aria-pressed", "true");
     client.clear();
   });
 
@@ -208,6 +252,62 @@ describe("Public shared repertoire", () => {
           link: existingSong.link,
           lyrics: existingSong.lyrics,
         }],
+      }],
+    });
+    client.clear();
+  });
+
+  it("can reuse a matching song already elsewhere in the service draft", async () => {
+    const songName = "Solo tú de un corazón";
+    const existingSong: Song = { ...sharedSong, name: songName, link: "https://youtu.be/example" };
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const onChange = vi.fn();
+    const value: Service = {
+      roles: [],
+      voces: [],
+      sections: [{
+        title: "ADORACIÓN",
+        songs: [
+          existingSong,
+          { name: "", source: "", lead: "", note: "", link: "", lyrics: "" },
+        ],
+      }],
+    };
+    function StatefulEditor() {
+      const [currentValue, setCurrentValue] = useState(value);
+      return <ScheduleEditor value={currentValue} onChange={next => {
+        onChange(next);
+        setCurrentValue(next);
+      }} />;
+    }
+
+    render(
+      <QueryClientProvider client={client}>
+        <StatefulEditor />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.change(screen.getAllByRole("textbox", { name: "Canción" })[1]!, {
+      target: { value: "solo tu" },
+    });
+    fireEvent.click(await screen.findByRole("option", { name: /Solo tú de un corazón/ }));
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      roles: [],
+      voces: [],
+      sections: [{
+        title: "ADORACIÓN",
+        songs: [
+          existingSong,
+          {
+            name: existingSong.name,
+            source: existingSong.source,
+            lead: existingSong.lead,
+            note: existingSong.note,
+            link: existingSong.link,
+            lyrics: existingSong.lyrics,
+          },
+        ],
       }],
     });
     client.clear();

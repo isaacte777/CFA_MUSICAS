@@ -30,10 +30,24 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
   const set = (patch: Partial<Service>) => onChange({ ...value, ...patch });
   const setSong = (s: number, j: number, patch: Partial<Song>) => set({ sections: value.sections.map((sec, i) => i !== s ? sec : { ...sec, songs: sec.songs.map((song, k) => k === j ? { ...song, ...patch } : song) }) });
   const addSongToSection = (s: number, song: LibrarySong) => set({ sections: value.sections.map((sec, i) => i !== s ? sec : { ...sec, songs: [...sec.songs, toSong(song)] }) });
-  const findSongSuggestions = (title: string) => {
+  const findSongSuggestions = (title: string, sectionIndex: number, songIndex: number) => {
     const query = normalizeSongSearch(title);
     if (query.length < 2) return [];
-    return library.songs
+    const songsInService: LibrarySong[] = value.sections.flatMap((section, currentSection) =>
+      section.songs.flatMap((song, currentSong) => currentSection === sectionIndex && currentSong === songIndex ? [] : [{
+        ...song,
+        id: `current-service-${currentSection}-${currentSong}`,
+        updatedAt: 0,
+        link: song.link ?? '',
+        lyrics: song.lyrics ?? '',
+      }]),
+    );
+    const candidates = new Map<string, LibrarySong>();
+    for (const song of [...library.songs, ...songsInService]) {
+      const identity = `${normalizeSongSearch(song.name)}::${normalizeSongSearch(song.source)}`;
+      if (!candidates.has(identity)) candidates.set(identity, song);
+    }
+    return [...candidates.values()]
       .filter(song => normalizeSongSearch(song.name).includes(query))
       .sort((a, b) => {
         const exactMatch = Number(normalizeSongSearch(b.name) === query) - Number(normalizeSongSearch(a.name) === query);
@@ -77,7 +91,9 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
           </div>
           {sec.songs.map((song, j) => {
             const isSuggestionRow = suggestionRow?.section === s && suggestionRow.song === j;
-            const suggestions = isSuggestionRow ? findSongSuggestions(song.name) : [];
+            const suggestionQuery = normalizeSongSearch(song.name);
+            const hasSuggestionQuery = isSuggestionRow && suggestionQuery.length >= 2;
+            const suggestions = hasSuggestionQuery ? findSongSuggestions(song.name, s, j) : [];
             const suggestionsId = `ed-song-suggestions-${s}-${j}`;
             return <div className="ed-song" key={j}>
               <div className="ed-song-title-field" onBlur={event => {
@@ -87,8 +103,8 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
                 <input
                   aria-label="Canción"
                   aria-autocomplete="list"
-                  aria-controls={suggestions.length ? suggestionsId : undefined}
-                  aria-expanded={suggestions.length > 0}
+                  aria-controls={hasSuggestionQuery ? suggestionsId : undefined}
+                  aria-expanded={hasSuggestionQuery}
                   value={song.name}
                   placeholder="Canción"
                   onFocus={() => setSuggestionRow({ section: s, song: j })}
@@ -97,39 +113,47 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
                     setSong(s, j, { name: event.target.value });
                   }}
                 />
-                {suggestions.length > 0 && <div className="ed-song-suggestions">
-                  <p className="ed-song-suggestions-hint">Canciones existentes con un título parecido:</p>
-                  <div id={suggestionsId} role="listbox" aria-label="Coincidencias del repertorio">
-                    {suggestions.map(existing => <button
-                      key={existing.id}
-                      type="button"
-                      role="option"
-                      aria-selected={false}
-                      className="ed-song-suggestion"
-                      onPointerDown={event => event.preventDefault()}
-                      onClick={() => {
-                        setSong(s, j, {
-                          name: existing.name,
-                          source: existing.source.trim() ? existing.source : song.source,
-                          lead: existing.lead.trim() ? existing.lead : song.lead,
-                          note: existing.note.trim() ? existing.note : song.note,
-                          link: existing.link.trim() ? existing.link : (song.link ?? ''),
-                          lyrics: existing.lyrics.trim() ? existing.lyrics : (song.lyrics ?? ''),
-                        });
-                        setSuggestionRow(null);
-                      }}
-                    >
-                      <span className="ed-song-suggestion-info">
-                        <strong>{existing.name}</strong>
-                        <small>{existing.source || 'Artista o fuente sin indicar'}</small>
-                      </span>
-                      <span className="ed-song-suggestion-details">
-                        {existing.note && <small>{existing.note}</small>}
-                        {existing.link.trim() && <small>Enlace</small>}
-                        {existing.lyrics.trim() && <small>Letra</small>}
-                      </span>
-                    </button>)}
-                  </div>
+                {hasSuggestionQuery && <div id={suggestionsId} className="ed-song-suggestions">
+                  {suggestions.length > 0 ? <>
+                    <p className="ed-song-suggestions-hint">Canciones existentes con un título parecido:</p>
+                    <div role="listbox" aria-label="Coincidencias del repertorio">
+                      {suggestions.map(existing => <button
+                        key={existing.id}
+                        type="button"
+                        role="option"
+                        aria-selected={false}
+                        className="ed-song-suggestion"
+                        onPointerDown={event => event.preventDefault()}
+                        onClick={() => {
+                          setSong(s, j, {
+                            name: existing.name,
+                            source: existing.source.trim() ? existing.source : song.source,
+                            lead: existing.lead.trim() ? existing.lead : song.lead,
+                            note: existing.note.trim() ? existing.note : song.note,
+                            link: existing.link.trim() ? existing.link : (song.link ?? ''),
+                            lyrics: existing.lyrics.trim() ? existing.lyrics : (song.lyrics ?? ''),
+                          });
+                          setSuggestionRow(null);
+                        }}
+                      >
+                        <span className="ed-song-suggestion-info">
+                          <strong>{existing.name}</strong>
+                          <small>{existing.source || 'Artista o fuente sin indicar'}</small>
+                        </span>
+                        <span className="ed-song-suggestion-details">
+                          {existing.note && <small>{existing.note}</small>}
+                          {existing.link.trim() && <small>Enlace</small>}
+                          {existing.lyrics.trim() && <small>Letra</small>}
+                        </span>
+                      </button>)}
+                    </div>
+                  </> : <p className="ed-song-suggestions-empty" role="status">
+                    {library.songsLoading
+                      ? 'Buscando en el repertorio…'
+                      : library.songsError
+                        ? 'No se pudo cargar el repertorio. Revisa el aviso de error.'
+                        : 'No encontramos coincidencias en el repertorio de esta iglesia y año.'}
+                  </p>}
                 </div>}
               </div>
               <input aria-label="Artista" value={song.source} placeholder="Artista" onChange={e => setSong(s, j, { source: e.target.value })} />
