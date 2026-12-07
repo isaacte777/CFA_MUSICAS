@@ -217,7 +217,7 @@ describe("MusicAssistant", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("allows music questions and questions about using the page", async () => {
+  it("answers music questions and gives a concrete guide to the page", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ reply: "La quinta justa de B es **F#**." }),
@@ -240,12 +240,17 @@ describe("MusicAssistant", () => {
     expect(container.querySelector(".music-assistant-markdown strong")?.textContent).toBe("F#");
     expect(fetchMock).toHaveBeenCalledOnce();
 
-    fireEvent.change(input, { target: { value: "¿Cómo se usa esta página?" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     const [, request] = fetchMock.mock.calls[0] as [string, RequestInit];
     const body = JSON.parse(String(request.body)) as { message: string };
-    expect(body.message).toContain("preguntas relacionadas con la música");
+    expect(body.message).toContain("Guía de navegación");
+
+    fireEvent.change(input, { target: { value: "¿Cómo se usa esta página?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
+    expect(await screen.findByText("Guía rápida de CFA Música:")).toBeInTheDocument();
+    expect(screen.getByText(/las flechas para cambiar de mes/)).toBeInTheDocument();
+    expect(screen.getByText("Año completo:")).toBeInTheDocument();
+    expect(screen.getByText("Playback:")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 
   it("prioritizes services matching a person's name and includes assignments and song notes without lyrics", async () => {
