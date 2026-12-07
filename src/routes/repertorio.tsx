@@ -109,18 +109,20 @@ export function RepertorioContent({ inline = false }: { inline?: boolean }) {
   }
 
   async function syncLocalCatalog() {
-    if (!window.confirm('Se completará el catálogo compartido con las canciones guardadas en este dispositivo. Los datos que ya están cargados en Supabase se conservarán. ¿Continuar?')) return;
+    if (!window.confirm('Se completarán únicamente los datos faltantes de canciones que ya existen en el catálogo global, usando este dispositivo como respaldo. No se agregarán canciones ausentes ni se restaurarán canciones eliminadas. ¿Continuar?')) return;
     setSyncingLocalCatalog(true);
     setBackupFeedback(null);
     try {
       const result = await library.syncLocalSongsToGlobal();
       setBackupFeedback({
-        kind: result.localHasDetails ? 'success' : 'error',
-        message: !result.localHasDetails
-          ? 'Este dispositivo no tiene letras, tonalidades ni enlaces locales para enviar. Ejecuta esta acción en el navegador donde todavía aparece el repertorio completo.'
-          : result.imported
-            ? `Se compartieron ${result.imported} canciones con sus letras, tonalidades y enlaces.`
-            : 'Los datos de este dispositivo ya están en el catálogo compartido.',
+        kind: 'success',
+        message: !result.matchedSongs
+          ? 'No hay coincidencias con el catálogo actual. No se agregaron ni se restauraron canciones.'
+          : !result.localHasDetails
+            ? 'No hay letras, tonalidades ni enlaces adicionales para completar las canciones existentes.'
+            : result.imported
+              ? `Se completaron los datos de ${result.imported} canciones existentes en el catálogo global.`
+              : 'Los datos disponibles de las canciones coincidentes ya están completos.',
       });
     } catch (error) {
       setBackupFeedback({ kind: 'error', message: error instanceof Error ? error.message : 'No se pudo completar el catálogo compartido.' });
@@ -152,7 +154,7 @@ export function RepertorioContent({ inline = false }: { inline?: boolean }) {
         <div className="library-backup-actions">
           <Button variant="source" size="source" className="today-btn" type="button" onClick={downloadBackup}><Download className="icon" />Exportar</Button>
           <Button variant="source" size="source" className="today-btn" type="button" onClick={() => backupInput.current?.click()}><Upload className="icon" />Importar</Button>
-          {auth.multiTenantReady && auth.isSuperAdmin && <Button variant="source" size="source" className="today-btn" type="button" disabled={syncingLocalCatalog || library.isLoading} onClick={() => void syncLocalCatalog()}><Upload className="icon" />Completar catálogo</Button>}
+          {auth.multiTenantReady && auth.isSuperAdmin && <Button variant="source" size="source" className="today-btn" type="button" disabled={syncingLocalCatalog || library.isLoading} onClick={() => void syncLocalCatalog()}><Upload className="icon" />Completar datos</Button>}
           <input ref={backupInput} type="file" accept="application/json,.json" hidden onChange={event => void importBackup(event)} aria-label="Seleccionar respaldo de repertorio" />
         </div>
         {backupFeedback && <p className={`library-backup-feedback ${backupFeedback.kind}`} role={backupFeedback.kind === 'error' ? 'alert' : 'status'}>{backupFeedback.message}</p>}

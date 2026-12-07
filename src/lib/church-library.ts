@@ -105,7 +105,7 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
     await queryClient.invalidateQueries({ queryKey: ['global-songs'] });
   }
 
-  async function syncLocalSongsToGlobal(): Promise<{ imported: number; localHasDetails: boolean }> {
+  async function syncLocalSongsToGlobal(): Promise<{ imported: number; localHasDetails: boolean; matchedSongs: number }> {
     if (!auth.multiTenantReady || !auth.isSuperAdmin) {
       throw new Error('Solo Super Admin puede completar el catálogo global.');
     }
@@ -115,26 +115,29 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
 
     const fields = ['lead', 'note', 'link', 'lyrics'] as const;
     const displayFields = ['note', 'link', 'lyrics'] as const;
-    const localHasDetails = localLibrary.songs.some(song => displayFields.some(field => song[field].trim()));
-    const sharedByKey = new Map(songsQuery.data.map(song => [songKey(song), song]));
-    const songsToSync = localLibrary.songs.flatMap(local => {
-      const shared = sharedByKey.get(songKey(local));
-      const hasMissingDetails = !shared || fields.some(field => !shared[field].trim() && local[field].trim());
+    const localByKey = new Map(localLibrary.songs.map(song => [songKey(song), song]));
+    const matchingSongs = songsQuery.data.flatMap(shared => {
+      const local = localByKey.get(songKey(shared));
+      return local ? [{ shared, local }] : [];
+    });
+    const localHasDetails = matchingSongs.some(({ local }) => displayFields.some(field => local[field].trim()));
+    const songsToSync = matchingSongs.flatMap(({ shared, local }) => {
+      const hasMissingDetails = fields.some(field => !shared[field].trim() && local[field].trim());
       if (!hasMissingDetails) return [];
       return [{
-        name: shared?.name ?? local.name,
-        source: shared?.source ?? local.source,
-        lead: shared?.lead.trim() ? shared.lead : local.lead,
-        note: shared?.note.trim() ? shared.note : local.note,
-        link: shared?.link.trim() ? shared.link : local.link,
-        lyrics: shared?.lyrics.trim() ? shared.lyrics : local.lyrics,
+        name: shared.name,
+        source: shared.source,
+        lead: shared.lead.trim() ? shared.lead : local.lead,
+        note: shared.note.trim() ? shared.note : local.note,
+        link: shared.link.trim() ? shared.link : local.link,
+        lyrics: shared.lyrics.trim() ? shared.lyrics : local.lyrics,
       }];
     });
-    if (!songsToSync.length) return { imported: 0, localHasDetails };
+    if (!songsToSync.length) return { imported: 0, localHasDetails, matchedSongs: matchingSongs.length };
 
     const { imported } = await importSongsRemote({ data: { songs: songsToSync } });
     await queryClient.invalidateQueries({ queryKey: ['global-songs'] });
-    return { imported, localHasDetails };
+    return { imported, localHasDetails, matchedSongs: matchingSongs.length };
   }
 
   async function saveRosterEntry(kind: 'person' | 'role', name: string) {

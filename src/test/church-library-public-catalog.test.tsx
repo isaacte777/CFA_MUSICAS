@@ -173,7 +173,7 @@ describe("Public shared repertoire", () => {
     await waitFor(() => expect(result.current.songs[0]?.lyrics).toBe(localSong.lyrics));
     const syncResult = await result.current.syncLocalSongsToGlobal();
 
-    expect(syncResult).toEqual({ imported: 1, localHasDetails: true });
+    expect(syncResult).toEqual({ imported: 1, localHasDetails: true, matchedSongs: 1 });
     expect(tenantFunctions.importGlobalSongs).toHaveBeenCalledWith({
       data: {
         songs: [
@@ -191,7 +191,7 @@ describe("Public shared repertoire", () => {
     client.clear();
   });
 
-  it("reports when this device has no local details to upload", async () => {
+  it("does not upload when no local songs match the catalog", async () => {
     authState.multiTenantReady = true;
     authState.isSuperAdmin = true;
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -203,8 +203,51 @@ describe("Public shared repertoire", () => {
     await expect(result.current.syncLocalSongsToGlobal()).resolves.toEqual({
       imported: 0,
       localHasDetails: false,
+      matchedSongs: 0,
     });
     expect(tenantFunctions.importGlobalSongs).not.toHaveBeenCalled();
+    client.clear();
+  });
+
+  it("does not restore locally cached songs that are absent from the super-admin catalog", async () => {
+    const retainedLocalSong = { ...sharedSong, id: "local-song" };
+    const deletedLocalSong = { ...sharedSong, id: "deleted-song", name: "Canción eliminada" };
+    importLibraryBackup(serializeLibraryBackup({
+      songs: [retainedLocalSong, deletedLocalSong],
+      people: [],
+      roles: [],
+    }));
+    tenantFunctions.listGlobalSongs.mockResolvedValue([
+      { ...sharedSong, lead: "", note: "", link: "", lyrics: "" },
+    ]);
+    authState.multiTenantReady = true;
+    authState.isAdmin = true;
+    authState.isSuperAdmin = true;
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client, children });
+    const { result } = renderHook(() => useChurchLibrary(), { wrapper });
+
+    await waitFor(() => expect(result.current.songs).toHaveLength(1));
+    await expect(result.current.syncLocalSongsToGlobal()).resolves.toEqual({
+      imported: 1,
+      localHasDetails: true,
+      matchedSongs: 1,
+    });
+    expect(tenantFunctions.importGlobalSongs).toHaveBeenCalledWith({
+      data: {
+        songs: [{
+          name: sharedSong.name,
+          source: sharedSong.source,
+          lead: sharedSong.lead,
+          note: sharedSong.note,
+          link: sharedSong.link,
+          lyrics: sharedSong.lyrics,
+        }],
+      },
+    });
+    expect(tenantFunctions.importGlobalSongs.mock.calls[0]?.[0].data.songs)
+      .not.toContainEqual(expect.objectContaining({ name: deletedLocalSong.name }));
     client.clear();
   });
 
