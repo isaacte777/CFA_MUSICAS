@@ -283,14 +283,23 @@ export function upsertSongFromService(song: Song): void {
   if (songs !== state.songs) commit({ ...state, songs });
 }
 
-/** Rebuild missing repertoire details from already-saved lists; never writes to the database. */
-export function recordSavedServices(rows: ReadonlyArray<{ content: Service; updatedAt: string }>): void {
-  initLibrary();
-  let songs = state.songs;
+/** Merge saved service songs into a repertoire view without writing to storage. */
+export function mergeSavedServiceSongs(
+  library: LibrarySong[],
+  rows: ReadonlyArray<{ content: Service; updatedAt: string }>,
+): LibrarySong[] {
+  let songs = library;
   for (const row of [...rows].sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))) {
     const version = Date.parse(row.updatedAt);
     songs = mergeServiceSongs(songs, row.content.sections.flatMap(section => section.songs), Number.isFinite(version) ? version : 0);
   }
+  return songs;
+}
+
+/** Rebuild missing repertoire details from already-saved lists; never writes to the database. */
+export function recordSavedServices(rows: ReadonlyArray<{ content: Service; updatedAt: string }>): void {
+  initLibrary();
+  const songs = mergeSavedServiceSongs(state.songs, rows);
   if (songs !== state.songs) commit({ ...state, songs });
 }
 

@@ -2,15 +2,37 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRouter, createMemoryHistory, RouterContextProvider } from '@tanstack/react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { mergeServiceSongs, recordService, recordSavedServices, toSong, type LibrarySong } from '@/lib/library-data';
+import { mergeSavedServiceSongs, mergeServiceSongs, recordService, recordSavedServices, toSong, type LibrarySong } from '@/lib/library-data';
 import type { Service, Song } from '@/lib/cfa-data';
-import { Route } from '@/routes/repertorio';
+import { RepertorioContent, Route } from '@/routes/repertorio';
 import { routeTree } from '@/routeTree.gen';
 
-vi.mock('@/components/AdminAuthProvider', () => ({
-  useAdminAuth: () => ({ isAdmin: true, isChurchAdmin: false, isSuperAdmin: false, multiTenantReady: false, activeChurchId: null, churches: [], loading: false, email: 'test@example.com', error: '', refresh: vi.fn() }),
+const testState = vi.hoisted(() => ({
+  auth: {
+    isAdmin: true,
+    isChurchAdmin: false,
+    isSuperAdmin: false,
+    multiTenantReady: false,
+    activeChurchId: null as string | null,
+    churches: [] as never[],
+    loading: false,
+    email: 'test@example.com',
+    error: '',
+    refresh: vi.fn(),
+  },
+  localServices: [] as unknown[],
+  churchServices: [] as unknown[],
 }));
-vi.mock('@/lib/services.functions', () => ({ listServices: vi.fn(async () => []), saveService: vi.fn(), deleteService: vi.fn() }));
+
+vi.mock('@/components/AdminAuthProvider', () => ({
+  useAdminAuth: () => testState.auth,
+}));
+vi.mock('@/lib/services.functions', () => ({
+  listServices: vi.fn(async () => testState.localServices),
+  listChurchServices: vi.fn(async () => testState.churchServices),
+  saveService: vi.fn(),
+  deleteService: vi.fn(),
+}));
 vi.mock('@tanstack/react-start', () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock('@/lib/tenant.functions', () => ({
   listGlobalSongs: vi.fn(async () => { throw new Error('No global catalog in this local-library test.'); }),
@@ -24,12 +46,25 @@ vi.mock('@/lib/tenant.functions', () => ({
 }));
 
 const lyrics = 'Tono: Db\nBbm       Db\nFue por amor';
-const complete: Song = { name: 'Prueba de repertorio', source: 'Cfa Music', lead: 'Heidy', note: 'Db (Re bemol)', link: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', lyrics };
+const videoUrl = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+const complete: Song = { name: 'Prueba de repertorio', source: 'Cfa Music', lead: 'Heidy', note: 'Db (Re bemol)', link: videoUrl, lyrics };
 const service = (song: Song): Service => ({ roles: [], voces: [], sections: [{ title: 'ADORACIONES', songs: [song] }] });
 const entry: LibrarySong = { ...complete, id: 'existing', link: complete.link ?? '', lyrics, updatedAt: 100 };
+const activeChurchId = '4a537243-9e03-45e8-9835-7dbdbe956fe1';
+const localDateKey = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 describe('Repertoire coordination with saved lists', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    testState.auth.isAdmin = true;
+    testState.auth.isChurchAdmin = false;
+    testState.auth.isSuperAdmin = false;
+    testState.auth.multiTenantReady = false;
+    testState.auth.activeChurchId = null;
+    testState.localServices = [];
+    testState.churchServices = [];
+  });
 
   it('imports video, key and exact chord spacing from a saved list', () => {
     const merged = mergeServiceSongs([], [complete], 200);
@@ -63,6 +98,61 @@ describe('Repertoire coordination with saved lists', () => {
     recordSavedServices([{ content: service(saved), updatedAt: '2026-12-01T20:00:00Z' }]);
     const stored = JSON.parse(localStorage.getItem('cfa-musicas-library-v1') ?? '{}') as { songs: LibrarySong[] };
     expect(stored.songs.find(song => song.name === 'Canción recuperada')).toMatchObject({ lyrics, note: 'Db (Re bemol)', link: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' });
+  });
+
+  it('merges songs from saved services into the active church repertoire without changing the catalog', () => {
+    const saved = { ...complete, name: 'Sábado en iglesia activa' };
+    const merged = mergeSavedServiceSongs([], [{ content: service(saved), updatedAt: '2026-12-19T20:00:00Z' }]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({
+      name: 'Sábado en iglesia activa',
+      link: complete.link,
+      note: complete.note,
+      lyrics: complete.lyrics,
+    });
+  });
+
+  it('shows saved weekend songs and their details only in the active church repertoire', async () => {
+    const saturdayName = 'Sábado en iglesia activa';
+    const sundayName = 'Domingo en iglesia activa';
+    const saturdaySong = { ...complete, name: saturdayName };
+    const sundaySong = { ...complete, name: sundayName };
+    const year = new Date().getFullYear();
+    const saturday = new Date(year, 11, 19);
+    saturday.setDate(saturday.getDate() + ((6 - saturday.getDay() + 7) % 7));
+    const sunday = new Date(saturday);
+    sunday.setDate(sunday.getDate() + 1);
+    const saturdayDate = localDateKey(saturday);
+    const sundayDate = localDateKey(sunday);
+    testState.auth.isChurchAdmin = true;
+    testState.auth.multiTenantReady = true;
+    testState.auth.activeChurchId = activeChurchId;
+    testState.churchServices = [{
+      date: saturdayDate,
+      content: service(saturdaySong),
+      updatedAt: `${saturdayDate}T20:00:00Z`,
+    }, {
+      date: sundayDate,
+      content: service(sundaySong),
+      updatedAt: `${sundayDate}T20:00:00Z`,
+    }];
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(['global-songs'], []);
+    client.setQueryData(['services', activeChurchId, year], testState.churchServices);
+    render(<QueryClientProvider client={client}><RepertorioContent /></QueryClientProvider>);
+
+    const search = await screen.findByLabelText('Buscar canción');
+    fireEvent.change(search, { target: { value: saturdayName } });
+    expect(await screen.findByRole('heading', { name: saturdayName })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: videoUrl })).toHaveAttribute('href', videoUrl);
+    expect(screen.getByText(/Fue por amor/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: `Editar ${saturdayName}` })).not.toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: sundayName } });
+    expect(await screen.findByRole('heading', { name: sundayName })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: `Editar ${sundayName}` })).not.toBeInTheDocument();
+    expect(client.getQueryData(['global-songs'])).toEqual([]);
   });
 
   it('shows a list-added song in the repertoire editor with video, key and chords', async () => {

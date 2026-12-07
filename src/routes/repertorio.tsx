@@ -6,7 +6,9 @@ import { Button } from '@/components/ui/button';
 import { songLink, type Service } from '@/lib/cfa-data';
 import { ArrowLeft, Download, Library, LockKeyhole, Music2, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import {
+  mergeSavedServiceSongs,
   recordSavedServices,
+  songKey,
   type LibraryEntry,
   type LibrarySong,
 } from '@/lib/library-data';
@@ -44,10 +46,15 @@ type Editing = { mode: 'new' } | { mode: 'edit'; song: LibrarySong } | null;
  */
 export function RepertorioContent({ inline = false }: { inline?: boolean }) {
   const library = useChurchLibrary();
-  const { songs, people, roles } = library;
+  const { people, roles } = library;
   const auth = useAdminAuth();
   const queryClient = useQueryClient();
   const { data: savedLists } = useSuspenseQuery(servicesOptions(new Date().getFullYear(), auth.multiTenantReady ? auth.activeChurchId : null));
+  const globalSongKeys = useMemo(() => new Set(library.songs.map(songKey)), [library.songs]);
+  const songs = useMemo(
+    () => auth.multiTenantReady && auth.activeChurchId ? mergeSavedServiceSongs(library.songs, savedLists) : library.songs,
+    [auth.activeChurchId, auth.multiTenantReady, library.songs, savedLists],
+  );
   useEffect(() => {
     if (!auth.isAdmin || auth.multiTenantReady) return;
     const cachedLists = queryClient.getQueriesData<Array<{ content: Service; updatedAt: string }>>({ queryKey: ['services'] });
@@ -144,7 +151,7 @@ export function RepertorioContent({ inline = false }: { inline?: boolean }) {
       {auth.isAdmin && <div className="library-backup-tools">
         <div>
           <strong>{auth.multiTenantReady ? 'Respaldo de la iglesia activa' : 'Respaldo del repertorio local'}</strong>
-          <span>{auth.multiTenantReady ? 'Las canciones se comparten globalmente; los convocados corresponden a esta iglesia.' : 'Exporta antes de migrar las canciones y convocados a Supabase.'}</span>
+          <span>{auth.multiTenantReady ? 'El catálogo global se comparte; también se muestran las canciones de servicios guardados en la iglesia activa.' : 'Exporta antes de migrar las canciones y convocados a Supabase.'}</span>
         </div>
         <div className="library-backup-actions">
           <Button variant="source" size="source" className="today-btn" type="button" onClick={downloadBackup}><Download className="icon" />Exportar</Button>
@@ -168,6 +175,7 @@ export function RepertorioContent({ inline = false }: { inline?: boolean }) {
               <SongsTab
                 songs={filtered}
                 isAdmin={auth.multiTenantReady ? auth.isSuperAdmin : auth.isAdmin}
+                canEditSong={song => !auth.multiTenantReady || globalSongKeys.has(songKey(song))}
                 editing={editing}
                 query={query}
                 onQuery={setQuery}
@@ -235,6 +243,7 @@ function Repertorio() {
 function SongsTab({
   songs,
   isAdmin,
+  canEditSong,
   editing,
   query,
   onQuery,
@@ -246,6 +255,7 @@ function SongsTab({
 }: {
   songs: LibrarySong[];
   isAdmin: boolean;
+  canEditSong: (song: LibrarySong) => boolean;
   editing: Editing;
   query: string;
   onQuery: (value: string) => void;
@@ -284,7 +294,7 @@ function SongsTab({
                 </div>
                 <div className="song-card-actions">
                   {(song.lyrics.trim() || songLink(song)) && <SongLyricsButton song={song} songs={songs} songIndex={index} />}
-                  {isAdmin && (
+                  {isAdmin && canEditSong(song) && (
                     <>
                       <Button variant="source" size="source" className="icon-btn" aria-label={`Editar ${song.name}`} title="Editar" onClick={() => onEditSong(song)}><Pencil className="icon" /></Button>
                       <Button variant="source" size="source" className="icon-btn danger" aria-label={`Eliminar ${song.name}`} title="Eliminar" onClick={() => { if (window.confirm(`¿Eliminar “${song.name}” del repertorio?`)) void onDelete(song.id); }}><Trash2 className="icon" /></Button>
