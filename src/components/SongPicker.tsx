@@ -3,8 +3,12 @@ import { Plus, Search, X } from 'lucide-react';
 import { useLibrary, type LibrarySong } from '@/lib/library-data';
 import { SongLyricsButton } from '@/components/SongLyrics';
 
+function normalizeSearch(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
 /** Floating picker that lets an editor insert a song already in the repertoire. */
-export function SongPicker({ onSelect, onClose, songs: suppliedSongs }: { onSelect: (song: LibrarySong) => void; onClose: () => void; songs?: LibrarySong[] }) {
+export function SongPicker({ onSelect, onClose, songs: suppliedSongs, isLoading = false }: { onSelect: (song: LibrarySong) => void; onClose: () => void; songs?: LibrarySong[]; isLoading?: boolean }) {
   const localLibrary = useLibrary();
   const songs = suppliedSongs ?? localLibrary.songs;
   const [query, setQuery] = useState('');
@@ -20,8 +24,8 @@ export function SongPicker({ onSelect, onClose, songs: suppliedSongs }: { onSele
   }, [onClose]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = q ? songs.filter(s => `${s.name} ${s.source} ${s.lead}`.toLowerCase().includes(q)) : songs;
+    const q = normalizeSearch(query.trim());
+    const list = q ? songs.filter(s => normalizeSearch(`${s.name} ${s.source} ${s.lead}`).includes(q)) : songs;
     return [...list].sort((a, b) => a.name.localeCompare(b.name, 'es'));
   }, [songs, query]);
 
@@ -42,7 +46,9 @@ export function SongPicker({ onSelect, onClose, songs: suppliedSongs }: { onSele
           />
         </div>
         <div className="song-picker-list">
-          {filtered.length === 0 ? (
+          {isLoading ? (
+            <p className="hint">Cargando el repertorio…</p>
+          ) : filtered.length === 0 ? (
             <p className="hint">No se encontraron canciones{query ? ` para “${query}”` : ''}.</p>
           ) : (
             filtered.map((song, index) => (

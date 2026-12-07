@@ -7,7 +7,7 @@ import { toLibraryInput, toSong, type LibrarySong } from '@/lib/library-data';
 import { useChurchLibrary } from '@/lib/church-library';
 import type { Service, Song } from '@/lib/cfa-data';
 
-type Props = { value: Service; onChange: (next: Service) => void };
+type Props = { value: Service; onChange: (next: Service) => void; serviceYear?: number };
 
 function move<T>(list: T[], i: number, d: number) {
   const j = i + d; if (j < 0 || j >= list.length) return list;
@@ -19,9 +19,9 @@ function IconBtn({ label, onClick, children, danger }: { label: string; onClick:
   return <Button variant="source" size="source" type="button" className={`ed-icon ${danger ? 'danger' : ''}`} aria-label={label} title={label} onClick={onClick}>{children}</Button>;
 }
 
-export function ScheduleEditor({ value, onChange }: Props) {
+export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFullYear() }: Props) {
   const auth = useAdminAuth();
-  const library = useChurchLibrary();
+  const library = useChurchLibrary(serviceYear);
   const { people, roles } = library;
   const [picker, setPicker] = useState<number | null>(null);
   const [libraryError, setLibraryError] = useState('');
@@ -88,9 +88,11 @@ export function ScheduleEditor({ value, onChange }: Props) {
         <Button variant="source" size="source" type="button" className="ed-add ed-add-big" onClick={() => set({ sections: [...value.sections, { title: 'NUEVA SECCIÓN', songs: [] }] })}><Plus />Agregar sección</Button>
       </div>
     </div>
+    {library.songsError && <p className="form-error" role="alert">No se pudo cargar el repertorio completo: {library.songsError instanceof Error ? library.songsError.message : 'Error desconocido.'}</p>}
     {libraryError && <p className="form-error" role="alert">{libraryError}</p>}
     {picker !== null && <SongPicker
       songs={library.songs}
+      isLoading={library.songsLoading}
       onClose={() => setPicker(null)}
       onSelect={song => { addSongToSection(picker, song); setPicker(null); }}
     />}

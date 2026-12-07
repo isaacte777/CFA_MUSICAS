@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { songLink, type Service } from '@/lib/cfa-data';
 import { ArrowLeft, Download, Library, LockKeyhole, Music2, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import {
-  mergeSavedServiceSongs,
   recordSavedServices,
   songKey,
   type LibraryEntry,
@@ -45,16 +44,13 @@ type Editing = { mode: 'new' } | { mode: 'edit'; song: LibrarySong } | null;
  * ya tiene su propia cabecera.
  */
 export function RepertorioContent({ inline = false }: { inline?: boolean }) {
-  const library = useChurchLibrary();
-  const { people, roles } = library;
+  const year = new Date().getFullYear();
+  const library = useChurchLibrary(year);
+  const { songs, people, roles } = library;
   const auth = useAdminAuth();
   const queryClient = useQueryClient();
-  const { data: savedLists } = useSuspenseQuery(servicesOptions(new Date().getFullYear(), auth.multiTenantReady ? auth.activeChurchId : null));
-  const globalSongKeys = useMemo(() => new Set(library.songs.map(songKey)), [library.songs]);
-  const songs = useMemo(
-    () => auth.multiTenantReady && auth.activeChurchId ? mergeSavedServiceSongs(library.songs, savedLists) : library.songs,
-    [auth.activeChurchId, auth.multiTenantReady, library.songs, savedLists],
-  );
+  const { data: savedLists } = useSuspenseQuery(servicesOptions(year, auth.multiTenantReady ? auth.activeChurchId : null));
+  const globalSongKeys = useMemo(() => new Set(library.catalogSongs.map(songKey)), [library.catalogSongs]);
   useEffect(() => {
     if (!auth.isAdmin || auth.multiTenantReady) return;
     const cachedLists = queryClient.getQueriesData<Array<{ content: Service; updatedAt: string }>>({ queryKey: ['services'] });

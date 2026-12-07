@@ -1,11 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
+import { servicesOptions } from '@/lib/services-query';
 import {
   addPerson,
   addRole,
   addSong,
   importLibraryBackup,
+  mergeSavedServiceSongs,
   parseLibraryBackup,
   removePerson,
   removeRole,
@@ -43,7 +45,7 @@ function enrichGlobalSongsWithLocalDetails(sharedSongs: LibrarySong[], localSong
   });
 }
 
-export function useChurchLibrary() {
+export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
   const auth = useAdminAuth();
   const localLibrary = useLibrary();
   const queryClient = useQueryClient();
@@ -60,17 +62,27 @@ export function useChurchLibrary() {
     queryKey: ['global-songs'],
     queryFn: () => getSongs(),
   });
+  const serviceListsQuery = useQuery({
+    ...servicesOptions(serviceYear, auth.multiTenantReady ? auth.activeChurchId : null),
+    enabled: auth.multiTenantReady && Boolean(auth.activeChurchId),
+  });
   const rosterQuery = useQuery({
     queryKey: ['church-roster', auth.activeChurchId],
     queryFn: () => getRoster({ data: { churchId: auth.activeChurchId! } }),
     enabled: auth.multiTenantReady && Boolean(auth.activeChurchId),
   });
-  const songs = songsQuery.data
+  const catalogSongs = songsQuery.data
     ? enrichGlobalSongsWithLocalDetails(songsQuery.data, localLibrary.songs)
     : auth.multiTenantReady ? [] : localLibrary.songs;
+  const songs = auth.multiTenantReady && auth.activeChurchId && serviceListsQuery.data
+    ? mergeSavedServiceSongs(catalogSongs, serviceListsQuery.data)
+    : catalogSongs;
   const people = auth.multiTenantReady ? rosterQuery.data?.people ?? [] : localLibrary.people;
   const roles = auth.multiTenantReady ? rosterQuery.data?.roles ?? [] : localLibrary.roles;
-  const error = songsQuery.error ?? rosterQuery.error ?? null;
+  const songsError = auth.multiTenantReady ? songsQuery.error ?? serviceListsQuery.error ?? null : null;
+  const error = songsError ?? rosterQuery.error ?? null;
+  const songsLoading = songsQuery.isLoading
+    || (auth.multiTenantReady && Boolean(auth.activeChurchId && serviceListsQuery.isLoading));
 
   async function saveSong(input: Omit<LibrarySong, 'id' | 'updatedAt'>, id?: string) {
     if (!auth.multiTenantReady) {
@@ -148,7 +160,7 @@ export function useChurchLibrary() {
   }
 
   function exportBackup() {
-    return serializeLibraryBackup({ songs, people, roles });
+    return serializeLibraryBackup({ songs: catalogSongs, people, roles });
   }
 
   async function importBackup(raw: string): Promise<{ songs: number; people: number; roles: number }> {
@@ -187,9 +199,12 @@ export function useChurchLibrary() {
 
   return {
     songs,
+    catalogSongs,
     people,
     roles,
-    isLoading: songsQuery.isLoading || (auth.multiTenantReady && Boolean(auth.activeChurchId && rosterQuery.isLoading)),
+    isLoading: songsLoading || (auth.multiTenantReady && Boolean(auth.activeChurchId && rosterQuery.isLoading)),
+    songsLoading,
+    songsError,
     error,
     saveSong,
     deleteSong,

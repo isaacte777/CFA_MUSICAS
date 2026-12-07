@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook, waitFor } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ScheduleEditor } from "@/components/ScheduleEditor";
 import { useChurchLibrary } from "@/lib/church-library";
+import type { Service, Song } from "@/lib/cfa-data";
 import { importLibraryBackup, serializeLibraryBackup, type LibrarySong } from "@/lib/library-data";
 
 const authState = vi.hoisted(() => ({
@@ -22,12 +24,19 @@ const tenantFunctions = vi.hoisted(() => ({
   importGlobalSongs: vi.fn(),
   importChurchRoster: vi.fn(),
 }));
+const servicesFunctions = vi.hoisted(() => ({
+  listServices: vi.fn(),
+  listChurchServices: vi.fn(),
+  saveService: vi.fn(),
+  deleteService: vi.fn(),
+}));
 
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@/components/AdminAuthProvider", () => ({
   useAdminAuth: () => authState,
 }));
 vi.mock("@/lib/tenant.functions", () => tenantFunctions);
+vi.mock("@/lib/services.functions", () => servicesFunctions);
 
 const sharedSong: LibrarySong = {
   id: "shared-song",
@@ -53,6 +62,9 @@ describe("Public shared repertoire", () => {
     importLibraryBackup(serializeLibraryBackup({ songs: [], people: [], roles: [] }));
     tenantFunctions.listGlobalSongs.mockReset().mockResolvedValue([sharedSong]);
     tenantFunctions.importGlobalSongs.mockReset().mockResolvedValue({ imported: 1 });
+    tenantFunctions.listChurchRoster.mockReset().mockResolvedValue({ people: [], roles: [] });
+    servicesFunctions.listServices.mockReset().mockResolvedValue([]);
+    servicesFunctions.listChurchServices.mockReset().mockResolvedValue([]);
   });
 
   it("uses the shared song catalog when the viewer is not signed in", async () => {
@@ -86,6 +98,61 @@ describe("Public shared repertoire", () => {
         lyrics: sharedSong.lyrics,
       }),
     );
+    client.clear();
+  });
+
+  it("lets the picker add an accented song from an active-church saved service", async () => {
+    const activeChurchId = "4a537243-9e03-45e8-9835-7dbdbe956fe1";
+    const songName = "Solo tú de un corazón";
+    const serviceSong: Song = { ...sharedSong, name: songName };
+    const service: Service = {
+      roles: [],
+      voces: [],
+      sections: [{ title: "ADORACIÓN", songs: [serviceSong] }],
+    };
+    authState.multiTenantReady = true;
+    authState.isAdmin = true;
+    authState.isChurchAdmin = true;
+    authState.activeChurchId = activeChurchId;
+    tenantFunctions.listGlobalSongs.mockResolvedValue([]);
+    servicesFunctions.listChurchServices.mockResolvedValue([{
+      date: `${new Date().getFullYear()}-12-19`,
+      content: service,
+      updatedAt: `${new Date().getFullYear()}-12-19T20:00:00Z`,
+    }]);
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const onChange = vi.fn();
+    const value: Service = { roles: [], voces: [], sections: [{ title: "ADORACIÓN", songs: [] }] };
+    render(
+      <QueryClientProvider client={client}>
+        <ScheduleEditor value={value} onChange={onChange} />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "Buscar en repertorio" }));
+    fireEvent.change(await screen.findByRole("textbox", { name: "Buscar en el repertorio" }), {
+      target: { value: "solo tu de un corazon" },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: `Agregar ${songName} a la lista` }));
+
+    expect(onChange).toHaveBeenCalledWith({
+      roles: [],
+      voces: [],
+      sections: [{
+        title: "ADORACIÓN",
+        songs: [{
+          name: songName,
+          source: sharedSong.source,
+          lead: sharedSong.lead,
+          note: sharedSong.note,
+          link: sharedSong.link,
+          lyrics: sharedSong.lyrics,
+        }],
+      }],
+    });
+    expect(servicesFunctions.listChurchServices).toHaveBeenCalled();
+    expect(tenantFunctions.listGlobalSongs).toHaveBeenCalled();
     client.clear();
   });
 
