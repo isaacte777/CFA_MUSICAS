@@ -198,6 +198,39 @@ function isSongLookup(question: string): boolean {
   return /\b(cancion(?:es)?|temas|repertorio)\b/.test(normalizeText(question));
 }
 
+function isPageRelatedQuestion(
+  question: string,
+  people: string[],
+  rows: ServiceRow[],
+  catalogSongs: LibrarySong[],
+): boolean {
+  const normalizedQuestion = normalizeText(question);
+  if (
+    /\b(cfa|calendario|servicios?|convocad\w*|asignad\w*|roles?|instrumentistas?|vocalistas?|voces|cancion(?:es)?|temas|repertorio|listas?|fechas?)\b/.test(
+      normalizedQuestion,
+    )
+  ) {
+    return true;
+  }
+
+  if (people.some((person) => isMentionedPerson(person, question))) return true;
+
+  const pageEntries = [
+    ...rows.flatMap((row) => [
+      ...row.content.roles.map((role) => role.name),
+      ...row.content.sections.flatMap((section) => [
+        section.title,
+        ...section.songs.map((song) => song.name),
+      ]),
+    ]),
+    ...catalogSongs.map((song) => song.name),
+  ];
+  return pageEntries.some((entry) => {
+    const normalizedEntry = normalizeText(entry);
+    return normalizedEntry.length >= 5 && normalizedQuestion.includes(normalizedEntry);
+  });
+}
+
 function buildContext(
   rows: ServiceRow[],
   year: number,
@@ -336,7 +369,7 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
     {
       role: "assistant",
       content:
-        "¡Hola! Puedo consultar convocatorias, roles, voces, canciones y notas del calendario.",
+        "¡Hola! Solo respondo preguntas relacionadas con esta página de CFA Música: convocatorias, roles, voces, canciones y notas del calendario.",
     },
   ]);
   const [error, setError] = useState("");
@@ -437,6 +470,21 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
           ...(servicesWithSongs.length > 0
             ? { convocations: servicesWithSongs, showAssignments: false }
             : {}),
+        },
+      ]);
+      return;
+    }
+
+    if (!isPageRelatedQuestion(message, people, rows, catalogQuery.data ?? [])) {
+      setQuestion("");
+      setError("");
+      setMessages((current) => [
+        ...current,
+        { role: "user", content: message },
+        {
+          role: "assistant",
+          content:
+            "Solo puedo responder preguntas relacionadas con esta página de CFA Música, como convocatorias, roles, voces, canciones y notas del calendario.",
         },
       ]);
       return;
@@ -607,8 +655,8 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
             </button>
           </form>
           <p className="music-assistant-privacy">
-            Las convocatorias se consultan localmente. Otras preguntas usan la IA; no se envían
-            letras ni enlaces.
+            Solo se responden preguntas sobre esta página. Las convocatorias se consultan
+            localmente; no se envían letras ni enlaces.
           </p>
         </section>
       )}
