@@ -35,6 +35,10 @@ function norm(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
+export function normalizeSongSearch(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
 export function songKey(song: Pick<Song, 'name' | 'source'>): string {
   return `${norm(song.name) || '—'}::${norm(song.source)}`;
 }

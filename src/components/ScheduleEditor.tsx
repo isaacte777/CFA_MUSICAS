@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { SongPicker } from '@/components/SongPicker';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
-import { toLibraryInput, toSong, type LibrarySong } from '@/lib/library-data';
+import { normalizeSongSearch, toLibraryInput, toSong, type LibrarySong } from '@/lib/library-data';
 import { useChurchLibrary } from '@/lib/church-library';
 import type { Service, Song } from '@/lib/cfa-data';
 
@@ -25,10 +25,22 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
   const { people, roles } = library;
   const [picker, setPicker] = useState<number | null>(null);
   const [libraryError, setLibraryError] = useState('');
+  const [suggestionRow, setSuggestionRow] = useState<{ section: number; song: number } | null>(null);
   const canSaveGlobalSong = auth.multiTenantReady ? auth.isSuperAdmin : auth.isAdmin;
   const set = (patch: Partial<Service>) => onChange({ ...value, ...patch });
   const setSong = (s: number, j: number, patch: Partial<Song>) => set({ sections: value.sections.map((sec, i) => i !== s ? sec : { ...sec, songs: sec.songs.map((song, k) => k === j ? { ...song, ...patch } : song) }) });
   const addSongToSection = (s: number, song: LibrarySong) => set({ sections: value.sections.map((sec, i) => i !== s ? sec : { ...sec, songs: [...sec.songs, toSong(song)] }) });
+  const findSongSuggestions = (title: string) => {
+    const query = normalizeSongSearch(title);
+    if (query.length < 2) return [];
+    return library.songs
+      .filter(song => normalizeSongSearch(song.name).includes(query))
+      .sort((a, b) => {
+        const exactMatch = Number(normalizeSongSearch(b.name) === query) - Number(normalizeSongSearch(a.name) === query);
+        return exactMatch || a.name.localeCompare(b.name, 'es') || a.source.localeCompare(b.source, 'es');
+      })
+      .slice(0, 5);
+  };
 
   return <div className="ed-wrap">
     <datalist id="library-roles">{roles.map(entry => <option key={entry.id} value={entry.name} />)}</datalist>
@@ -63,23 +75,79 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
             <IconBtn label="Bajar sección" onClick={() => set({ sections: move(value.sections, s, 1) })}><ArrowDown /></IconBtn>
             <IconBtn label="Quitar sección" danger onClick={() => set({ sections: value.sections.filter((_, k) => k !== s) })}><Trash2 /></IconBtn>
           </div>
-          {sec.songs.map((song, j) => <div className="ed-song" key={j}>
-            <input aria-label="Canción" value={song.name} placeholder="Canción" onChange={e => setSong(s, j, { name: e.target.value })} />
-            <input aria-label="Artista" value={song.source} placeholder="Artista" onChange={e => setSong(s, j, { source: e.target.value })} />
-            <input aria-label="Voces de la canción" value={song.lead} placeholder="Voces" onChange={e => setSong(s, j, { lead: e.target.value })} />
-            <input className="ed-link" type="url" inputMode="url" aria-label="Link de la canción" value={song.link ?? ''} placeholder="Link (YouTube, Spotify…)" onChange={e => setSong(s, j, { link: e.target.value })} />
-            <input className="ed-song-note" aria-label="Nota de la canción" value={song.note} placeholder="Nota / tonalidad" onChange={e => setSong(s, j, { note: e.target.value })} />
-            {canSaveGlobalSong && <IconBtn label="Guardar en repertorio global" onClick={() => { setLibraryError(''); void library.saveSong(toLibraryInput(song)).catch(cause => setLibraryError(cause instanceof Error ? cause.message : 'No se pudo guardar en el repertorio.')); }}><Bookmark /></IconBtn>}
-            <details className="ed-lyrics" open={Boolean(song.lyrics) || undefined}>
-              <summary>Letra{song.lyrics?.trim() ? ' · cargada' : ' · sin cargar'}</summary>
-              <textarea aria-label="Letra de la canción" rows={6} maxLength={20000} value={song.lyrics ?? ''} placeholder="Pega aquí la letra de la canción" onChange={e => setSong(s, j, { lyrics: e.target.value })} />
-            </details>
-            <div className="ed-song-actions">
-              <IconBtn label="Subir" onClick={() => set({ sections: value.sections.map((x, k) => k === s ? { ...x, songs: move(x.songs, j, -1) } : x) })}><ArrowUp /></IconBtn>
-              <IconBtn label="Bajar" onClick={() => set({ sections: value.sections.map((x, k) => k === s ? { ...x, songs: move(x.songs, j, 1) } : x) })}><ArrowDown /></IconBtn>
-              <IconBtn label="Quitar canción" danger onClick={() => set({ sections: value.sections.map((x, k) => k === s ? { ...x, songs: x.songs.filter((_, m) => m !== j) } : x) })}><Trash2 /></IconBtn>
-            </div>
-          </div>)}
+          {sec.songs.map((song, j) => {
+            const isSuggestionRow = suggestionRow?.section === s && suggestionRow.song === j;
+            const suggestions = isSuggestionRow ? findSongSuggestions(song.name) : [];
+            const suggestionsId = `ed-song-suggestions-${s}-${j}`;
+            return <div className="ed-song" key={j}>
+              <div className="ed-song-title-field" onBlur={event => {
+                const nextFocus = event.relatedTarget;
+                if (!(nextFocus instanceof Node) || !event.currentTarget.contains(nextFocus)) setSuggestionRow(null);
+              }}>
+                <input
+                  aria-label="Canción"
+                  aria-autocomplete="list"
+                  aria-controls={suggestions.length ? suggestionsId : undefined}
+                  aria-expanded={suggestions.length > 0}
+                  value={song.name}
+                  placeholder="Canción"
+                  onFocus={() => setSuggestionRow({ section: s, song: j })}
+                  onChange={event => {
+                    setSuggestionRow({ section: s, song: j });
+                    setSong(s, j, { name: event.target.value });
+                  }}
+                />
+                {suggestions.length > 0 && <div className="ed-song-suggestions">
+                  <p className="ed-song-suggestions-hint">Canciones existentes con un título parecido:</p>
+                  <div id={suggestionsId} role="listbox" aria-label="Coincidencias del repertorio">
+                    {suggestions.map(existing => <button
+                      key={existing.id}
+                      type="button"
+                      role="option"
+                      aria-selected={false}
+                      className="ed-song-suggestion"
+                      onPointerDown={event => event.preventDefault()}
+                      onClick={() => {
+                        setSong(s, j, {
+                          name: existing.name,
+                          source: existing.source.trim() ? existing.source : song.source,
+                          lead: existing.lead.trim() ? existing.lead : song.lead,
+                          note: existing.note.trim() ? existing.note : song.note,
+                          link: existing.link.trim() ? existing.link : (song.link ?? ''),
+                          lyrics: existing.lyrics.trim() ? existing.lyrics : (song.lyrics ?? ''),
+                        });
+                        setSuggestionRow(null);
+                      }}
+                    >
+                      <span className="ed-song-suggestion-info">
+                        <strong>{existing.name}</strong>
+                        <small>{existing.source || 'Artista o fuente sin indicar'}</small>
+                      </span>
+                      <span className="ed-song-suggestion-details">
+                        {existing.note && <small>{existing.note}</small>}
+                        {existing.link.trim() && <small>Enlace</small>}
+                        {existing.lyrics.trim() && <small>Letra</small>}
+                      </span>
+                    </button>)}
+                  </div>
+                </div>}
+              </div>
+              <input aria-label="Artista" value={song.source} placeholder="Artista" onChange={e => setSong(s, j, { source: e.target.value })} />
+              <input aria-label="Voces de la canción" value={song.lead} placeholder="Voces" onChange={e => setSong(s, j, { lead: e.target.value })} />
+              <input className="ed-link" type="url" inputMode="url" aria-label="Link de la canción" value={song.link ?? ''} placeholder="Link (YouTube, Spotify…)" onChange={e => setSong(s, j, { link: e.target.value })} />
+              <input className="ed-song-note" aria-label="Nota de la canción" value={song.note} placeholder="Nota / tonalidad" onChange={e => setSong(s, j, { note: e.target.value })} />
+              {canSaveGlobalSong && <IconBtn label="Guardar en repertorio global" onClick={() => { setLibraryError(''); void library.saveSong(toLibraryInput(song)).catch(cause => setLibraryError(cause instanceof Error ? cause.message : 'No se pudo guardar en el repertorio.')); }}><Bookmark /></IconBtn>}
+              <details className="ed-lyrics" open={Boolean(song.lyrics) || undefined}>
+                <summary>Letra{song.lyrics?.trim() ? ' · cargada' : ' · sin cargar'}</summary>
+                <textarea aria-label="Letra de la canción" rows={6} maxLength={20000} value={song.lyrics ?? ''} placeholder="Pega aquí la letra de la canción" onChange={e => setSong(s, j, { lyrics: e.target.value })} />
+              </details>
+              <div className="ed-song-actions">
+                <IconBtn label="Subir" onClick={() => set({ sections: value.sections.map((x, k) => k === s ? { ...x, songs: move(x.songs, j, -1) } : x) })}><ArrowUp /></IconBtn>
+                <IconBtn label="Bajar" onClick={() => set({ sections: value.sections.map((x, k) => k === s ? { ...x, songs: move(x.songs, j, 1) } : x) })}><ArrowDown /></IconBtn>
+                <IconBtn label="Quitar canción" danger onClick={() => set({ sections: value.sections.map((x, k) => k === s ? { ...x, songs: x.songs.filter((_, m) => m !== j) } : x) })}><Trash2 /></IconBtn>
+              </div>
+            </div>;
+          })}
           <div className="ed-section-actions">
             <Button variant="source" size="source" type="button" className="ed-add" onClick={() => set({ sections: value.sections.map((x, k) => k === s ? { ...x, songs: [...x.songs, { name: '', source: '', lead: '', note: '', link: '', lyrics: '' }] } : x) })}><Plus />Agregar canción</Button>
             <Button variant="source" size="source" type="button" className="ed-add secondary" onClick={() => setPicker(s)}><Search />Buscar en repertorio</Button>

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
-import { createElement, type ReactNode } from "react";
+import { createElement, useState, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ScheduleEditor } from "@/components/ScheduleEditor";
 import { useChurchLibrary } from "@/lib/church-library";
@@ -153,6 +153,63 @@ describe("Public shared repertoire", () => {
     });
     expect(servicesFunctions.listChurchServices).toHaveBeenCalled();
     expect(tenantFunctions.listGlobalSongs).toHaveBeenCalled();
+    client.clear();
+  });
+
+  it("suggests and loads an existing song when its title is typed without accents", async () => {
+    const songName = "Solo tú de un corazón";
+    const existingSong: LibrarySong = {
+      ...sharedSong,
+      name: songName,
+      note: "D (Re)",
+      link: "https://youtu.be/example",
+      lyrics: "Letra y acordes existentes",
+    };
+    tenantFunctions.listGlobalSongs.mockResolvedValue([existingSong]);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const onChange = vi.fn();
+    const value: Service = {
+      roles: [],
+      voces: [],
+      sections: [{
+        title: "ADORACIÓN",
+        songs: [{ name: "", source: "", lead: "", note: "", link: "", lyrics: "" }],
+      }],
+    };
+    function StatefulEditor() {
+      const [currentValue, setCurrentValue] = useState(value);
+      return <ScheduleEditor value={currentValue} onChange={next => {
+        onChange(next);
+        setCurrentValue(next);
+      }} />;
+    }
+
+    render(
+      <QueryClientProvider client={client}>
+        <StatefulEditor />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.change(await screen.findByRole("textbox", { name: "Canción" }), {
+      target: { value: "solo tu de un corazon" },
+    });
+    fireEvent.click(await screen.findByRole("option", { name: /Solo tú de un corazón/ }));
+
+    expect(onChange).toHaveBeenCalledWith({
+      roles: [],
+      voces: [],
+      sections: [{
+        title: "ADORACIÓN",
+        songs: [{
+          name: songName,
+          source: existingSong.source,
+          lead: existingSong.lead,
+          note: existingSong.note,
+          link: existingSong.link,
+          lyrics: existingSong.lyrics,
+        }],
+      }],
+    });
     client.clear();
   });
 

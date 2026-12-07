@@ -1,11 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Search, X } from 'lucide-react';
-import { useLibrary, type LibrarySong } from '@/lib/library-data';
+import { normalizeSongSearch, useLibrary, type LibrarySong } from '@/lib/library-data';
 import { SongLyricsButton } from '@/components/SongLyrics';
-
-function normalizeSearch(value: string): string {
-  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-}
 
 /** Floating picker that lets an editor insert a song already in the repertoire. */
 export function SongPicker({ onSelect, onClose, songs: suppliedSongs, isLoading = false }: { onSelect: (song: LibrarySong) => void; onClose: () => void; songs?: LibrarySong[]; isLoading?: boolean }) {
@@ -24,8 +20,8 @@ export function SongPicker({ onSelect, onClose, songs: suppliedSongs, isLoading 
   }, [onClose]);
 
   const filtered = useMemo(() => {
-    const q = normalizeSearch(query.trim());
-    const list = q ? songs.filter(s => normalizeSearch(`${s.name} ${s.source} ${s.lead}`).includes(q)) : songs;
+    const q = normalizeSongSearch(query);
+    const list = q ? songs.filter(s => normalizeSongSearch(`${s.name} ${s.source} ${s.lead}`).includes(q)) : songs;
     return [...list].sort((a, b) => a.name.localeCompare(b.name, 'es'));
   }, [songs, query]);
 
