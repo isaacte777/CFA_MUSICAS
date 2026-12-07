@@ -3,6 +3,16 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { servicesOptions } from '@/lib/services-query';
 import { Button } from '@/components/ui/button';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { songLink, type Service } from '@/lib/cfa-data';
 import { ArrowLeft, Download, Library, LockKeyhole, Music2, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import {
@@ -263,6 +273,24 @@ function SongsTab({
   onSave: (input: Omit<LibrarySong, 'id' | 'updatedAt'>) => void | Promise<void>;
   onDelete: (id: string) => void | Promise<void>;
 }) {
+  const [deleteTarget, setDeleteTarget] = useState<LibrarySong | null>(null);
+  const [deleteError, setDeleteError] = useState('');
+  const [deleting, setDeleting] = useState(false);
+
+  async function confirmDelete() {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await onDelete(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch (cause) {
+      setDeleteError(cause instanceof Error ? cause.message : 'No se pudo eliminar la canción.');
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
     <>
       <div className="repertorio-toolbar">
@@ -295,7 +323,7 @@ function SongsTab({
                   {isAdmin && canEditSong(song) && (
                     <>
                       <Button variant="source" size="source" className="icon-btn" aria-label={`Editar ${song.name}`} title="Editar" onClick={() => onEditSong(song)}><Pencil className="icon" /></Button>
-                      <Button variant="source" size="source" className="icon-btn danger" aria-label={`Eliminar ${song.name}`} title="Eliminar" onClick={() => { if (window.confirm(`¿Eliminar “${song.name}” del repertorio?`)) void onDelete(song.id); }}><Trash2 className="icon" /></Button>
+                      <Button variant="source" size="source" className="icon-btn danger" aria-label={`Eliminar ${song.name}`} title="Eliminar" onClick={() => { setDeleteError(''); setDeleteTarget(song); }}><Trash2 className="icon" /></Button>
                     </>
                   )}
                 </div>
@@ -312,6 +340,41 @@ function SongsTab({
           ))}
         </div>
       )}
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={open => {
+          if (!open && !deleting) {
+            setDeleteTarget(null);
+            setDeleteError('');
+          }
+        }}
+      >
+        <AlertDialogContent className="song-delete-dialog">
+          <AlertDialogHeader className="song-delete-header">
+            <div className="song-delete-icon" aria-hidden="true"><Trash2 className="icon" /></div>
+            <AlertDialogTitle className="song-delete-title">¿Eliminar esta canción?</AlertDialogTitle>
+            <AlertDialogDescription className="song-delete-description">
+              Se eliminará del repertorio:
+              <strong>“{deleteTarget?.name}”</strong>
+              Esta acción no se puede deshacer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {deleteError && <p className="song-delete-error" role="alert">{deleteError}</p>}
+          <AlertDialogFooter className="song-delete-footer">
+            <AlertDialogCancel className="song-delete-cancel" disabled={deleting}>Conservar canción</AlertDialogCancel>
+            <AlertDialogAction
+              className="song-delete-action"
+              disabled={deleting}
+              onClick={event => {
+                event.preventDefault();
+                void confirmDelete();
+              }}
+            >
+              {deleting ? 'Eliminando…' : 'Sí, eliminar'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRouter, createMemoryHistory, RouterContextProvider } from '@tanstack/react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -169,5 +169,33 @@ describe('Repertoire coordination with saved lists', () => {
     expect(screen.getByLabelText('Tonalidad / Nota')).toHaveValue('Db (Re bemol)');
     expect(screen.getByLabelText('Link (YouTube, Spotify…)')).toHaveValue('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
     expect(screen.getByLabelText('Letra y acordes')).toHaveValue(lyrics);
+  });
+
+  it('uses a centered confirmation dialog before deleting a song', async () => {
+    const songName = 'Canción para eliminar';
+    recordService(service({ ...complete, name: songName }));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(['services', new Date().getFullYear()], []);
+    const nativeConfirm = vi.spyOn(window, 'confirm');
+
+    render(<QueryClientProvider client={client}><RepertorioContent /></QueryClientProvider>);
+    fireEvent.change(await screen.findByLabelText('Buscar canción'), { target: { value: songName } });
+    expect(await screen.findByRole('heading', { name: songName })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: `Eliminar ${songName}` }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveClass('song-delete-dialog');
+    expect(dialog).toHaveTextContent(songName);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Conservar canción' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('heading', { name: songName })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: `Eliminar ${songName}` }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Sí, eliminar' }));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: songName })).not.toBeInTheDocument());
+    expect(nativeConfirm).not.toHaveBeenCalled();
+    nativeConfirm.mockRestore();
+    client.clear();
   });
 });

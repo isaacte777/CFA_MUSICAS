@@ -2872,6 +2872,30 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .song-card-link { color: var(--accent); overflow-wrap: anywhere; }
 .song-card-lyrics { margin: 12px 0 0; padding: 10px 12px; background: var(--canvas); border: 1px solid var(--line); border-radius: 8px; font-family: var(--font-mono, monospace); font-size: 12.5px; line-height: 1.5; color: var(--ink-2); white-space: pre-wrap; overflow: hidden; max-height: 120px; }
 
+.song-delete-dialog {
+  width: min(440px, calc(100vw - 32px));
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 26px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+.song-delete-header { align-items: center; gap: 12px; text-align: center; }
+.song-delete-icon { width: 52px; height: 52px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 16px; margin: 0 auto 2px; background: var(--danger-soft); color: var(--danger); }
+.song-delete-icon .icon { width: 22px; height: 22px; }
+.song-delete-title { color: var(--ink); font-family: var(--font-display); font-size: 20px; font-weight: 750; line-height: 1.25; }
+.song-delete-description { max-width: 340px; margin: 0 auto; color: var(--ink-3); font-size: 14px; line-height: 1.55; }
+.song-delete-description strong { display: block; margin: 5px 0; color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
+.song-delete-error { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--danger-soft); color: var(--danger); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.song-delete-footer { width: 100%; gap: 10px; margin-top: 6px; }
+.song-delete-footer > button { flex: 1; min-height: 42px; margin: 0; border-radius: 11px; }
+.song-delete-cancel { border: 1px solid var(--line-strong); background: var(--paper); color: var(--ink-2); }
+.song-delete-cancel:hover { background: var(--canvas); color: var(--ink); }
+.song-delete-action { border: 1px solid var(--danger); background: var(--danger); color: var(--paper); font-weight: 700; }
+.song-delete-action:hover { background: var(--danger); filter: brightness(.92); }
+@media (min-width: 640px) { .song-delete-footer { flex-direction: row; } }
+
 /* Formulario de canción */
 .song-form { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 18px; box-shadow: var(--shadow-xs); }
 .song-form h3 { margin: 0 0 14px; font-family: var(--font-display); font-size: 18px; font-weight: 700; }
