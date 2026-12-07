@@ -220,10 +220,10 @@ describe("MusicAssistant", () => {
           roles: [{ name: "Guitarra", person: `Otra persona ${index}` }],
           sections: [
             {
-              ...service.sections[0],
+              ...service.sections[0]!,
               songs: [
                 {
-                  ...service.sections[0].songs[0],
+                  ...service.sections[0]!.songs[0]!,
                   name: `Canto adicional ${index} ${"repertorio ".repeat(4)}`,
                   lead: "Rubén",
                 },
@@ -265,5 +265,131 @@ describe("MusicAssistant", () => {
     expect(body.message.length).toBeLessThan(3_000);
     expect(request.body).not.toContain('"context"');
     expect(new TextEncoder().encode(String(request.body)).byteLength).toBeLessThan(6_000);
+  });
+
+  it("understands another natural way to ask for personal dates", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MusicAssistant
+          rows={[
+            {
+              date: "2026-12-06",
+              content: {
+                roles: [],
+                voces: ["Isaac Ortega"],
+                sections: [],
+              },
+            },
+          ]}
+          year={2026}
+        />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Abrir asistente de música" }));
+    const input = await screen.findByLabelText("Pregunta para el asistente");
+    await waitFor(() => expect(input).toBeEnabled());
+    fireEvent.change(input, { target: { value: "¿Qué días canto?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
+    expect(await screen.findByText(/¿Cuál es tu nombre/)).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: "Me llamo Isaac" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
+    expect(await screen.findByText("Encontré a Isaac Ortega en 1 servicio:")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Domingo 6 de Diciembre 2026" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Vocalista")).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("renders Markdown and keeps recent context in general music follow-ups", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ reply: "La tercera de D es **F# (Fa sostenido)**." }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { container } = render(
+      <QueryClientProvider client={queryClient}>
+        <MusicAssistant rows={[]} year={2026} />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Abrir asistente de música" }));
+    const input = await screen.findByLabelText("Pregunta para el asistente");
+    await waitFor(() => expect(input).toBeEnabled());
+    fireEvent.change(input, { target: { value: "¿Cuál es la tercera de D?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
+
+    expect(await screen.findByText("F# (Fa sostenido)")).toBeInTheDocument();
+    expect(container.querySelector(".music-assistant-markdown strong")?.textContent).toBe(
+      "F# (Fa sostenido)",
+    );
+    expect(container.querySelector(".music-assistant-markdown")?.textContent).not.toContain("**");
+    const [, firstRequest] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const firstBody = JSON.parse(String(firstRequest.body)) as { message: string };
+    expect(firstBody.message).toContain("preguntas generales");
+    expect(firstBody.message).toContain("Esta pregunta no necesita datos del calendario.");
+
+    fireEvent.change(input, { target: { value: "¿Y la quinta justa?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const [, secondRequest] = fetchMock.mock.calls[1] as [string, RequestInit];
+    const secondBody = JSON.parse(String(secondRequest.body)) as { message: string };
+    expect(secondBody.message).toContain("Conversación reciente:");
+    expect(secondBody.message).toContain("Usuario: ¿Cuál es la tercera de D?");
+    expect(secondBody.message).toContain("Asistente: La tercera de D es **F# (Fa sostenido)**.");
+  });
+
+  it("prioritizes an explicitly requested date in the calendar context", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ reply: "El servicio tiene **Canto especial**." }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const emptyService: Service = { roles: [], voces: [], sections: [] };
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MusicAssistant
+          rows={[
+            ...Array.from({ length: 20 }, (_, index) => ({
+              date: `2026-01-${String(index + 1).padStart(2, "0")}`,
+              content: emptyService,
+            })),
+            {
+              date: "2026-12-06",
+              content: {
+                roles: [],
+                voces: [],
+                sections: [
+                  {
+                    title: "INICIO",
+                    songs: [{ name: "Canto especial", source: "CFA", lead: "", note: "" }],
+                  },
+                ],
+              },
+            },
+          ]}
+          year={2026}
+        />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Abrir asistente de música" }));
+    const input = await screen.findByLabelText("Pregunta para el asistente");
+    await waitFor(() => expect(input).toBeEnabled());
+    fireEvent.change(input, { target: { value: "¿Qué canciones hay el 6 de diciembre?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    const [, request] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(request.body)) as { message: string };
+    expect(body.message).toContain("2026-12-06");
+    expect(body.message).toContain("Canto especial");
+    expect(body.message).not.toContain("2026-01-01");
   });
 });
