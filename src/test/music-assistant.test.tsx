@@ -202,7 +202,7 @@ describe("MusicAssistant", () => {
 
     expect(
       await screen.findByText(
-        "Solo puedo responder preguntas relacionadas con esta página de CFA Música, como convocatorias, roles, voces, canciones y notas del calendario.",
+        "Solo puedo ayudarte con temas de música (teoría, acordes, escalas, canto, instrumentos, alabanza) y con esta página de CFA Música (calendario, convocatorias, canciones y cómo usarla).",
       ),
     ).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -330,7 +330,25 @@ describe("MusicAssistant", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("declines general music questions without calling the AI", async () => {
+  it("sends general music theory questions to the AI", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ reply: "La quinta justa de D mayor es A." }) });
+    vi.stubGlobal("fetch", fetchMock);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MusicAssistant rows={[]} year={2026} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Abrir asistente de música" }));
+    const input = await screen.findByLabelText("Pregunta para el asistente");
+    await waitFor(() => expect(input).toBeEnabled());
+    fireEvent.change(input, { target: { value: "cual es la quinta justa de D mayor" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
+    expect(await screen.findByText("La quinta justa de D mayor es A.")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("declines unrelated questions like astronomy", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -339,20 +357,15 @@ describe("MusicAssistant", () => {
         <MusicAssistant rows={[]} year={2026} />
       </QueryClientProvider>,
     );
-
     fireEvent.click(screen.getByRole("button", { name: "Abrir asistente de música" }));
     const input = await screen.findByLabelText("Pregunta para el asistente");
     await waitFor(() => expect(input).toBeEnabled());
-    fireEvent.change(input, { target: { value: "¿Cuál es la tercera de D?" } });
+    fireEvent.change(input, { target: { value: "que es la galaxia??" } });
     fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
-
-    expect(
-      await screen.findByText(
-        "Solo puedo responder preguntas relacionadas con esta página de CFA Música, como convocatorias, roles, voces, canciones y notas del calendario.",
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Solo puedo ayudarte con temas de música/)).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
 
   it("prioritizes an explicitly requested date in the calendar context", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
