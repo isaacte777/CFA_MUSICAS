@@ -4,8 +4,9 @@ import { useLibrary, type LibrarySong } from '@/lib/library-data';
 import { SongLyricsButton } from '@/components/SongLyrics';
 
 /** Floating picker that lets an editor insert a song already in the repertoire. */
-export function SongPicker({ onSelect, onClose }: { onSelect: (song: LibrarySong) => void; onClose: () => void }) {
-  const { songs } = useLibrary();
+export function SongPicker({ onSelect, onClose, songs: suppliedSongs }: { onSelect: (song: LibrarySong) => void; onClose: () => void; songs?: LibrarySong[] }) {
+  const localLibrary = useLibrary();
+  const songs = suppliedSongs ?? localLibrary.songs;
   const [query, setQuery] = useState('');
   const ref = useRef<HTMLDivElement>(null);
 
@@ -44,7 +45,7 @@ export function SongPicker({ onSelect, onClose }: { onSelect: (song: LibrarySong
           {filtered.length === 0 ? (
             <p className="hint">No se encontraron canciones{query ? ` para “${query}”` : ''}.</p>
           ) : (
-            filtered.map(song => (
+            filtered.map((song, index) => (
               <div className="song-picker-item" key={song.id}>
                 <button className="song-picker-main" type="button" onClick={() => onSelect(song)}>
                   <span className="sp-name">{song.name}</span>
@@ -52,7 +53,7 @@ export function SongPicker({ onSelect, onClose }: { onSelect: (song: LibrarySong
                   {song.lead && <span className="sp-lead">{song.lead}</span>}
                 </button>
                 <div className="song-picker-actions">
-                  {song.lyrics?.trim() && <SongLyricsButton song={song} />}
+                  {song.lyrics?.trim() && <SongLyricsButton song={song} songs={filtered} songIndex={index} />}
                   <button className="sp-add" type="button" aria-label={`Agregar ${song.name} a la lista`} title="Agregar a la lista" onClick={() => onSelect(song)}>
                     <Plus className="icon" />
                   </button>

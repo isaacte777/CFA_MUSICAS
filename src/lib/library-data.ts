@@ -25,6 +25,7 @@ export type LibraryState = {
 };
 
 const STORAGE_KEY = 'cfa-musicas-library-v1';
+const BACKUP_FORMAT = 'cfa-musicas-library';
 
 function uid(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -155,10 +156,76 @@ export function initLibrary() {
 
 const serverSnapshot = state;
 
-function commit(next: LibraryState) {
+function commit(next: LibraryState, shouldPersist = true) {
   state = next;
-  persist();
+  if (shouldPersist) persist();
   emit();
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function serializeLibraryBackup(library: LibraryState): string {
+  return JSON.stringify({
+    format: BACKUP_FORMAT,
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    library,
+  }, null, 2);
+}
+
+export function parseLibraryBackup(raw: string): LibraryState {
+  let decoded: unknown;
+  try {
+    decoded = JSON.parse(raw) as unknown;
+  } catch {
+    throw new Error('El archivo no contiene un JSON válido.');
+  }
+
+  if (!isRecord(decoded) || decoded['format'] !== BACKUP_FORMAT || decoded['version'] !== 1 || !isRecord(decoded['library'])) {
+    throw new Error('El archivo no es un respaldo compatible del repertorio.');
+  }
+
+  const { songs, people, roles } = decoded['library'];
+  if (!Array.isArray(songs) || !Array.isArray(people) || !Array.isArray(roles)) {
+    throw new Error('El respaldo no contiene listas válidas de canciones, personas y roles.');
+  }
+  if (songs.length > 2000 || people.length > 2000 || roles.length > 200) {
+    throw new Error('El respaldo excede los límites de importación.');
+  }
+
+  const cleanSongs = songs.map(sanitizeSong);
+  const cleanPeople = people.map(entry => sanitizeEntry(entry, 'p'));
+  const cleanRoles = roles.map(entry => sanitizeEntry(entry, 'r'));
+  if (cleanSongs.some(song => song === null) || cleanPeople.some(entry => entry === null) || cleanRoles.some(entry => entry === null)) {
+    throw new Error('El respaldo contiene elementos incompletos o inválidos.');
+  }
+
+  return {
+    songs: sortByName(cleanSongs.filter((song): song is LibrarySong => song !== null)),
+    people: sortByName(cleanPeople.filter((entry): entry is LibraryEntry => entry !== null)),
+    roles: sortByName(cleanRoles.filter((entry): entry is LibraryEntry => entry !== null)),
+  };
+}
+
+export function exportLibraryBackup(): string {
+  initLibrary();
+  return serializeLibraryBackup(state);
+}
+
+export function importLibraryBackup(raw: string): { songs: number; people: number; roles: number } {
+  const restored = parseLibraryBackup(raw);
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(restored));
+    } catch {
+      throw new Error('No se pudo guardar el respaldo en este dispositivo. Libera espacio e intenta de nuevo.');
+    }
+  }
+  initialized = true;
+  commit(restored, false);
+  return { songs: restored.songs.length, people: restored.people.length, roles: restored.roles.length };
 }
 
 // ── Mutations ──────────────────────────────────────────────────────────────────

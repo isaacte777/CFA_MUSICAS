@@ -8,9 +8,20 @@ import { Route } from '@/routes/repertorio';
 import { routeTree } from '@/routeTree.gen';
 
 vi.mock('@/components/AdminAuthProvider', () => ({
-  useAdminAuth: () => ({ isAdmin: true, loading: false, email: 'test@example.com', error: '', refresh: vi.fn() }),
+  useAdminAuth: () => ({ isAdmin: true, isChurchAdmin: false, isSuperAdmin: false, multiTenantReady: false, activeChurchId: null, churches: [], loading: false, email: 'test@example.com', error: '', refresh: vi.fn() }),
 }));
 vi.mock('@/lib/services.functions', () => ({ listServices: vi.fn(async () => []), saveService: vi.fn(), deleteService: vi.fn() }));
+vi.mock('@tanstack/react-start', () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock('@/lib/tenant.functions', () => ({
+  listGlobalSongs: vi.fn(async () => { throw new Error('No global catalog in this local-library test.'); }),
+  listChurchRoster: vi.fn(async () => ({ people: [], roles: [] })),
+  saveGlobalSong: vi.fn(),
+  deleteGlobalSong: vi.fn(),
+  saveChurchRosterEntry: vi.fn(),
+  deleteChurchRosterEntry: vi.fn(),
+  importGlobalSongs: vi.fn(),
+  importChurchRoster: vi.fn(),
+}));
 
 const lyrics = 'Tono: Db\nBbm       Db\nFue por amor';
 const complete: Song = { name: 'Prueba de repertorio', source: 'Cfa Music', lead: 'Heidy', note: 'Db (Re bemol)', link: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', lyrics };

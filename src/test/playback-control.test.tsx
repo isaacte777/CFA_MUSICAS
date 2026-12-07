@@ -1,10 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlaybackControl } from '@/components/PlaybackControl';
 const mocks = vi.hoisted(() => ({ sendTrigger: vi.fn(), sendMidi: vi.fn(), connect: vi.fn(), disconnect: vi.fn() }));
 vi.mock('@/hooks/use-playback-bridge', () => ({ usePlaybackBridge: () => ({ status: 'connected', midiReady: true, midiPortName: 'Session 1', lastMessage: '', lastSent: null, ...mocks }) }));
 describe('Playback MIDI mapping', () => {
-  beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); });
+  beforeEach(() => { localStorage.clear(); sessionStorage.clear(); vi.clearAllMocks(); });
   afterEach(cleanup);
   it('sends the edited note and velocity from the panel rather than bridge defaults', () => {
     render(<PlaybackControl />);
@@ -36,5 +36,19 @@ describe('Playback MIDI mapping', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
     expect(mocks.sendTrigger).toHaveBeenCalledWith('play', { channel: 2, kind: 'cc', number: 10, velocity: 63 });
     expect(JSON.parse(localStorage.getItem('playback-midi-map') ?? '{}').play.velocity).toBe(63);
+  });
+  it('hides connection and MIDI configuration from musicians', () => {
+    render(<PlaybackControl mode="musician" />);
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Dirección del puente')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Modo prueba' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mapeo MIDI' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Desconectar' })).not.toBeInTheDocument();
+  });
+  it('reconnects musicians using the administrator configuration in this browser session', async () => {
+    localStorage.setItem('playback-bridge-url', 'wss://bridge.example:8787');
+    sessionStorage.setItem('playback-bridge-token', 'pairing-token-for-test');
+    render(<PlaybackControl mode="musician" />);
+    await waitFor(() => expect(mocks.connect).toHaveBeenCalledWith('wss://bridge.example:8787', 'pairing-token-for-test'));
   });
 });

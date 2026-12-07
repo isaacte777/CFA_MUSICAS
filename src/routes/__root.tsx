@@ -12,6 +12,8 @@ import { useEffect, type ReactNode } from "react";
 
 import { AdminAuthProvider } from "@/components/AdminAuthProvider";
 import { AdminModalHost } from "@/components/AdminModalHost";
+import { AnnouncementPopup } from "@/components/AnnouncementPopup";
+import { AndroidUpdatePrompt } from "@/components/AndroidUpdatePrompt";
 import appCss from "../styles.css?url";
 import responsiveCss from "../responsive.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -104,7 +106,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: responsiveCss },
       { rel: "icon", href: `${import.meta.env.BASE_URL}favicon.png`, type: "image/png" },
       { rel: "manifest", href: `${import.meta.env.BASE_URL}manifest.json` },
-      { rel: "apple-touch-icon", href: `${import.meta.env.BASE_URL}favicon.png` },
+      { rel: "apple-touch-icon", href: `${import.meta.env.BASE_URL}apple-touch-icon.png` },
     ],
   }),
   shellComponent: RootShell,
@@ -143,7 +145,13 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <AdminAuthProvider><AdminModalHost><Outlet /></AdminModalHost></AdminAuthProvider>
+      <AdminAuthProvider>
+        <AdminModalHost>
+          <AndroidUpdatePrompt />
+          <AnnouncementPopup />
+          <Outlet />
+        </AdminModalHost>
+      </AdminAuthProvider>
     </QueryClientProvider>
   );
 }

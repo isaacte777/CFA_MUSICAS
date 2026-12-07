@@ -18,14 +18,17 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     env:
-      VITE_SUPABASE_URL: https://hwbekfsmhjoiwftxjipz.supabase.co
-      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_jhlRtmLnrTGH_4omBceMDA_MXbjIcOR
+      VITE_SUPABASE_URL: https://wsdsbvenudpgfibgyteb.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
       PAGES_BASE: /${{ github.event.repository.name }}/
       PAGES_ARTIFACT: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - run: bun install
+      - name: Validar configuración de Supabase
+        run: |
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::Falta la variable VITE_SUPABASE_PUBLISHABLE_KEY."; exit 1; }
       - run: bun run test -- --maxWorkers=2 src/test/song-transposition.test.ts src/test/song-lyrics.test.ts
       - run: bunx vite build --config vite.pages.config.ts
       - run: mkdir -p gh-pages-dist/reset-password gh-pages-dist/admin && cp gh-pages-dist/index.html gh-pages-dist/404.html && cp gh-pages-dist/index.html gh-pages-dist/reset-password/index.html && cp gh-pages-dist/index.html gh-pages-dist/admin/index.html && touch gh-pages-dist/.nojekyll

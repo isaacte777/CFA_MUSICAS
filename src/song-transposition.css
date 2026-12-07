@@ -20,6 +20,14 @@
 .musician-viewer .lyrics-head { padding: 14px 22px; background: var(--paper); }
 .musician-viewer .lyrics-eyebrow { letter-spacing: 0; }
 .musician-viewer .lyrics-head h2 { font-size: 24px; }
+.musician-viewer .lyrics-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.musician-viewer .lyrics-title-copy { min-width: 0; flex: 1; }
+.musician-viewer .lyrics-title-copy h2 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.musician-viewer .lyrics-nav-button { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 36px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); color: var(--song-go); }
+.musician-viewer .lyrics-nav-button:hover:not(:disabled) { border-color: var(--accent-line); background: var(--accent-soft); }
+.musician-viewer .lyrics-nav-button:disabled { opacity: .38; cursor: default; }
+.musician-viewer .lyrics-nav-button:focus-visible { outline: 2px solid var(--song-go); outline-offset: 2px; }
+.musician-viewer .lyrics-settings-feedback { flex-shrink: 0; margin: 0; padding: 6px 18px; border-bottom: 1px solid var(--line); background: var(--danger-soft); color: var(--danger); font-size: 12px; }
 .musician-viewer .lyrics-close { border-radius: 999px; transition: transform .18s ease, background .18s ease; }
 .musician-viewer .lyrics-close:hover { transform: rotate(4deg); }
 .musician-toolbar { display: flex; flex-direction: column; gap: 8px; padding: 10px 22px; background: var(--canvas); border-bottom: 1px solid var(--line); flex-shrink: 0; }
@@ -97,6 +105,7 @@
   .musician-control-group:only-child { grid-column: 1 / -1; }
   .musician-viewer .lyrics-head { padding: 14px 16px; }
   .musician-viewer .lyrics-head h2 { font-size: 22px; }
+  .musician-viewer .lyrics-nav-button { width: 32px; height: 32px; flex-basis: 32px; }
   .musician-control-group { padding: 0; }
   .musician-tone { display: grid; grid-template-columns: auto auto; gap: 6px; }
   .musician-tone > span { min-width: 0; }
@@ -116,6 +125,8 @@
   .musician-viewer .lyrics-head { padding: 8px 10px; gap: 8px; align-items: center; }
   .musician-viewer .lyrics-heading { min-width: 0; }
   .musician-viewer .lyrics-head h2 { margin: 0; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .musician-viewer .lyrics-title-row { gap: 4px; }
+  .musician-viewer .lyrics-nav-button { width: 28px; height: 28px; flex-basis: 28px; }
   .musician-viewer .lyrics-artist { margin: 2px 0 0; font-size: 11px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .musician-viewer .lyrics-close { width: 32px; height: 32px; }
   .musician-toolbar { gap: 6px; padding: 6px 8px; }

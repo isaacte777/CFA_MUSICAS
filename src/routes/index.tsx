@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil, Save, Trash2, Copy, RotateCcw, Library, PlugZap } from 'lucide-react';
+import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil, Save, Trash2, Copy, RotateCcw, Library, PlugZap, Building2 } from 'lucide-react';
 import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
@@ -11,9 +11,10 @@ import { Button } from '@/components/ui/button';
 import { ScheduleEditor } from '@/components/ScheduleEditor';
 import { SongLyricsButton } from '@/components/SongLyrics';
 import { RepertorioContent } from '@/routes/repertorio';
-import { PlaybackControl } from '@/components/PlaybackControl';
-import '@/components/playback-control.css';
-import logo from '@/assets/cfa-logo.png.asset.json';
+import { PlaybackPanel } from '@/components/PlaybackPanel';
+import { MusicAssistant } from '@/components/MusicAssistant';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { cfaLogoUrl } from '@/lib/brand';
 import { MONTHS, DAYS, defaults, weekendDays, serviceSongs, dateKey, parseDate, longDate, songLink, type Service } from '@/lib/cfa-data';
 import { recordService, recordSavedServices } from '@/lib/library-data';
 
@@ -38,11 +39,12 @@ type Tab = 'calendar' | 'year' | 'repertorio' | 'playback';
 function Index() {
   const [period, setPeriod] = useState({ year: 2026, month: 10 });
   const [tab, setTab] = useState<Tab>('calendar');
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [dayFilter, setDayFilter] = useState<'sunday' | 'saturday'>('sunday');
   const [selected, setSelected] = useState<string | null>(null);
   const auth = useAdminAuth();
-  const { data: rows } = useSuspenseQuery(servicesOptions(period.year));
-  useEffect(() => { if (auth.isAdmin) recordSavedServices(rows); }, [rows, auth.isAdmin]);
+  const { data: rows } = useSuspenseQuery(servicesOptions(period.year, auth.multiTenantReady ? auth.activeChurchId : null));
+  useEffect(() => { if (auth.isAdmin && !auth.multiTenantReady) recordSavedServices(rows); }, [rows, auth.isAdmin, auth.multiTenantReady]);
   const services: Record<string, Service> = Object.fromEntries(rows.map(row => [row.date, row.content]));
   const versions = Object.fromEntries(rows.map(row => [row.date, row.updatedAt]));
   const examples = Object.fromEntries(rows.map(row => [row.date, Boolean(row.isExample)]));
@@ -61,13 +63,43 @@ function Index() {
   }
   function today() { const now = new Date(); setPeriod({ year: now.getFullYear(), month: now.getMonth() }); }
   const nav = [{ key: 'calendar' as const, label: 'Calendario', icon: CalendarDays }, { key: 'year' as const, label: 'Año completo', icon: Grid2X2 }, { key: 'repertorio' as const, label: 'Repertorio', icon: Library }, { key: 'playback' as const, label: 'Playback', icon: PlugZap }];
+  const hasChurchSwitcher = auth.multiTenantReady && auth.churches.length > 0;
+  const hasAdminHeaderMenu = auth.isAdmin && (hasChurchSwitcher || (auth.multiTenantReady && Boolean(auth.email)));
   return <>
-    <header className="app-header"><div className="header-inner">
-      <div className="brand"><div className="brand-logo"><img src={logo.url} alt="CFA Artes" className="logo-img" /></div><div className="brand-text"><h1>CFA ARTES</h1><p>Calendario de Ministerio · Artes Caacupé</p></div></div>
+    <header className="app-header"><div className={`header-inner ${hasAdminHeaderMenu ? 'has-admin-dropdown' : ''}`}>
+      <div className="brand"><div className="brand-logo"><img src={cfaLogoUrl} alt="CFA Artes" className="logo-img" /></div><div className="brand-text"><h1>CFA ARTES</h1><p>Calendario de Ministerio · Artes Caacupé</p></div><div className="mobile-header-tools" role="group" aria-label="Acciones rápidas">
+        <SourceButton className="ghost-btn" aria-label="Imprimir / Guardar como PDF" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" /></SourceButton>
+        <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : "Administrar"} title={auth.isAdmin ? "Administradores" : "Administrar"}><LockKeyhole className="icon" /></a></SourceButton>
+      </div></div>
       <nav className="main-nav" aria-label="Secciones">
-        <div className="main-nav-tabs" role="tablist" aria-label="Secciones principales">{nav.map(item => <SourceButton key={item.key} className={`nav-btn ${tab === item.key ? 'active' : ''}`} role="tab" aria-selected={tab === item.key} aria-controls={`tab-${item.key}`} onClick={() => setTab(item.key)}><item.icon className="icon" /><span className="nav-label">{item.label}</span></SourceButton>)}</div>
+        <div className="main-nav-tabs" role="tablist" aria-label="Secciones principales">{nav.map(item => <SourceButton key={item.key} className={`nav-btn ${tab === item.key ? 'active' : ''}`} role="tab" aria-label={item.label} title={item.label} aria-selected={tab === item.key} aria-controls={`tab-${item.key}`} onClick={() => setTab(item.key)}><item.icon className="icon" /><span className="nav-label">{item.label}</span></SourceButton>)}</div>
       </nav>
-      <div className="header-actions"><SourceButton className="ghost-btn" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" />Imprimir</SourceButton><SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`}><LockKeyhole className="icon" /><span className="admin-label-full">{auth.isAdmin ? "Administradores" : "Administrar"}</span><span className="admin-label-short">Admin</span></a></SourceButton></div>
+      <div id="mobile-header-tools" className={`header-actions ${auth.isAdmin ? 'admin-actions' : 'public-actions'} ${auth.isAdmin && mobileToolsOpen ? 'mobile-tools-open' : ''} ${!auth.isAdmin && hasChurchSwitcher ? 'has-church-switcher' : ''}`}>
+        {hasChurchSwitcher && <div className="church-switcher">
+          <Building2 className="icon" aria-hidden="true" />
+          <span className="church-label">Iglesia</span>
+          <Select value={auth.activeChurchId ?? ''} onValueChange={auth.setActiveChurch}>
+            <SelectTrigger aria-label="Iglesia activa" className="church-select-trigger"><SelectValue placeholder="Elegir iglesia" /></SelectTrigger>
+            <SelectContent align="end" sideOffset={8} className="church-select-content">
+              {auth.churches.map(church => <SelectItem key={church.id} value={church.id} className="church-select-item">{church.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>}
+        <div className="header-tools" role="group" aria-label="Herramientas">
+        {auth.multiTenantReady && auth.email && <a className="church-manage-link" aria-label="Administrar iglesias" title="Administrar iglesias" href={`${import.meta.env.BASE_URL}iglesias`}><Building2 className="icon" /><span className="church-link-label">Iglesias</span></a>}
+        <SourceButton className="ghost-btn" aria-label="Imprimir / Guardar como PDF" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" /><span>Imprimir</span></SourceButton>
+        <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : "Administrar"} title={auth.isAdmin ? "Administradores" : "Administrar"}><LockKeyhole className="icon" /><span className="admin-label-full">{auth.isAdmin ? "Administradores" : "Administrar"}</span><span className="admin-label-short">Admin</span></a></SourceButton>
+        </div>
+      </div>
+      {hasAdminHeaderMenu && <SourceButton
+        className="mobile-tools-toggle"
+        aria-label={mobileToolsOpen ? 'Ocultar controles' : 'Mostrar controles'}
+        aria-expanded={mobileToolsOpen}
+        aria-controls="mobile-header-tools"
+        onClick={() => setMobileToolsOpen(open => !open)}
+      >
+        <ChevronDown className="icon" aria-hidden="true" />
+      </SourceButton>}
     </div></header>
     {(tab === 'calendar' || tab === 'year') && <div className="sub-bar"><div className="sub-bar-inner"><div className="period-nav">
       <SourceButton className="arrow-btn" aria-label="Anterior" onClick={() => move(-1)}><ChevronLeft className="icon" /></SourceButton>
@@ -95,14 +127,15 @@ function Index() {
         })}</div></article>;
       })}</div></section>}
       {tab === 'repertorio' && <section id="tab-repertorio" className="tab-panel active" role="tabpanel"><RepertorioContent inline /></section>}
-      {tab === 'playback' && <section id="tab-playback" className="tab-panel active" role="tabpanel"><PlaybackControl /></section>}
+      {tab === 'playback' && <section id="tab-playback" className="tab-panel active" role="tabpanel"><PlaybackPanel inline /></section>}
     </main>
     <footer className="app-footer"><div className="footer-mark"><Music2 className="icon" /></div><p>CFA ARTES · Ministerio de alabanza y adoración</p></footer>
-    {selected && <ServiceViewer key={selected} date={selected} service={services[selected]} version={versions[selected] ?? null} isExample={examples[selected] ?? false} isAdmin={auth.isAdmin} onClose={() => setSelected(null)} onSaved={key => { const d = parseDate(key); setPeriod({ year: d.getFullYear(), month: d.getMonth() }); setSelected(key); }} />}
+    <MusicAssistant rows={rows} year={period.year} />
+    {selected && <ServiceViewer key={selected} date={selected} service={services[selected]} version={versions[selected] ?? null} isExample={examples[selected] ?? false} isAdmin={auth.multiTenantReady ? auth.isChurchAdmin : auth.isAdmin} churchId={auth.multiTenantReady ? auth.activeChurchId : null} legacyMode={!auth.multiTenantReady} onClose={() => setSelected(null)} onSaved={key => { const d = parseDate(key); setPeriod({ year: d.getFullYear(), month: d.getMonth() }); setSelected(key); }} />}
   </>;
 }
 
-function ServiceViewer({ date, service, version, isExample, isAdmin, onClose, onSaved }: { date: string; service: Service | undefined; version: string | null; isExample: boolean; isAdmin: boolean; onClose: () => void; onSaved: (key: string) => void }) {
+function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, legacyMode, onClose, onSaved }: { date: string; service: Service | undefined; version: string | null; isExample: boolean; isAdmin: boolean; churchId: string | null; legacyMode: boolean; onClose: () => void; onSaved: (key: string) => void }) {
   const [changed, setChanged] = useState(false);
   const [targetDate, setTargetDate] = useState(date);
   const [copyDate, setCopyDate] = useState('');
@@ -119,6 +152,12 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, onClose, on
   const [zoom, setZoom] = useState(1);
   const parsed = parseDate(targetDate);
   const [display, setDisplay] = useState<Service>(() => structuredClone(service ?? { roles: defaults.defaultRoles, voces: defaults.defaultVoces, sections: defaults.defaultSections }));
+  const lyricSongs = display.sections.flatMap(section => section.songs).filter(song => song.name);
+  function lyricSongIndex(sectionIndex: number, songIndex: number) {
+    const precedingSections = display.sections.slice(0, sectionIndex).reduce((count, section) => count + section.songs.filter(song => song.name).length, 0);
+    const precedingSongs = display.sections[sectionIndex]?.songs.slice(0, songIndex).filter(song => song.name).length ?? 0;
+    return precedingSections + precedingSongs;
+  }
   const [editing, setEditing] = useState(isAdmin && !service);
   async function persist(copy = false) {
     setError(''); setMessage(''); setBusy(true);
@@ -127,11 +166,11 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, onClose, on
       // sin optimistic lock: si se enviaran originalDate/expectedUpdatedAt, la función
       // save_service buscaría una fila que no existe y fallaría con "La lista cambió".
       const saveAsNew = copy || isExample;
-      const result = await save({ data: { date: copy ? copyDate : targetDate, content: display, originalDate: saveAsNew ? null : (service ? date : null), expectedUpdatedAt: saveAsNew ? null : version } });
-      recordService(display);
+      const result = await save({ data: { date: copy ? copyDate : targetDate, content: display, originalDate: saveAsNew ? null : (service ? date : null), expectedUpdatedAt: saveAsNew ? null : version, churchId } });
+      if (legacyMode) recordService(display);
       setChanged(false); setCopyOpen(false);
       await queryClient.invalidateQueries({ queryKey: ['services'] });
-      await queryClient.ensureQueryData(servicesOptions(parseDate(result.date).getFullYear()));
+      await queryClient.ensureQueryData(servicesOptions(parseDate(result.date).getFullYear(), churchId));
       setEditing(false); setMessage('Lista guardada'); onSaved(result.date);
       requestAnimationFrame(() => fitRef.current());
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo guardar. Tus cambios siguen aquí.'); }
@@ -140,7 +179,7 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, onClose, on
   async function erase() {
     if (!service || !version || !window.confirm('¿Eliminar esta lista completa? Esta acción no se puede deshacer.')) return;
     setBusy(true); setError('');
-    try { await remove({ data: { date, updatedAt: version } }); await queryClient.invalidateQueries({ queryKey: ['services'] }); onClose(); }
+    try { await remove({ data: { date, updatedAt: version, churchId } }); await queryClient.invalidateQueries({ queryKey: ['services'] }); onClose(); }
     catch (e) { setError(e instanceof Error ? e.message : 'No se pudo eliminar la lista.'); }
     finally { setBusy(false); }
   }
@@ -186,7 +225,7 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, onClose, on
       )}
       <SourceButton className="pdf-tool" aria-label="Alejar" title="Alejar" onClick={() => scale(zoom/1.2)}><ZoomOut className="icon" /></SourceButton><span className="pdf-zoom-level">{Math.round(zoom*100)}%</span><SourceButton className="pdf-tool" aria-label="Acercar" title="Acercar" onClick={() => scale(zoom*1.2)}><ZoomIn className="icon" /></SourceButton><SourceButton className="pdf-tool fit" aria-label="Ver página completa" title="Ver página completa" onClick={fit}><Maximize className="icon" /><span className="fit-label">Página completa</span></SourceButton><SourceButton className="pdf-tool" aria-label="Imprimir planilla" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" /></SourceButton></div></div>
     {editing && isAdmin && <><div className="service-date-bar"><label htmlFor="service-date">Fecha del servicio</label><input id="service-date" type="date" value={targetDate} onChange={e => { setTargetDate(e.target.value); setChanged(true); }} /></div><ScheduleEditor value={display} onChange={value => { setDisplay(value); setChanged(true); setMessage(''); }} /></>}<div className="pdf-canvas" ref={canvas} hidden={editing}><div className="pdf-stage"><div ref={sheet} className="sheet pdf-page cfa-sheet" style={{ zoom }}>
-      <div className="cfa-head"><img src={logo.url} alt="CFA Artes" className="cfa-logo" /><div className="cfa-title" id="sheet-title">CALENDARIO {MONTHS[parsed.getMonth()]?.toUpperCase()}</div></div>
+      <div className="cfa-head"><img src={cfaLogoUrl} alt="CFA Artes" className="cfa-logo" /><div className="cfa-title" id="sheet-title">CALENDARIO {MONTHS[parsed.getMonth()]?.toUpperCase()}</div></div>
       <div className="cfa-date">{longDate(parsed).toUpperCase()}</div>
       <div className="cfa-body">
         <div className="cfa-col cfa-left">
@@ -199,7 +238,7 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, onClose, on
         <div className="cfa-col cfa-right">
           {display.sections.map((section,i) => <div className="cfa-group" key={i}>
             <div className="cfa-row">{i === 0 ? <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell cfa-teal cfa-center cfa-bold">VOCES</div></> : <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell" /></>}</div>
-            {section.songs.map((song,j) => <div className="cfa-row" key={j}><div className="cfa-cell cfa-song"><span>{song.name || '—'}{song.source && ` (${song.source})`}{song.note && <small className="song-note">{song.note}</small>}</span><SongLyricsButton song={song} /></div><div className="cfa-cell cfa-center">{song.lead}</div></div>)}
+            {section.songs.map((song,j) => <div className="cfa-row" key={j}><div className="cfa-cell cfa-song"><span>{song.name || '—'}{song.source && ` (${song.source})`}{song.note && <small className="song-note">{song.note}</small>}</span><SongLyricsButton song={song} songs={lyricSongs} songIndex={lyricSongIndex(i, j)} /></div><div className="cfa-cell cfa-center">{song.lead}</div></div>)}
           </div>)}
           <div className="cfa-fill" />
         </div>

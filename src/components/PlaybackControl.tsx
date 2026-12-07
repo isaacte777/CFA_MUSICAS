@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Play,
   Pause,
@@ -35,13 +35,24 @@ import {
  *  - Modo de prueba para disparar notas MIDI manualmente.
  *  - Panel de mapeo editable (canal, nota/CC, velocidad) por botón.
  */
-export function PlaybackControl({ songName }: { songName?: string }) {
+export function PlaybackControl({ songName, mode = 'admin' }: { songName?: string; mode?: 'admin' | 'musician' }) {
   const { status, midiReady, midiPortName, lastMessage, lastSent, sendTrigger, sendMidi, connect, disconnect } = usePlaybackBridge();
   const [assignments, setAssignments] = useState<Record<ControlId, MidiAssignment>>(() => structuredClone(DEFAULT_ASSIGNMENTS));
   const [loaded, setLoaded] = useState(false);
   const [url, setUrl] = useState(bridgeUrl());
   const [token, setToken] = useState('');
-  useEffect(() => { setAssignments(loadAssignments()); setUrl(localStorage.getItem('playback-bridge-url') ?? bridgeUrl()); setLoaded(true); }, []);
+  const [connectionMessage, setConnectionMessage] = useState('');
+  useEffect(() => {
+    try {
+      setAssignments(loadAssignments());
+      setUrl(localStorage.getItem('playback-bridge-url') ?? bridgeUrl());
+      setToken(sessionStorage.getItem('playback-bridge-token') ?? '');
+    } catch {
+      setConnectionMessage('No se pudo leer la configuración guardada en este navegador.');
+    } finally {
+      setLoaded(true);
+    }
+  }, []);
   const [editing, setEditing] = useState<ControlId | null>(null);
   const [testNote, setTestNote] = useState<{ channel: number; number: number; velocity: number }>({
     channel: 0,
@@ -65,21 +76,43 @@ export function PlaybackControl({ songName }: { songName?: string }) {
 
   const connected = status === 'connected' && midiReady;
 
+  useEffect(() => {
+    if (!loaded || mode !== 'musician') return;
+    if (!token) {
+      setConnectionMessage('Un administrador debe configurar el puente en este dispositivo.');
+      return;
+    }
+    setConnectionMessage('');
+    connect(url, token);
+  }, [connect, loaded, mode, token, url]);
+
   function updateAssignment(id: ControlId, patch: Partial<MidiAssignment>) {
     setAssignments((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
+  }
+
+  function configureConnection(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    try {
+      localStorage.setItem('playback-bridge-url', url);
+      sessionStorage.setItem('playback-bridge-token', token.trim());
+      setConnectionMessage('');
+    } catch {
+      setConnectionMessage('No se pudo guardar la conexión para este navegador. Los músicos no podrán reconectarse automáticamente.');
+    }
+    connect(url, token);
   }
 
   const statusLabel =
     status === 'connected' ? (midiReady ? 'Puente + MIDI listos' : 'Puente conectado · MIDI no disponible') : status === 'connecting' ? 'Conectando…' : 'Desconectado';
 
   return (
-    <section className="pb-panel" aria-label="Control de Playback">
+    <section className={`pb-panel ${mode === 'musician' ? 'pb-panel-musician' : ''}`} aria-label="Control de Playback">
       {/* Cabecera con estado del puente */}
       <header className="pb-head">
         <div className="pb-head-title">
           <PlugZap className="pb-head-icon" />
           <div>
-            <h2>Control en vivo</h2>
+            <h2>{mode === 'musician' ? 'Controles del servicio' : 'Control en vivo'}</h2>
             {songName && <p className="pb-head-sub">Canción activa: <strong>{songName}</strong></p>}
           </div>
         </div>
@@ -89,12 +122,15 @@ export function PlaybackControl({ songName }: { songName?: string }) {
         </div>
       </header>
 
-      <form className="pb-connection" onSubmit={event => { event.preventDefault(); try { localStorage.setItem('playback-bridge-url', url); } catch {} connect(url, token); }}>
-        <label>Dirección del puente<input aria-label="Dirección del puente" type="url" placeholder="wss://localhost:8787" value={url} onChange={e => setUrl(e.target.value)} required /></label>
-        <label>Código de emparejamiento<input aria-label="Código de emparejamiento" type="password" autoComplete="off" value={token} onChange={e => setToken(e.target.value)} required /></label>
-        <Button type="submit" disabled={status === 'connecting'}><Plug className="icon" />{status === 'connected' ? 'Reconectar' : 'Conectar'}</Button>
-        {status !== 'disconnected' && <Button type="button" variant="outline" onClick={disconnect}><X className="icon" />Desconectar</Button>}
-      </form>
+      {mode === 'admin' && (
+        <form className="pb-connection" onSubmit={configureConnection}>
+          <label>Dirección del puente<input aria-label="Dirección del puente" type="url" placeholder="wss://localhost:8787" value={url} onChange={e => setUrl(e.target.value)} required /></label>
+          <label>Código de emparejamiento<input aria-label="Código de emparejamiento" type="password" autoComplete="off" value={token} onChange={e => setToken(e.target.value)} required /></label>
+          <Button type="submit" disabled={status === 'connecting'}><Plug className="icon" />{status === 'connected' ? 'Reconectar' : 'Conectar'}</Button>
+          {status !== 'disconnected' && <Button type="button" variant="outline" onClick={disconnect}><X className="icon" />Desconectar</Button>}
+        </form>
+      )}
+      {connectionMessage && <p className="pb-hint" role="status">{connectionMessage}</p>}
       {midiPortName && <p className="pb-hint">Salida: {midiPortName}</p>}
       {/* Línea de última señal */}
       <p className="pb-last" title={lastMessage}>
@@ -167,17 +203,19 @@ export function PlaybackControl({ songName }: { songName?: string }) {
       </div>
 
       {/* Acciones del panel */}
-      <div className="pb-actions">
-        <Button variant="source" size="sm" className="pb-action" onClick={() => setTestOpen((v) => !v)} aria-expanded={testOpen}>
-          <FlaskConical className="icon" /> Modo prueba
-        </Button>
-        <Button variant="source" size="sm" className="pb-action" onClick={() => setEditing((v) => (v ? null : 'play'))}>
-          <Music2 className="icon" /> Mapeo MIDI
-        </Button>
-      </div>
+      {mode === 'admin' && (
+        <div className="pb-actions">
+          <Button variant="source" size="sm" className="pb-action" onClick={() => setTestOpen((v) => !v)} aria-expanded={testOpen}>
+            <FlaskConical className="icon" /> Modo prueba
+          </Button>
+          <Button variant="source" size="sm" className="pb-action" onClick={() => setEditing((v) => (v ? null : 'play'))}>
+            <Music2 className="icon" /> Mapeo MIDI
+          </Button>
+        </div>
+      )}
 
       {/* Modo de prueba */}
-      {testOpen && (
+      {mode === 'admin' && testOpen && (
         <div className="pb-test">
           <h3 className="pb-group-title">Prueba de nota MIDI</h3>
           <p className="pb-hint">
@@ -231,7 +269,7 @@ export function PlaybackControl({ songName }: { songName?: string }) {
       )}
 
       {/* Panel de mapeo MIDI editable */}
-      {editing && (
+      {mode === 'admin' && editing && (
         <MappingPanel
           controlId={editing}
           assignment={assignments[editing]}

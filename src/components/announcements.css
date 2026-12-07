@@ -1,0 +1,12 @@
+.announcement-overlay { z-index: 1000; }
+.announcement-card { width: min(480px, 100%); }
+.announcement-card h2 { margin: 14px 0 10px; }
+.announcement-body { white-space: pre-wrap; text-align: left; line-height: 1.55; margin: 0 0 20px; }
+.announcement-manager { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); text-align: left; }
+.announcement-manager h2 { font-size: 1.05rem; margin: 0 0 10px; }
+.announcement-manager textarea, .announcement-manager select { width: 100%; font: inherit; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); }
+.announcement-check { display: flex; align-items: center; gap: 8px; }
+.announcement-list { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 10px; }
+.announcement-list li { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 4px; }
+.announcement-list li span { font-size: 0.85rem; opacity: 0.75; }
+.announcement-list li div { display: flex; flex-wrap: wrap; gap: 6px; }

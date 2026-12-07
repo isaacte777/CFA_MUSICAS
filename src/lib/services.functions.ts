@@ -5,22 +5,55 @@ import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { requireAdminRole, saveServiceSchema, serviceDateSchema, serviceSchema } from './service-validation';
 import { exampleServices, parseDate, type Service } from './cfa-data';
+import { withTenantSchema } from './tenant-database';
+
+const churchIdSchema = z.string().uuid();
+
+function isMissingFunction(error: { code?: string }) {
+  return error.code === 'PGRST202' || error.code === '42883';
+}
+
+function serviceRowsToList(rows: Array<{ service_date: string; content: unknown; updated_at: string }>):
+  Array<{ date: string; content: Service; updatedAt: string; isExample: boolean }> {
+  return rows.map(row => ({
+    date: row.service_date,
+    content: serviceSchema.parse(row.content),
+    updatedAt: row.updated_at,
+    isExample: false,
+  }));
+}
 
 export const listServices = createServerFn({ method: 'GET' })
   .inputValidator((input: unknown) => z.object({ year: z.number().int() }).parse(input))
   .handler(async ({ data }) => {
     const url = process.env['SUPABASE_URL'], key = process.env['SUPABASE_PUBLISHABLE_KEY'];
     if (!url || !key) throw new Error('No se pudo conectar con el calendario.');
-    const db = createClient<Database>(url, key, { auth: { persistSession: false }, global: { fetch: (input, init) => {
+    const db = withTenantSchema(createClient<Database>(url, key, { auth: { persistSession: false }, global: { fetch: (input, init) => {
       const headers = new Headers(init?.headers);
       if (key.startsWith('sb_') && headers.get('Authorization') === `Bearer ${key}`) headers.delete('Authorization');
       headers.set('apikey', key);
       return fetch(input, { ...init, headers });
-    } } });
-    const { data: rows, error } = await db.from('services').select('service_date, content, updated_at')
-      .gte('service_date', `${data.year}-01-01`).lte('service_date', `${data.year}-12-31`).order('service_date').limit(366);
-    if (error) { console.error(error); }
-    const servicesList: Array<{ date: string; content: Service; updatedAt: string; isExample: boolean }> = (rows ?? []).map(row => ({ date: row.service_date, content: serviceSchema.parse(row.content), updatedAt: row.updated_at, isExample: false }));
+    } } }));
+    const { data: legacyChurchId, error: churchError } = await db.rpc('legacy_public_church_id');
+    let rows: Array<{ service_date: string; content: unknown; updated_at: string }> | null = null;
+    if (!churchError && legacyChurchId) {
+      const result = await db.from('services').select('service_date, content, updated_at')
+        .eq('church_id', legacyChurchId)
+        .gte('service_date', `${data.year}-01-01`).lte('service_date', `${data.year}-12-31`)
+        .order('service_date').limit(366);
+      if (result.error) throw new Error('No se pudo cargar el calendario público.');
+      rows = result.data;
+    } else if (churchError && isMissingFunction(churchError)) {
+      const result = await db.from('services').select('service_date, content, updated_at')
+        .gte('service_date', `${data.year}-01-01`).lte('service_date', `${data.year}-12-31`)
+        .order('service_date').limit(366);
+      if (result.error) throw new Error('No se pudo cargar el calendario público.');
+      rows = result.data;
+    } else if (churchError) {
+      throw new Error('No se pudo determinar el calendario público.');
+    }
+
+    const servicesList = serviceRowsToList(rows ?? []);
     for (const [dateStr, srv] of Object.entries(exampleServices)) {
       if (parseDate(dateStr).getFullYear() === data.year) {
         if (!servicesList.some(s => s.date === dateStr)) {
@@ -31,10 +64,38 @@ export const listServices = createServerFn({ method: 'GET' })
     return servicesList.sort((a, b) => a.date.localeCompare(b.date));
   });
 
+export const listChurchServices = createServerFn({ method: 'GET' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ year: z.number().int(), churchId: churchIdSchema }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await withTenantSchema(context.supabase).from('services')
+      .select('service_date, content, updated_at')
+      .eq('church_id', data.churchId)
+      .gte('service_date', `${data.year}-01-01`)
+      .lte('service_date', `${data.year}-12-31`)
+      .order('service_date')
+      .limit(366);
+    if (error) throw new Error('No se pudo cargar el calendario de esta iglesia.');
+    return serviceRowsToList(rows ?? []).sort((a, b) => a.date.localeCompare(b.date));
+  });
+
 export const saveService = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => saveServiceSchema.parse(input))
+  .inputValidator((input: unknown) => saveServiceSchema.extend({ churchId: churchIdSchema.nullable() }).parse(input))
   .handler(async ({ data, context }) => {
+    if (data.churchId) {
+      const { error } = await withTenantSchema(context.supabase).rpc('save_church_service', {
+        p_church_id: data.churchId,
+        p_date: data.date,
+        p_content: data.content,
+        ...(data.originalDate ? { p_original_date: data.originalDate } : {}),
+        ...(data.expectedUpdatedAt ? { p_expected_updated_at: data.expectedUpdatedAt } : {}),
+      });
+      if (error?.code === '23505') throw new Error('Esa fecha ya tiene una lista. Elige otra fecha.');
+      if (error) throw new Error(error.message);
+      return { date: data.date };
+    }
+
     const { data: isAdmin, error: roleError } = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' });
     requireAdminRole(!roleError && isAdmin === true);
     const { error } = await context.supabase.rpc('save_service', {
@@ -49,8 +110,18 @@ export const saveService = createServerFn({ method: 'POST' })
 
 export const deleteService = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ date: serviceDateSchema, updatedAt: z.string() }).parse(input))
+  .inputValidator((input: unknown) => z.object({ date: serviceDateSchema, updatedAt: z.string(), churchId: churchIdSchema.nullable() }).parse(input))
   .handler(async ({ data, context }) => {
+    if (data.churchId) {
+      const { data: deleted, error } = await withTenantSchema(context.supabase).rpc('delete_church_service', {
+        p_church_id: data.churchId,
+        p_date: data.date,
+        p_expected_updated_at: data.updatedAt,
+      });
+      if (error || deleted !== true) throw new Error(error?.message ?? 'La lista cambió. Vuelve a abrirla antes de eliminar.');
+      return { deleted: true };
+    }
+
     const { data: isAdmin, error: roleError } = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' });
     requireAdminRole(!roleError && isAdmin === true);
     const { data: rows, error } = await context.supabase.from('services').delete().eq('service_date', data.date).eq('updated_at', data.updatedAt).select('service_date');

@@ -10,6 +10,8 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as IglesiasRouteImport } from './routes/iglesias'
+import { Route as InvitacionRouteImport } from './routes/invitacion'
 import { Route as PlaybackRouteImport } from './routes/playback'
 import { Route as RepertorioRouteImport } from './routes/repertorio'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -17,6 +19,16 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IglesiasRoute = IglesiasRouteImport.update({
+  id: '/iglesias',
+  path: '/iglesias',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InvitacionRoute = InvitacionRouteImport.update({
+  id: '/invitacion',
+  path: '/invitacion',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlaybackRoute = PlaybackRouteImport.update({
@@ -37,12 +49,16 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/iglesias': typeof IglesiasRoute
+  '/invitacion': typeof InvitacionRoute
   '/playback': typeof PlaybackRoute
   '/repertorio': typeof RepertorioRoute
   '/reset-password': typeof ResetPasswordRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/iglesias': typeof IglesiasRoute
+  '/invitacion': typeof InvitacionRoute
   '/playback': typeof PlaybackRoute
   '/repertorio': typeof RepertorioRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -50,20 +66,43 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/iglesias': typeof IglesiasRoute
+  '/invitacion': typeof InvitacionRoute
   '/playback': typeof PlaybackRoute
   '/repertorio': typeof RepertorioRoute
   '/reset-password': typeof ResetPasswordRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/playback' | '/repertorio' | '/reset-password'
+  fullPaths:
+    | '/'
+    | '/iglesias'
+    | '/invitacion'
+    | '/playback'
+    | '/repertorio'
+    | '/reset-password'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/playback' | '/repertorio' | '/reset-password'
-  id: '__root__' | '/' | '/playback' | '/repertorio' | '/reset-password'
+  to:
+    | '/'
+    | '/iglesias'
+    | '/invitacion'
+    | '/playback'
+    | '/repertorio'
+    | '/reset-password'
+  id:
+    | '__root__'
+    | '/'
+    | '/iglesias'
+    | '/invitacion'
+    | '/playback'
+    | '/repertorio'
+    | '/reset-password'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  IglesiasRoute: typeof IglesiasRoute
+  InvitacionRoute: typeof InvitacionRoute
   PlaybackRoute: typeof PlaybackRoute
   RepertorioRoute: typeof RepertorioRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -76,6 +115,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/iglesias': {
+      id: '/iglesias'
+      path: '/iglesias'
+      fullPath: '/iglesias'
+      preLoaderRoute: typeof IglesiasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invitacion': {
+      id: '/invitacion'
+      path: '/invitacion'
+      fullPath: '/invitacion'
+      preLoaderRoute: typeof InvitacionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/playback': {
@@ -104,6 +157,8 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  IglesiasRoute: IglesiasRoute,
+  InvitacionRoute: InvitacionRoute,
   PlaybackRoute: PlaybackRoute,
   RepertorioRoute: RepertorioRoute,
   ResetPasswordRoute: ResetPasswordRoute,

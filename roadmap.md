@@ -21,3 +21,13 @@
 - [x] Verificar la compilación web y la sincronización nativa sin modificar la base de datos.
 - [ ] Subir los cambios al repositorio.
 - [ ] Compilar y firmar el archivo instalable en una Mac con Xcode y una cuenta de Apple Developer.
+
+## Organización del encabezado
+- [x] Separar navegación, selección de iglesia y herramientas sin detalles dorados.
+- [x] Comprobar tamaños de computadora y móvil.
+- [x] Subir únicamente estos cambios sobre la última versión de main.
+
+## Asistente de música
+- [x] Reconocer más formas de consultar convocatorias y pedir el nombre cuando falte.
+- [x] Mejorar el contexto, la continuidad de las respuestas y su presentación visual.
+- [x] Ejecutar las pruebas del asistente y subir los cambios a main.
