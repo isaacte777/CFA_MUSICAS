@@ -82,7 +82,11 @@ export function AnnouncementManager() {
             <option value="always">Siempre</option>
           </select>
         </div>
-        <label className="announcement-check"><input type="checkbox" checked={form.active} onChange={e => setForm({ ...form, active: e.target.checked })} /> <span>Aviso activo</span></label>
+        <label className={`announcement-check${form.active ? ' is-active' : ''}`}>
+          <span className="announcement-check-label">Aviso activo</span>
+          <input type="checkbox" checked={form.active} onChange={e => setForm({ ...form, active: e.target.checked })} />
+          <span className="announcement-switch" aria-hidden="true" />
+        </label>
       </div>
       {form.display_mode === 'times' && <>
         <label htmlFor="ann-times">Número de veces</label>
