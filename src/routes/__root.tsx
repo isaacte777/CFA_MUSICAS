@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import { AdminAuthProvider } from "@/components/AdminAuthProvider";
 import { AdminModalHost } from "@/components/AdminModalHost";
+import { AnnouncementPopup } from "@/components/AnnouncementPopup";
 import { AndroidUpdatePrompt } from "@/components/AndroidUpdatePrompt";
 import appCss from "../styles.css?url";
 import responsiveCss from "../responsive.css?url";
@@ -147,6 +148,7 @@ function RootComponent() {
       <AdminAuthProvider>
         <AdminModalHost>
           <AndroidUpdatePrompt />
+          <AnnouncementPopup />
           <Outlet />
         </AdminModalHost>
       </AdminAuthProvider>
