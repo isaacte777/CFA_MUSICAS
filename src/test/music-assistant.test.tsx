@@ -190,7 +190,15 @@ describe("MusicAssistant", () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={queryClient}>
-        <MusicAssistant rows={[]} year={2026} />
+        <MusicAssistant
+          rows={[
+            {
+              date: "2026-12-06",
+              content: { roles: [], voces: ["C"], sections: [] },
+            },
+          ]}
+          year={2026}
+        />
       </QueryClientProvider>,
     );
 
@@ -205,6 +213,16 @@ describe("MusicAssistant", () => {
         "Solo puedo responder preguntas relacionadas con esta página de CFA Música, como convocatorias, roles, voces, canciones y notas del calendario.",
       ),
     ).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: "¿Cuál es la quinta justa de C?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
+    await waitFor(() =>
+      expect(
+        screen.getAllByText(
+          "Solo puedo responder preguntas relacionadas con esta página de CFA Música, como convocatorias, roles, voces, canciones y notas del calendario.",
+        ),
+      ).toHaveLength(2),
+    );
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -327,38 +345,6 @@ describe("MusicAssistant", () => {
       screen.getByRole("heading", { name: "Domingo 6 de Diciembre 2026" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Vocalista")).toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("declines general music questions without calling the AI", async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <QueryClientProvider client={queryClient}>
-        <MusicAssistant
-          rows={[
-            {
-              date: "2026-12-06",
-              content: { roles: [], voces: ["C"], sections: [] },
-            },
-          ]}
-          year={2026}
-        />
-      </QueryClientProvider>,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Abrir asistente de música" }));
-    const input = await screen.findByLabelText("Pregunta para el asistente");
-    await waitFor(() => expect(input).toBeEnabled());
-    fireEvent.change(input, { target: { value: "¿Cuál es la quinta justa de C?" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
-
-    expect(
-      await screen.findByText(
-        "Solo puedo responder preguntas relacionadas con esta página de CFA Música, como convocatorias, roles, voces, canciones y notas del calendario.",
-      ),
-    ).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

@@ -226,6 +226,13 @@ function isMentionedDate(date: string, question: string): boolean {
   );
 }
 
+const SITE_TOPIC_PATTERN =
+  /\b(pagina|sitio|web|app|aplicacion|asistente|administra\w*|admin|iniciar sesion|contrasena|correo|cuenta|editar|agregar|eliminar|guardar|imprimir|zoom|buscar|filtro\w*|mes|meses|ano|sabados?|domingos?|ayuda|interfaz|pantalla|boton|como (?:uso|usar|funciona|se usa) (?:la )?(?:pagina|web|app|aplicacion|asistente))\b/;
+
+function isPageHelpQuestion(question: string): boolean {
+  return SITE_TOPIC_PATTERN.test(normalizeText(question));
+}
+
 function isPageRelatedQuestion(
   question: string,
   people: string[],
@@ -233,6 +240,7 @@ function isPageRelatedQuestion(
   catalogSongs: LibrarySong[],
 ): boolean {
   const normalizedQuestion = normalizeText(question);
+  if (isPageHelpQuestion(question)) return true;
   if (
     /\b(cfa|calendario|servicios?|convocad\w*|asignad\w*|roles?|instrumentistas?|vocalistas?|voces|cancion(?:es)?|temas|repertorio|listas?|fechas?)\b/.test(
       normalizedQuestion,
@@ -414,7 +422,7 @@ function buildPrompt(
   includeHistory = true,
 ): string {
   const instructions =
-    "Eres el asistente de esta página de CFA Música. Responde en español exclusivamente preguntas sobre sus convocatorias, fechas, roles, voces, canciones y notas, usando solo los datos incluidos. No respondas preguntas generales de música, teoría, acordes, cocina ni otros temas; indica que solo puedes ayudar con la información de esta página. Si falta un dato indispensable, haz una pregunta breve. No inventes datos ni afirmes que no hay convocatorias si el contexto está truncado. Usa Markdown sencillo.";
+    "Eres el asistente de esta página de CFA Música. Responde en español solo sobre la información y las funciones de esta página: calendario, convocatorias, fechas, roles, voces, canciones, notas, repertorio y cómo usar la interfaz. Usa únicamente el contexto incluido para responder sobre el calendario; no inventes nombres, fechas ni canciones y, si falta información, dilo claramente. No respondas preguntas generales de música ni de otros temas; indica que solo puedes ayudar con esta página. Si falta un dato indispensable, haz una pregunta breve. Usa Markdown sencillo.";
   return [
     instructions,
     includeHistory && history ? `Conversación reciente:\n${history}` : "",
@@ -643,7 +651,7 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
               </span>
               <div>
                 <h2 id="music-assistant-title">Asistente CFA Música</h2>
-                <p>Calendario {year} y ayuda musical</p>
+                <p>Calendario {year} y ayuda para usar la página</p>
               </div>
             </div>
             <button
