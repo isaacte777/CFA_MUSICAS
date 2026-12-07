@@ -226,11 +226,20 @@ function isMentionedDate(date: string, question: string): boolean {
   );
 }
 
+const MUSIC_TOPIC_PATTERN =
+  /\b(music\w*|musica\w*|cancion\w*|canto\w*|cantar|voz|voces|vocal\w*|acordes?|escalas?|notas?|intervalos?|quinta|cuarta|tercera|segunda|sexta|septima|octava|tonica|dominante|subdominante|tonalidad\w*|tono|tonos|semitono\w*|transpo\w*|capo|cejilla|mayor|menor|sostenid\w*|bemol\w*|armoni\w*|melodi\w*|ritmo\w*|compas\w*|tempo|bpm|metronomo|pentagrama|partitura\w*|solfeo|arpegio\w*|progresion\w*|cifrado|guitarra\w*|bajo|bateria|piano|teclado\w*|violin\w*|ukelele|saxo\w*|trompeta\w*|instrument\w*|alabanza\w*|adoracion|himno\w*|coro\w*|worship|letra\w*|chords?|scales?|key)\b/;
+const MUSIC_NOTE_PATTERN =
+  /(?:^|\s)(?:do|re|mi|fa|sol|la|si|[a-g])(?:#|b|m|maj|7|sus|dim)?(?=\s|$|[?.,!])/i;
 const SITE_TOPIC_PATTERN =
   /\b(pagina|sitio|web|app|aplicacion|asistente|administra\w*|admin|iniciar sesion|contrasena|correo|cuenta|editar|agregar|eliminar|guardar|imprimir|zoom|buscar|filtro\w*|mes|meses|ano|sabados?|domingos?|ayuda|interfaz|pantalla|boton|como (?:uso|usar|funciona|se usa) (?:la )?(?:pagina|web|app|aplicacion|asistente))\b/;
 
-function isPageHelpQuestion(question: string): boolean {
-  return SITE_TOPIC_PATTERN.test(normalizeText(question));
+function isMusicOrSiteQuestion(question: string): boolean {
+  const normalized = normalizeText(question);
+  if (MUSIC_TOPIC_PATTERN.test(normalized) || SITE_TOPIC_PATTERN.test(normalized)) return true;
+  return (
+    /\b(acorde|nota|tono|escala|grado)\b/.test(normalized) ||
+    (MUSIC_NOTE_PATTERN.test(question) && /\b(de|en)\b/.test(normalized) && normalized.length < 80)
+  );
 }
 
 function isPageRelatedQuestion(
@@ -240,7 +249,7 @@ function isPageRelatedQuestion(
   catalogSongs: LibrarySong[],
 ): boolean {
   const normalizedQuestion = normalizeText(question);
-  if (isPageHelpQuestion(question)) return true;
+  if (isMusicOrSiteQuestion(question)) return true;
   if (
     /\b(cfa|calendario|servicios?|convocad\w*|asignad\w*|roles?|instrumentistas?|vocalistas?|voces|cancion(?:es)?|temas|repertorio|listas?|fechas?)\b/.test(
       normalizedQuestion,
@@ -422,7 +431,7 @@ function buildPrompt(
   includeHistory = true,
 ): string {
   const instructions =
-    "Eres el asistente de esta página de CFA Música. Responde en español solo sobre la información y las funciones de esta página: calendario, convocatorias, fechas, roles, voces, canciones, notas, repertorio y cómo usar la interfaz. Usa únicamente el contexto incluido para responder sobre el calendario; no inventes nombres, fechas ni canciones y, si falta información, dilo claramente. No respondas preguntas generales de música ni de otros temas; indica que solo puedes ayudar con esta página. Si falta un dato indispensable, haz una pregunta breve. Usa Markdown sencillo.";
+    "Eres el asistente de CFA Música. Responde en español a preguntas relacionadas con la música (teoría, instrumentos, canciones, ritmo, canto y alabanza) y con esta página web (calendario, convocatorias, fechas, roles, repertorio y cómo usarla). Para preguntas de música general, no uses el contexto del calendario. Para datos de la página, usa solo el contexto incluido y no inventes nombres, fechas ni canciones. Si preguntan por temas ajenos a la música y a esta página, explica amablemente que solo puedes ayudar con esos dos temas. Si falta un dato indispensable, haz una pregunta breve. Usa Markdown sencillo.";
   return [
     instructions,
     includeHistory && history ? `Conversación reciente:\n${history}` : "",
@@ -453,7 +462,7 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
     {
       role: "assistant",
       content:
-        "¡Hola! Solo respondo preguntas relacionadas con esta página de CFA Música: convocatorias, roles, voces, canciones y notas del calendario.",
+        "¡Hola! Puedo ayudarte con preguntas de música y sobre esta página de CFA Música: convocatorias, roles, voces, canciones y notas del calendario.",
     },
   ]);
   const [error, setError] = useState("");
@@ -582,7 +591,7 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
         {
           role: "assistant",
           content:
-            "Solo puedo responder preguntas relacionadas con esta página de CFA Música, como convocatorias, roles, voces, canciones y notas del calendario.",
+            "Solo puedo ayudarte con temas de música y con esta página de CFA Música (calendario, convocatorias, canciones y cómo usarla).",
         },
       ]);
       return;
@@ -651,7 +660,7 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
               </span>
               <div>
                 <h2 id="music-assistant-title">Asistente CFA Música</h2>
-                <p>Calendario {year} y ayuda para usar la página</p>
+                <p>Calendario {year} y ayuda musical</p>
               </div>
             </div>
             <button
@@ -777,7 +786,7 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
               placeholder={
                 pendingConvocationQuestion
                   ? "Escribe tu nombre tal como aparece en la lista…"
-                  : "Pregunta por una convocatoria, fecha o canción…"
+                  : "Pregunta sobre música, canciones o la página…"
               }
               autoComplete="off"
               disabled={sending || catalogQuery.isLoading}
@@ -791,8 +800,8 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
             </button>
           </form>
           <p className="music-assistant-privacy">
-            Solo se responden preguntas sobre esta página. Las convocatorias se consultan
-            localmente; no se envían letras ni enlaces.
+            Responde sobre música y sobre esta página. Las convocatorias se consultan localmente; no
+            se envían letras ni enlaces.
           </p>
         </section>
       )}

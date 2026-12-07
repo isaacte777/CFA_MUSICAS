@@ -210,20 +210,42 @@ describe("MusicAssistant", () => {
 
     expect(
       await screen.findByText(
-        "Solo puedo responder preguntas relacionadas con esta página de CFA Música, como convocatorias, roles, voces, canciones y notas del calendario.",
+        "Solo puedo ayudarte con temas de música y con esta página de CFA Música (calendario, convocatorias, canciones y cómo usarla).",
       ),
     ).toBeInTheDocument();
 
-    fireEvent.change(input, { target: { value: "¿Cuál es la quinta justa de C?" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
-    await waitFor(() =>
-      expect(
-        screen.getAllByText(
-          "Solo puedo responder preguntas relacionadas con esta página de CFA Música, como convocatorias, roles, voces, canciones y notas del calendario.",
-        ),
-      ).toHaveLength(2),
-    );
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("allows music questions and questions about using the page", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ reply: "La quinta justa de B es **F#**." }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { container } = render(
+      <QueryClientProvider client={queryClient}>
+        <MusicAssistant rows={[]} year={2026} />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Abrir asistente de música" }));
+    const input = await screen.findByLabelText("Pregunta para el asistente");
+    await waitFor(() => expect(input).toBeEnabled());
+    fireEvent.change(input, { target: { value: "¿Cuál es la quinta justa de B?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
+
+    expect(await screen.findByText("F#")).toBeInTheDocument();
+    expect(container.querySelector(".music-assistant-markdown strong")?.textContent).toBe("F#");
+    expect(fetchMock).toHaveBeenCalledOnce();
+
+    fireEvent.change(input, { target: { value: "¿Cómo se usa esta página?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const [, request] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(request.body)) as { message: string };
+    expect(body.message).toContain("preguntas relacionadas con la música");
   });
 
   it("prioritizes services matching a person's name and includes assignments and song notes without lyrics", async () => {
