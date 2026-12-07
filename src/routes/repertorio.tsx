@@ -44,8 +44,12 @@ type Editing = { mode: 'new' } | { mode: 'edit'; song: LibrarySong } | null;
  * Contenido del repertorio (tabs Canciones/Convocados + herramientas).
  * Se exporta para poder reutilizarlo inline en la página principal (nav tab)
  * sin necesidad de navegar a una ruta aparte.
+ *
+ * Cuando se usa inline (`inline: true`), muestra un header de sección con el
+ * título y subtítulo; la página completa /repertorio no lo muestra porque
+ * ya tiene su propia cabecera.
  */
-export function RepertorioContent() {
+export function RepertorioContent({ inline = false }: { inline?: boolean }) {
   const { songs, people, roles } = useLibrary();
   const auth = useAdminAuth();
   const queryClient = useQueryClient();
@@ -71,6 +75,19 @@ export function RepertorioContent() {
 
   return (
     <>
+      {inline && (
+        <div className="rep-inline-head">
+          <div className="rep-inline-icon"><Library className="icon" /></div>
+          <div className="rep-inline-text">
+            <h2>Repertorio</h2>
+            <p>Canciones con letra y acordes, y convocados del ministerio</p>
+          </div>
+          <div className="rep-inline-stats">
+            <span><strong>{songs.length}</strong> canciones</span>
+            <span><strong>{people.length + roles.length}</strong> convocados</span>
+          </div>
+        </div>
+      )}
       <div className="repertorio-tabs" role="tablist" aria-label="Secciones del repertorio">
           <Button variant="source" size="source" className={`rep-tab ${tab === 'songs' ? 'active' : ''}`} role="tab" aria-selected={tab === 'songs'} onClick={() => setTab('songs')}>
                 <Music2 className="icon" />Canciones <span className="rep-count">{songs.length}</span>

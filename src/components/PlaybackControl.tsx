@@ -168,13 +168,12 @@ export function PlaybackControl({ songName }: { songName?: string }) {
 
       {/* Acciones del panel */}
       <div className="pb-actions">
-        <Button variant="outline" size="sm" onClick={() => setTestOpen((v) => !v)} aria-expanded={testOpen}>
+        <Button variant="source" size="sm" className="pb-action" onClick={() => setTestOpen((v) => !v)} aria-expanded={testOpen}>
           <FlaskConical className="icon" /> Modo prueba
         </Button>
-        <Button variant="outline" size="sm" onClick={() => setEditing((v) => (v ? null : 'play'))}>
+        <Button variant="source" size="sm" className="pb-action" onClick={() => setEditing((v) => (v ? null : 'play'))}>
           <Music2 className="icon" /> Mapeo MIDI
         </Button>
-
       </div>
 
       {/* Modo de prueba */}
@@ -217,7 +216,9 @@ export function PlaybackControl({ songName }: { songName?: string }) {
               />
             </label>
             <Button
+              variant="source"
               size="sm"
+              className="pb-action"
               disabled={!connected}
               onClick={() => {
                 sendMidi({ channel: testNote.channel, kind: 'note', number: testNote.number, velocity: testNote.velocity });
@@ -264,7 +265,7 @@ function MappingPanel({
         <h3 className="pb-group-title">
           Mapeo MIDI — <strong>{label}</strong>
         </h3>
-        <Button variant="ghost" size="sm" onClick={onClose}>
+        <Button variant="source" size="sm" className="pb-action ghost" onClick={onClose}>
           Cerrar
         </Button>
       </div>
@@ -316,8 +317,9 @@ function MappingPanel({
       </div>
       <div className="pb-map-nav">
         <Button
-          variant="outline"
+          variant="source"
           size="sm"
+          className="pb-action"
           onClick={() => {
             const idx = CONTROL_DEFS.findIndex((c) => c.id === controlId);
             const next = CONTROL_DEFS[(idx - 1 + CONTROL_DEFS.length) % CONTROL_DEFS.length];
@@ -327,8 +329,9 @@ function MappingPanel({
           ← Anterior
         </Button>
         <Button
-          variant="outline"
+          variant="source"
           size="sm"
+          className="pb-action"
           onClick={() => {
             const idx = CONTROL_DEFS.findIndex((c) => c.id === controlId);
             const next = CONTROL_DEFS[(idx + 1) % CONTROL_DEFS.length];

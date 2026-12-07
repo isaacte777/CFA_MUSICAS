@@ -94,7 +94,7 @@ function Index() {
           return <SourceButton key={key} className="year-day" aria-label={longDate(date)} onClick={() => setSelected(key)}><span className={`yd-dot ${date.getDay() === 0 ? 'sunday' : 'saturday'}`} /><span className="yd-date">{DAYS[date.getDay()]?.slice(0,3)} {date.getDate()} {month.slice(0,3).toUpperCase()}</span><span className="yd-info">{service ? songs.slice(0,3).map(s => s.name).join(' · ') || 'Lista sin canciones' : '—'}</span><span className={`yd-badge ${service ? '' : 'empty'}`}>{service ? `${songs.length} canciones` : 'vacía'}</span></SourceButton>;
         })}</div></article>;
       })}</div></section>}
-      {tab === 'repertorio' && <section id="tab-repertorio" className="tab-panel active" role="tabpanel"><RepertorioContent /></section>}
+      {tab === 'repertorio' && <section id="tab-repertorio" className="tab-panel active" role="tabpanel"><RepertorioContent inline /></section>}
       {tab === 'playback' && <section id="tab-playback" className="tab-panel active" role="tabpanel"><PlaybackControl /></section>}
     </main>
     <footer className="app-footer"><div className="footer-mark"><Music2 className="icon" /></div><p>CFA ARTES · Ministerio de alabanza y adoración</p></footer>
