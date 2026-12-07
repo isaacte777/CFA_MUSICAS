@@ -7,6 +7,23 @@ import '@/components/announcements.css';
 const empty = { title: '', body: '', display_mode: 'once' as DisplayMode, max_views: 3, active: true };
 const modeLabel = (a: Announcement) => a.display_mode === 'once' ? 'Una sola vez' : a.display_mode === 'times' ? `${a.max_views} veces` : 'Siempre';
 
+function describeFailure(error: unknown, fallback: string) {
+  const message = typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string'
+    ? error.message
+    : '';
+  const code = typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
+    ? error.code
+    : '';
+  const normalized = message.toLowerCase();
+  if (code === '42P01' || code === 'PGRST205' || normalized.includes('schema cache')) {
+    return 'La tabla de avisos no está configurada en Supabase. Pídele a Lovable revisar public.announcements y sus políticas.';
+  }
+  if (code === '42501' || normalized.includes('row-level security') || normalized.includes('permission denied')) {
+    return 'La base de datos rechazó el aviso por permisos. Verifica en Lovable que tu cuenta tenga el rol Super Admin y permiso para publicar.';
+  }
+  return message ? `${fallback} Detalle: ${message}${code ? ` (${code})` : ''}` : fallback;
+}
+
 /** Super Admin panel to create, edit, pause and delete announcements. */
 export function AnnouncementManager() {
   const [items, setItems] = useState<Announcement[]>([]);
@@ -19,7 +36,7 @@ export function AnnouncementManager() {
     setLoading(true);
     setLoadError('');
     try { setItems(await listAnnouncements(false)); setError(''); }
-    catch { setLoadError('No se pudieron cargar los avisos. Comprueba tu conexión e inténtalo de nuevo.'); }
+    catch (cause) { setLoadError(describeFailure(cause, 'No se pudieron cargar los avisos. Comprueba tu conexión e inténtalo de nuevo.')); }
     finally { setLoading(false); }
   }
   useEffect(() => { void load(); }, []);
@@ -28,12 +45,12 @@ export function AnnouncementManager() {
     if (!form.title.trim() || !form.body.trim()) { setError('Escribe un título y un mensaje.'); return; }
     setBusy(true);
     try { await saveAnnouncement(form, editing); setForm(empty); setEditing(undefined); await load(); }
-    catch { setError('No se pudo guardar el aviso.'); }
+    catch (cause) { setError(describeFailure(cause, 'No se pudo guardar el aviso.')); }
     finally { setBusy(false); }
   }
   async function act(fn: () => Promise<void>) {
     setBusy(true);
-    try { await fn(); await load(); } catch { setError('No se pudo completar la acción.'); } finally { setBusy(false); }
+    try { await fn(); await load(); } catch (cause) { setError(describeFailure(cause, 'No se pudo completar la acción.')); } finally { setBusy(false); }
   }
   return <section className="announcement-manager">
     <header className="announcement-manager-header">
