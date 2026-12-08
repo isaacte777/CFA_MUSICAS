@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { supabase } from '@/integrations/supabase/client';
 import { redactUnpublishedAssignments, requireAdminRole, saveServiceSchema, serviceDateSchema, serviceSchema } from '@/lib/service-validation';
-import { exampleServices, parseDate, type Service } from '@/lib/cfa-data';
+import { exampleServices, isInCurrentOrFutureMonth, parseDate, type Service } from '@/lib/cfa-data';
 import { withTenantSchema } from '@/lib/tenant-database';
 
 const churchIdSchema = z.string().uuid();
@@ -24,7 +24,7 @@ export async function listServices({ data }: { data: { year: number } }) {
   if (error) throw new Error('No se pudo cargar el calendario público.');
   const servicesList = serviceRowsToList(rows ?? []);
   for (const [dateStr, srv] of Object.entries(exampleServices)) {
-    if (parseDate(dateStr).getFullYear() === data.year) {
+    if (parseDate(dateStr).getFullYear() === data.year && isInCurrentOrFutureMonth(dateStr)) {
       if (!servicesList.some(s => s.date === dateStr)) {
         servicesList.push({ date: dateStr, content: redactUnpublishedAssignments(serviceSchema.parse(srv)), updatedAt: new Date().toISOString(), isExample: true });
       }

@@ -131,7 +131,7 @@ function Index() {
       const { hiddenCount } = await hidePast({ data: { beforeDate, churchId } });
       await queryClient.invalidateQueries({ queryKey: ['services'] });
       setHidePastMessage(hiddenCount === 0
-        ? 'No había planillas publicadas de meses anteriores.'
+        ? 'No había planillas guardadas publicadas de meses anteriores.'
         : `Se ocultaron ${hiddenCount} planilla${hiddenCount === 1 ? '' : 's'} de meses anteriores. El contenido se conservó.`);
     } catch (cause) {
       setHidePastError(cause instanceof Error ? cause.message : 'No se pudieron ocultar las planillas pasadas.');

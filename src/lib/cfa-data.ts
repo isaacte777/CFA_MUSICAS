@@ -28,6 +28,10 @@ export const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "J
 export const DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 export function dateKey(date: Date) { return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`; }
 export function parseDate(key: string) { const [y=2026,m=1,d=1]=key.split("-").map(Number); return new Date(y,m-1,d); }
+export function isInCurrentOrFutureMonth(serviceDate: string, currentDate = new Date()) {
+  const firstDayOfCurrentMonth = dateKey(new Date(currentDate.getFullYear(), currentDate.getMonth(), 1));
+  return serviceDate >= firstDayOfCurrentMonth;
+}
 export function longDate(date: Date) { return `${DAYS[date.getDay()]} ${date.getDate()} de ${MONTHS[date.getMonth()]} ${date.getFullYear()}`; }
 export function weekendDays(year: number, month: number) { return Array.from({length:new Date(year,month+1,0).getDate()},(_,i)=>new Date(year,month,i+1)).filter(d=>d.getDay()===0 || d.getDay()===6); }
 export function serviceSongs(service: Service | undefined) { return service?.sections.flatMap(s=>s.songs).filter(s=>s.name) ?? []; }
