@@ -7,6 +7,8 @@ export const serviceSchema = z.object({
   voces: z.array(text),
   publishRoles: z.boolean().default(false),
   publishVoices: z.boolean().default(false),
+  publishMusic: z.boolean().default(false),
+  publishSchedule: z.boolean().default(true),
   sections: z.array(z.object({ title: text, songs: z.array(z.object({
     name: text, source: text, lead: text, note: text,
     link: z.string().default('').refine(value => {
@@ -18,15 +20,34 @@ export const serviceSchema = z.object({
 });
 
 export function redactUnpublishedAssignments(service: Service): Service {
+  const publishSchedule = service.publishSchedule === true;
+  if (!publishSchedule) {
+    return {
+      ...service,
+      publishSchedule: false,
+      publishRoles: false,
+      publishVoices: false,
+      publishMusic: false,
+      roles: [],
+      voces: [],
+      sections: [],
+    };
+  }
   const publishRoles = service.publishRoles === true;
   const publishVoices = service.publishVoices === true;
+  const publishMusic = service.publishMusic === true;
   return {
     ...service,
+    publishMusic,
     roles: publishRoles ? service.roles : service.roles.map(role => ({ ...role, person: '' })),
     voces: publishVoices ? service.voces : [],
     sections: service.sections.map(section => ({
       ...section,
-      songs: section.songs.map(song => ({ ...song, lead: publishVoices ? song.lead : '' })),
+      songs: section.songs.map(song => ({
+        ...song,
+        ...(publishMusic ? {} : { name: '', source: '', note: '', link: '', lyrics: '' }),
+        lead: publishVoices ? song.lead : '',
+      })),
     })),
   };
 }

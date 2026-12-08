@@ -123,21 +123,28 @@ function Index() {
       {tab === 'calendar' && <section key={`c-${period.year}-${period.month}`} id="tab-calendar" className="tab-panel active" role="tabpanel"><div className="cal-filter-bar"><div className="day-toggle" role="group" aria-label="Filtrar por día"><SourceButton className={`filter-btn primary ${dayFilter === 'sunday' ? 'active' : ''}`} aria-pressed={dayFilter === 'sunday'} onClick={() => setDayFilter('sunday')}><span className="dot sunday" />Domingos</SourceButton><SourceButton className={`filter-btn ${dayFilter === 'saturday' ? 'active' : ''}`} aria-pressed={dayFilter === 'saturday'} onClick={() => setDayFilter('saturday')}><span className="dot saturday" />Sábados</SourceButton></div></div>
         <div className="calendar-grid">{filtered.map(date => {
           const key = dateKey(date), service = services[key], songs = serviceSongs(service), dow = date.getDay() === 0 ? 'sunday' : 'saturday';
-          const leads = auth.isAdmin || service?.publishVoices === true
+          const showSchedule = auth.isAdmin || service?.publishSchedule !== false;
+          const showMusic = showSchedule && (auth.isAdmin || service?.publishMusic === true);
+          const leads = showSchedule && (auth.isAdmin || service?.publishVoices === true)
             ? [...new Set(songs.map(s => s.lead).filter(Boolean))]
             : [];
-          return <SourceButton key={key} className={`cal-cell day ${dow}`} aria-label={longDate(date)} onClick={() => setSelected(key)}>{service && <span className="cal-filled-mark" title="Con lista" />}<div className="cal-daynum">{date.getDate()}</div><span className={`cal-tag ${dow}`}>{DAYS[date.getDay()]}</span>{service ? <div className="cal-preview"><strong>{songs.length} canciones</strong>{leads.slice(0,3).join(' · ')}</div> : <div className="cal-empty-note">Sin lista todavía</div>}</SourceButton>;
+          const statusTitle = service?.publishSchedule === false ? auth.isAdmin ? 'Borrador' : 'Aún no tiene publicación' : 'Con lista';
+          return <SourceButton key={key} className={`cal-cell day ${dow}`} aria-label={longDate(date)} onClick={() => setSelected(key)}>{service && <span className="cal-filled-mark" title={statusTitle} />}<div className="cal-daynum">{date.getDate()}</div><span className={`cal-tag ${dow}`}>{DAYS[date.getDay()]}</span>{service ? <div className="cal-preview">{!showSchedule ? <strong>Aún no tiene publicación</strong> : showMusic ? <><strong>{songs.length} canciones</strong>{leads.slice(0,3).join(' · ')}</> : <strong>Música pendiente de confirmar</strong>}</div> : <div className="cal-empty-note">Sin lista todavía</div>}</SourceButton>;
         })}</div>
         <div className="cal-mobile-list" aria-label="Fines de semana del mes">{filtered.map(date => {
           const key = dateKey(date), service = services[key], songs = serviceSongs(service), dow = date.getDay() === 0 ? 'sunday' : 'saturday';
-          return <SourceButton key={key} className={`m-day ${service ? 'has-list' : ''}`} aria-label={longDate(date)} onClick={() => setSelected(key)}><span className="m-day-num">{date.getDate()}</span><span className="m-day-info"><span className={`m-day-dow ${dow}`}>{DAYS[date.getDay()]} · {date.getDate()} de {MONTHS[period.month]}</span><span className="m-day-sub">{service ? `${songs.length} canciones · ${songs.slice(0,2).map(s => s.name).join(' · ')}` : 'Sin lista todavía'}</span></span><span className={`m-day-status ${service ? 'ok' : ''}`}>{service ? <Check className="icon" /> : <ChevronRight className="icon" />}</span></SourceButton>;
+          const showSchedule = auth.isAdmin || service?.publishSchedule !== false;
+          const showMusic = showSchedule && (auth.isAdmin || service?.publishMusic === true);
+          return <SourceButton key={key} className={`m-day ${service ? 'has-list' : ''}`} aria-label={longDate(date)} onClick={() => setSelected(key)}><span className="m-day-num">{date.getDate()}</span><span className="m-day-info"><span className={`m-day-dow ${dow}`}>{DAYS[date.getDay()]} · {date.getDate()} de {MONTHS[period.month]}</span><span className="m-day-sub">{service ? !showSchedule ? 'Aún no tiene publicación' : showMusic ? `${songs.length} canciones · ${songs.slice(0,2).map(s => s.name).join(' · ')}` : 'Música pendiente de confirmar' : 'Sin lista todavía'}</span></span><span className={`m-day-status ${service ? 'ok' : ''}`}>{service ? <Check className="icon" /> : <ChevronRight className="icon" />}</span></SourceButton>;
         })}</div>{!filtered.length && <p className="hint">No hay servicios que coincidan con los filtros seleccionados.</p>}
       </section>}
       {tab === 'year' && <section key={`y-${period.year}`} id="tab-year" className="tab-panel active" role="tabpanel"><div className="year-grid">{MONTHS.map((month,m) => {
         const monthDays = monthDates(period.year,m), filled = monthDays.filter(d => services[dateKey(d)]).length;
         return <article className="month-card" key={month}><div className="month-card-head"><h3>{month}</h3><span>{filled}/{monthDays.length} listas</span></div><div className="month-card-body">{monthDays.map(date => {
           const key = dateKey(date), service = services[key], songs = serviceSongs(service);
-          return <SourceButton key={key} className="year-day" aria-label={longDate(date)} onClick={() => setSelected(key)}><span className={`yd-dot ${date.getDay() === 0 ? 'sunday' : 'saturday'}`} /><span className="yd-date">{DAYS[date.getDay()]?.slice(0,3)} {date.getDate()} {month.slice(0,3).toUpperCase()}</span><span className="yd-info">{service ? songs.slice(0,3).map(s => s.name).join(' · ') || 'Lista sin canciones' : '—'}</span><span className={`yd-badge ${service ? '' : 'empty'}`}>{service ? `${songs.length} canciones` : 'vacía'}</span></SourceButton>;
+          const showSchedule = auth.isAdmin || service?.publishSchedule !== false;
+          const showMusic = showSchedule && (auth.isAdmin || service?.publishMusic === true);
+          return <SourceButton key={key} className="year-day" aria-label={longDate(date)} onClick={() => setSelected(key)}><span className={`yd-dot ${date.getDay() === 0 ? 'sunday' : 'saturday'}`} /><span className="yd-date">{DAYS[date.getDay()]?.slice(0,3)} {date.getDate()} {month.slice(0,3).toUpperCase()}</span><span className="yd-info">{service ? !showSchedule ? 'Aún no tiene publicación' : showMusic ? songs.slice(0,3).map(s => s.name).join(' · ') || 'Lista sin canciones' : 'Música pendiente de confirmar' : '—'}</span><span className={`yd-badge ${service ? '' : 'empty'}`}>{service ? showSchedule ? showMusic ? `${songs.length} canciones` : 'pendiente' : auth.isAdmin ? 'borrador' : 'pendiente' : 'vacía'}</span></SourceButton>;
         })}</div></article>;
       })}</div></section>}
       {tab === 'repertorio' && <section id="tab-repertorio" className="tab-panel active" role="tabpanel"><RepertorioContent inline /></section>}
@@ -166,9 +173,11 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, l
   const canvas = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
   const parsed = parseDate(targetDate);
-  const [display, setDisplay] = useState<Service>(() => structuredClone(service ?? { roles: defaults.defaultRoles, voces: defaults.defaultVoces, sections: defaults.defaultSections }));
+  const [display, setDisplay] = useState<Service>(() => structuredClone(service ?? { roles: defaults.defaultRoles, voces: defaults.defaultVoces, sections: defaults.defaultSections, publishSchedule: false }));
   const showRoles = isAdmin || display.publishRoles === true;
   const showVoices = isAdmin || display.publishVoices === true;
+  const showMusic = isAdmin || display.publishMusic === true;
+  const showSchedule = isAdmin || display.publishSchedule === true;
   const lyricSongs = display.sections.flatMap(section => section.songs).filter(song => song.name);
   function lyricSongIndex(sectionIndex: number, songIndex: number) {
     const precedingSections = display.sections.slice(0, sectionIndex).reduce((count, section) => count + section.songs.filter(song => song.name).length, 0);
@@ -183,7 +192,8 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, l
       // sin optimistic lock: si se enviaran originalDate/expectedUpdatedAt, la función
       // save_service buscaría una fila que no existe y fallaría con "La lista cambió".
       const saveAsNew = copy || isExample;
-      const result = await save({ data: { date: copy ? copyDate : targetDate, content: display, originalDate: saveAsNew ? null : (service ? date : null), expectedUpdatedAt: saveAsNew ? null : version, churchId } });
+      const content = saveAsNew ? { ...display, publishSchedule: false } : display;
+      const result = await save({ data: { date: copy ? copyDate : targetDate, content, originalDate: saveAsNew ? null : (service ? date : null), expectedUpdatedAt: saveAsNew ? null : version, churchId } });
       if (legacyMode) recordService(display);
       setChanged(false); setCopyOpen(false);
       await queryClient.invalidateQueries({ queryKey: ['services'] });
@@ -241,7 +251,9 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, l
         <span className="viewer-mode">Modo lectura</span>
       )}
       <SourceButton className="pdf-tool" aria-label="Alejar" title="Alejar" onClick={() => scale(zoom/1.2)}><ZoomOut className="icon" /></SourceButton><span className="pdf-zoom-level">{Math.round(zoom*100)}%</span><SourceButton className="pdf-tool" aria-label="Acercar" title="Acercar" onClick={() => scale(zoom*1.2)}><ZoomIn className="icon" /></SourceButton><SourceButton className="pdf-tool fit" aria-label="Ver página completa" title="Ver página completa" onClick={fit}><Maximize className="icon" /><span className="fit-label">Página completa</span></SourceButton><SourceButton className="pdf-tool" aria-label="Imprimir planilla" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" /></SourceButton></div></div>
-    {editing && isAdmin && <><div className="service-date-bar"><label htmlFor="service-date">Fecha del servicio</label><input id="service-date" type="date" value={targetDate} onChange={e => { setTargetDate(e.target.value); setChanged(true); }} /></div><ScheduleEditor value={display} onChange={value => { setDisplay(value); setChanged(true); setMessage(''); }} serviceYear={parsed.getFullYear()} /></>}<div className="pdf-canvas" ref={canvas} hidden={editing}><div className="pdf-stage"><div ref={sheet} className="sheet pdf-page cfa-sheet" style={{ zoom }}>
+    {editing && isAdmin && <><div className="service-date-bar"><label htmlFor="service-date">Fecha del servicio</label><input id="service-date" type="date" value={targetDate} onChange={e => { setTargetDate(e.target.value); setChanged(true); }} /></div><ScheduleEditor value={display} onChange={value => { setDisplay(value); setChanged(true); setMessage(''); }} serviceYear={parsed.getFullYear()} /></>}
+    {!showSchedule && <div className="service-feedback" role="status">Aún no tiene publicación para esta fecha.</div>}
+    <div className="pdf-canvas" ref={canvas} hidden={editing || !showSchedule}><div className="pdf-stage"><div ref={sheet} className="sheet pdf-page cfa-sheet" style={{ zoom }}>
       <div className="cfa-head"><img src={cfaLogoUrl} alt="CFA Artes" className="cfa-logo" /><div className="cfa-title" id="sheet-title">CALENDARIO {MONTHS[parsed.getMonth()]?.toUpperCase()}</div></div>
       <div className="cfa-date">{longDate(parsed).toUpperCase()}</div>
       <div className="cfa-body">
@@ -257,7 +269,7 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, l
         <div className="cfa-col cfa-right">
           {display.sections.map((section,i) => <div className="cfa-group" key={i}>
             <div className="cfa-row">{i === 0 ? <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell cfa-teal cfa-center cfa-bold">VOCES</div></> : <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell" /></>}</div>
-            {section.songs.map((song,j) => <div className="cfa-row" key={j}><div className="cfa-cell cfa-song"><span>{song.name || '—'}{song.source && ` (${song.source})`}{song.note && <small className="song-note">{song.note}</small>}</span><SongLyricsButton song={song} songs={lyricSongs} songIndex={lyricSongIndex(i, j)} /></div><div className={`cfa-cell cfa-center ${!showVoices || !song.lead || /confirmar/i.test(song.lead) ? 'cfa-italic' : ''}`}>{showVoices && song.lead ? song.lead : 'Pendiente de confirmar'}</div></div>)}
+            {section.songs.map((song,j) => <div className="cfa-row" key={j}><div className="cfa-cell cfa-song"><span>{showMusic ? song.name || '—' : 'Pendiente de confirmar'}{showMusic && song.source && ` (${song.source})`}{showMusic && song.note && <small className="song-note">{song.note}</small>}</span>{showMusic && song.name && <SongLyricsButton song={song} songs={lyricSongs} songIndex={lyricSongIndex(i, j)} />}</div><div className={`cfa-cell cfa-center ${!showVoices || !song.lead || /confirmar/i.test(song.lead) ? 'cfa-italic' : ''}`}>{showVoices && song.lead ? song.lead : 'Pendiente de confirmar'}</div></div>)}
           </div>)}
           <div className="cfa-fill" />
         </div>
@@ -269,8 +281,8 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, l
       <div className="service-action-buttons">
         {service && !isExample && <SourceButton className="action-icon danger" aria-label="Eliminar lista" title="Eliminar lista" disabled={busy} onClick={() => void erase()}><Trash2 /></SourceButton>}
         <SourceButton className="action-icon" aria-label="Copiar a otra fecha" title="Copiar a otra fecha" disabled={busy} onClick={() => setCopyOpen(open => !open)}><Copy /></SourceButton>
-        {changed && <SourceButton className="action-icon" aria-label="Descartar cambios" title="Descartar cambios" disabled={busy} onClick={() => { if (window.confirm('¿Descartar los cambios sin guardar?')) { setDisplay(structuredClone(service ?? { roles: defaults.defaultRoles, voces: defaults.defaultVoces, sections: defaults.defaultSections })); setTargetDate(date); setChanged(false); setError(''); } }}><RotateCcw /></SourceButton>}
-        <SourceButton className="primary-btn save-list-btn" disabled={busy || (!changed && Boolean(service))} onClick={() => void persist()}><Save className="icon" />Guardar</SourceButton>
+        {changed && <SourceButton className="action-icon" aria-label="Descartar cambios" title="Descartar cambios" disabled={busy} onClick={() => { if (window.confirm('¿Descartar los cambios sin guardar?')) { setDisplay(structuredClone(service ?? { roles: defaults.defaultRoles, voces: defaults.defaultVoces, sections: defaults.defaultSections, publishSchedule: false })); setTargetDate(date); setChanged(false); setError(''); } }}><RotateCcw /></SourceButton>}
+        <SourceButton className="primary-btn save-list-btn" disabled={busy || (!changed && Boolean(service))} onClick={() => void persist()}><Save className="icon" />{display.publishSchedule === true ? 'Guardar y publicar' : 'Guardar borrador'}</SourceButton>
       </div>
       {copyOpen && <form className="copy-date-form" onSubmit={e => { e.preventDefault(); void persist(true); }}><label htmlFor="copy-date">Copiar lista a</label><input id="copy-date" type="date" required value={copyDate} onChange={e => setCopyDate(e.target.value)} /><SourceButton className="primary-btn" disabled={busy}><Copy className="icon" />Copiar</SourceButton></form>}
     </div>}
