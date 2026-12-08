@@ -12,10 +12,10 @@ export function parseLatestAndroidRelease(payload: unknown): AndroidRelease | nu
     if (!item || typeof item !== "object") return false;
     const candidate = item as Record<string, unknown>;
     return (
-      typeof candidate.tag_name === "string" &&
-      /^android-v\d+\.\d+\.\d+$/.test(candidate.tag_name) &&
-      candidate.draft === false &&
-      candidate.prerelease === false
+      typeof candidate['tag_name'] === "string" &&
+      /^android-v\d+\.\d+\.\d+$/.test(candidate['tag_name'] as string) &&
+      candidate['draft'] === false &&
+      candidate['prerelease'] === false
     );
   });
 
@@ -28,27 +28,27 @@ export function parseAndroidRelease(payload: unknown): AndroidRelease {
   }
 
   const release = payload as Record<string, unknown>;
-  const versionMatch =
-    typeof release.tag_name === "string" && release.tag_name.match(/^android-v(\d+\.\d+\.\d+)$/);
+  const tagName = typeof release['tag_name'] === 'string' ? release['tag_name'] : '';
+  const versionMatch = tagName.match(/^android-v(\d+\.\d+\.\d+)$/);
+  const htmlUrl = typeof release['html_url'] === 'string' ? release['html_url'] : '';
 
   if (
     !versionMatch ||
-    release.draft !== false ||
-    release.prerelease !== false ||
-    typeof release.html_url !== "string" ||
-    !release.html_url.startsWith("https://github.com/isaacte777/CFA_MUSICAS/releases/tag/") ||
-    !Array.isArray(release.assets) ||
-    !release.assets.some(
+    release['draft'] !== false ||
+    release['prerelease'] !== false ||
+    !htmlUrl.startsWith("https://github.com/isaacte777/CFA_MUSICAS/releases/tag/") ||
+    !Array.isArray(release['assets']) ||
+    !release['assets'].some(
       (asset) =>
         asset &&
         typeof asset === "object" &&
-        (asset as Record<string, unknown>).name === "cfa-musicas-android.apk",
+        (asset as Record<string, unknown>)['name'] === "cfa-musicas-android.apk",
     )
   ) {
     throw new Error("The latest GitHub release is not a valid CFA Músicas Android release");
   }
 
-  return { version: versionMatch[1], url: release.html_url };
+  return { version: versionMatch[1] ?? '', url: htmlUrl };
 }
 
 export function isAndroidVersionNewer(candidate: string, current: string): boolean {

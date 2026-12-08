@@ -74,17 +74,17 @@ function readSongSettings(song: Song): { settings: SongViewerSettings; error: st
   }
 
   const saved = value as Record<string, unknown>;
-  const semitones = saved.semitones;
-  const capo = saved.capo;
-  const fontSize = saved.fontSize;
-  const speed = saved.speed;
+  const semitones = saved['semitones'];
+  const capo = saved['capo'];
+  const fontSize = saved['fontSize'];
+  const speed = saved['speed'];
   return {
     settings: {
       semitones: typeof semitones === 'number' && Number.isSafeInteger(semitones) ? semitones : 0,
       capo: typeof capo === 'number' && capoFrets.includes(capo) ? capo : 0,
       fontSize: typeof fontSize === 'number' && Number.isInteger(fontSize) && fontSize >= 1 && fontSize <= 5 ? fontSize : 2,
       speed: typeof speed === 'number' && Number.isInteger(speed) && speed >= 12 && speed <= 60 && (speed - 12) % 2 === 0 ? speed : 24,
-      instrument: isInstrument(saved.instrument) ? saved.instrument : 'guitar',
+      instrument: typeof saved['instrument'] === 'string' && isInstrument(saved['instrument']) ? saved['instrument'] : 'guitar',
     },
     error: '',
   };

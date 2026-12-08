@@ -1,8 +1,16 @@
-import { useState, useEffect, useRef } from 'react';
-import { Sliders, ChevronLeft, Wifi, WifiOff, RefreshCw, Layers, Radio, Settings, Play, Square, Volume2, ShieldCheck, Cpu } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Sliders, ChevronLeft, Wifi, WifiOff, RefreshCw, Layers, Volume2, Cpu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-const MIXER_BRANDS = [
+interface MixerBrand {
+  id: string;
+  name: string;
+  series: string[];
+  ip: string;
+  port: number;
+}
+
+const MIXER_BRANDS: MixerBrand[] = [
   { id: 'allen-heath', name: 'Allen & Heath', series: ['dLive', 'Avantis', 'Qu', 'GLD'], ip: '192.168.1.50', port: 51321 },
   { id: 'behringer', name: 'Behringer', series: ['X32', 'WING', 'X-Air'], ip: '192.168.1.60', port: 10023 },
   { id: 'mackie', name: 'Mackie', series: ['DL32R', 'DL16S', 'Axis'], ip: '192.168.1.70', port: 5000 },
@@ -44,7 +52,7 @@ const DEFAULT_CHANNELS: ChannelState[] = [
 ];
 
 export function MixinConsolePanel() {
-  const [selectedBrand, setSelectedBrand] = useState<typeof MIXER_BRANDS[0] | null>(null);
+  const [selectedBrand, setSelectedBrand] = useState<MixerBrand | null>(null);
   const [selectedSeries, setSelectedSeries] = useState<string | null>(null);
   const [ipAddress, setIpAddress] = useState('');
   const [port, setPort] = useState(10023);
@@ -72,12 +80,13 @@ export function MixinConsolePanel() {
     return () => clearInterval(interval);
   }, [connected]);
 
-  function handleSelectBrand(brand: typeof MIXER_BRANDS[0]) {
+  function handleSelectBrand(brand: MixerBrand) {
     setSelectedBrand(brand);
-    setSelectedSeries(brand.series[0]);
+    const defaultSeries = brand.series[0] ?? '';
+    setSelectedSeries(defaultSeries);
     setIpAddress(brand.ip);
     setPort(brand.port);
-    setStatusMessage(`Consola seleccionada: ${brand.name} (${brand.series[0]}). Configura la dirección IP y conecta.`);
+    setStatusMessage(`Consola seleccionada: ${brand.name} (${defaultSeries}). Configura la dirección IP y conecta.`);
   }
 
   function handleConnect() {
@@ -96,7 +105,17 @@ export function MixinConsolePanel() {
     setStatusMessage('Desconectado de la consola.');
   }
 
-  const selectedChannel = channels.find(c => c.id === selectedChannelId) || channels[0];
+  const selectedChannel: ChannelState = channels.find(c => c.id === selectedChannelId) ?? channels[0] ?? {
+    id: 1,
+    name: 'Canal 1',
+    fader: 75,
+    gain: 60,
+    pan: 0,
+    mute: false,
+    solo: false,
+    eq: { high: 50, midHi: 50, midLo: 50, low: 50 },
+    meter: 50,
+  };
 
   function updateChannel(id: number, updates: Partial<ChannelState>) {
     setChannels(prev => prev.map(c => c.id === id ? { ...c, ...updates } : c));

@@ -33,7 +33,7 @@ describe('Song tools disclosure', () => {
       { name: 'Primera de navegación', source: 'Prueba', lead: '', note: '', lyrics: 'Tono: Db\nBbm Db\nPrimera letra' },
       { name: 'Segunda de navegación', source: 'Prueba', lead: '', note: '', lyrics: 'Tono: G\nG D\nSegunda letra' },
     ];
-    render(<SongLyricsButton song={songs[0]} songs={songs} songIndex={0} />);
+    render(<SongLyricsButton song={songs[0]!} songs={songs} songIndex={0} />);
     fireEvent.click(screen.getByRole('button', { name: 'Ver letra de Primera de navegación' }));
     fireEvent.click(screen.getByRole('button', { name: 'Herramientas' }));
     fireEvent.click(screen.getByRole('button', { name: 'Subir medio tono' }));
@@ -67,7 +67,7 @@ describe('Song tools disclosure', () => {
       { name: 'Deslizar primera', source: 'Prueba', lead: '', note: '', lyrics: 'Tono: D\nD A\nPrimera letra' },
       { name: 'Deslizar segunda', source: 'Prueba', lead: '', note: '', lyrics: 'Tono: G\nG D\nSegunda letra' },
     ];
-    render(<SongLyricsButton song={songs[0]} songs={songs} songIndex={0} />);
+    render(<SongLyricsButton song={songs[0]!} songs={songs} songIndex={0} />);
     fireEvent.click(screen.getByRole('button', { name: 'Ver letra de Deslizar primera' }));
     const body = document.querySelector('.lyrics-body');
     if (!(body instanceof HTMLElement)) throw new Error('Missing lyrics body');

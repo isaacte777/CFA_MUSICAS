@@ -48,7 +48,7 @@ export function PlaybackAccess({ children, musicianChildren }: { children: React
   useEffect(() => {
     if (!hasMusicianAccess) return;
 
-    let idleTimer: ReturnType<typeof window.setTimeout> | undefined;
+    let idleTimer: number | undefined;
     function closeSession(message: string) {
       try {
         window.sessionStorage.removeItem(MUSICIAN_SESSION_KEY);
