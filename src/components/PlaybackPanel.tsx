@@ -1,6 +1,12 @@
-import { MixinConsolePanel } from '@/components/MixinConsolePanel';
+import { PlaybackAccess } from '@/components/PlaybackAccess';
 import '@/components/playback-control.css';
 
 export function PlaybackPanel({ inline = false }: { inline?: boolean }) {
-  return <MixinConsolePanel />;
+  return (
+    <PlaybackAccess
+      musicianChildren={<></>}
+    >
+      <></>
+    </PlaybackAccess>
+  );
 }
