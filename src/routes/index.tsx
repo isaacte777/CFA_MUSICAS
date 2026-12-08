@@ -250,8 +250,8 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, l
           {display.roles.map((role,i) => <div className="cfa-pair" key={i}><div className="cfa-cell cfa-bold">{role.name}</div><div className={`cfa-cell ${!showRoles || !role.person || /confirmar/i.test(role.person) ? 'cfa-italic' : ''}`}>{showRoles ? role.person || 'A confirmar' : 'Pendiente de publicación'}</div></div>)}
           <div className="cfa-cell cfa-teal cfa-center cfa-bold cfa-tall">VOCES</div>
           {showVoices
-            ? display.voces.map((voice,i) => <div className="cfa-cell cfa-center" key={i}>{voice || '—'}</div>)
-            : <div className="cfa-cell cfa-center">Pendientes de publicación</div>}
+            ? display.voces.map((voice,i) => <div className={`cfa-cell cfa-center ${!voice || /confirmar/i.test(voice) ? 'cfa-italic' : ''}`} key={i}>{voice || 'Pendiente de confirmar'}</div>)
+            : <div className="cfa-cell cfa-center cfa-italic">Pendiente de confirmar</div>}
           <div className="cfa-fill" />
         </div>
         <div className="cfa-col cfa-right">
