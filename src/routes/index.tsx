@@ -16,7 +16,7 @@ import { PlaybackPanel } from '@/components/PlaybackPanel';
 import { MusicAssistant } from '@/components/MusicAssistant';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cfaLogoUrl } from '@/lib/brand';
-import { MONTHS, DAYS, defaults, emptyServiceTemplate, weekendDays, serviceSongs, dateKey, parseDate, longDate, songLink, type Service } from '@/lib/cfa-data';
+import { MONTHS, DAYS, defaults, emptyServiceTemplate, weekendDays, serviceSongs, dateKey, parseDate, longDate, songLink, isServicePublished, type Service } from '@/lib/cfa-data';
 import { recordService, recordSavedServices } from '@/lib/library-data';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
 
@@ -207,8 +207,11 @@ function Index() {
         })}</div>
         <div className="cal-mobile-list" aria-label="Fines de semana del mes">{filtered.map(date => {
           const key = dateKey(date), service = services[key], songs = serviceSongs(service), dow = date.getDay() === 0 ? 'sunday' : 'saturday';
-          const showSchedule = auth.isAdmin || service?.publishSchedule !== false;
-          return <SourceButton key={key} className={`m-day ${service ? 'has-list' : ''}`} aria-label={longDate(date)} onClick={() => setSelected(key)}><span className="m-day-num">{date.getDate()}</span><span className="m-day-info"><span className={`m-day-dow ${dow}`}>{DAYS[date.getDay()]} · {date.getDate()} de {MONTHS[period.month]}</span><span className="m-day-sub">{service ? !showSchedule ? 'Sin lista todavía' : `${songs.length} canciones · ${songs.slice(0,2).map(s => s.name).join(' · ')}` : 'Sin lista todavía'}</span></span><span className={`m-day-status ${service ? 'ok' : ''}`}>{service ? <Check className="icon" /> : <ChevronRight className="icon" />}</span></SourceButton>;
+          const published = isServicePublished(service);
+          const showSchedule = auth.isAdmin || published;
+          const showStatus = Boolean(service && (auth.isAdmin || published));
+          const showDetails = !published || auth.isAdmin;
+          return <SourceButton key={key} className={`m-day ${showStatus ? 'has-list' : ''}`} aria-label={longDate(date)} onClick={() => setSelected(key)}><span className="m-day-num">{date.getDate()}</span><span className="m-day-info"><span className={`m-day-dow ${dow}`}>{DAYS[date.getDay()]} · {date.getDate()} de {MONTHS[period.month]}</span>{showDetails && <span className="m-day-sub">{service ? !showSchedule ? 'Sin lista todavía' : `${songs.length} canciones · ${songs.slice(0,2).map(s => s.name).join(' · ')}` : 'Sin lista todavía'}</span>}</span><span className={`m-day-status ${showStatus ? 'ok' : ''}`}>{showStatus ? <Check className="icon" /> : <ChevronRight className="icon" />}</span></SourceButton>;
         })}</div>{!filtered.length && <p className="hint">No hay servicios que coincidan con los filtros seleccionados.</p>}
       </section>}
       {tab === 'year' && <section key={`y-${period.year}`} id="tab-year" className="tab-panel active" role="tabpanel"><div className="year-grid">{MONTHS.map((month,m) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyServiceTemplate } from '@/lib/cfa-data';
+import { emptyServiceTemplate, isServicePublished } from '@/lib/cfa-data';
 import { redactUnpublishedAssignments, requireAdminRole, saveServiceSchema, serviceSchema, serviceDateSchema } from '@/lib/service-validation';
 describe('Administrator list rules', () => {
   it('creates an empty planilla template for unpublished dates', () => {
@@ -60,6 +60,12 @@ describe('Administrator list rules', () => {
       voces: [],
       sections: [],
     });
+  });
+  it('shows a published indicator only for existing schedules enabled for users', () => {
+    expect(isServicePublished(undefined)).toBe(false);
+    expect(isServicePublished({ publishSchedule: false })).toBe(false);
+    expect(isServicePublished({ publishSchedule: true })).toBe(true);
+    expect(isServicePublished({})).toBe(true);
   });
   it('allows creating a list and moving an existing list with its saved version', () => {
     const content = { roles: [], voces: [], sections: [] };

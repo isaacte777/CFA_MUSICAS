@@ -21,6 +21,9 @@ export type Service = {
   sections: { title: string; songs: Song[] }[];
   publishSchedule?: boolean;
 };
+export function isServicePublished(service: Pick<Service, 'publishSchedule'> | undefined) {
+  return service !== undefined && service.publishSchedule !== false;
+}
 export const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 export const DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 export function dateKey(date: Date) { return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`; }
