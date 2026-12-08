@@ -1,132 +1,139 @@
 import { useState } from 'react';
-import { Sliders, Palette, FileText, CheckCircle2 } from 'lucide-react';
+import { Settings, HelpCircle, CheckCircle2, Sliders, ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-const CONSOLE_MODELS = [
-  { id: '0', name: 'Consola Principal (Modelo 0)' },
-  { id: '1', name: 'Consola Auxiliar / Monitores (Modelo 1)' },
-  { id: '2', name: 'Stagebox Remoto (Modelo 2)' },
-  { id: '3', name: 'Mezcla de Transmisión / Streaming (Modelo 3)' },
-  { id: '4', name: 'Rack de Efectos DSP (Modelo 4)' },
-];
-
-const THEMES = [
-  { id: 'default', name: 'Predeterminado (CFA)' },
-  { id: 'avantis', name: 'Avantis (Console Style)' },
-  { id: 'bubble', name: 'Bubble UI' },
-  { id: 'solarized-dark', name: 'Solarized Dark' },
-  { id: 'high-contrast', name: 'Alto Contraste' },
-];
-
-const PRESETS = [
-  { category: 'dLive', name: 'Voces Principal (adt_2trk_vox)', path: 'presets/dlive/adt_2trk_vox.bin' },
-  { category: 'dLive', name: 'Coros / Choral Delay (adt_choral_dly)', path: 'presets/dlive/adt_choral_dly.bin' },
-  { category: 'dLive', name: 'Arena Reverb 1 (arena_1)', path: 'presets/dlive/arena_1.bin' },
-  { category: 'dLive', name: 'Arena Reverb 2 (arena_2)', path: 'presets/dlive/arena_2.bin' },
-  { category: 'dLive', name: 'Corrección de Bajo (bass_fix)', path: 'presets/dlive/bass_fix.bin' },
+const MIXER_BRANDS = [
+  { id: 'allen-heath', name: 'Allen&Heath', series: ['dLive', 'Avantis', 'Qu', 'GLD'] },
+  { id: 'behringer', name: 'behringer', series: ['X32', 'WING', 'X-Air'] },
+  { id: 'mackie', name: 'Mackie', series: ['DL32R', 'DL16S', 'Axis'] },
+  { id: 'midas', name: 'MIDAS', series: ['M32', 'PRO Series'] },
+  { id: 'presonus', name: 'PreSonus', series: ['StudioLive Series III', 'RM/RML'] },
+  { id: 'qsc', name: 'QSC', series: ['TouchMix-8', 'TouchMix-16', 'TouchMix-30 Pro'] },
+  { id: 'soundcraft', name: 'Soundcraft', series: ['Si Expression', 'Ui24R', 'Vi Series'] },
+  { id: 'tascam', name: 'TASCAM', series: ['Model 12', 'Model 16', 'Model 24'] },
+  { id: 'yamaha', name: 'Yamaha', series: ['CL/QL Series', 'TF Series', 'DM7', 'Rivage'] },
 ];
 
 export function MixinConsolePanel() {
-  const [selectedModel, setSelectedModel] = useState('0');
-  const [selectedTheme, setSelectedTheme] = useState('default');
-  const [activePreset, setActivePreset] = useState<string | null>(null);
-  const [appliedMessage, setAppliedMessage] = useState('');
+  const [selectedBrand, setSelectedBrand] = useState<typeof MIXER_BRANDS[0] | null>(null);
+  const [selectedSeries, setSelectedSeries] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState('');
 
-  function applyModel(modelId: string, modelName: string) {
-    setSelectedModel(modelId);
-    setAppliedMessage(`Modelo seleccionado: ${modelName}. Configuración cargada en el puente MIDI.`);
+  function handleSelectBrand(brand: typeof MIXER_BRANDS[0]) {
+    setSelectedBrand(brand);
+    setSelectedSeries(brand.series[0]);
+    setStatusMessage(`Mezclador seleccionado: ${brand.name}. Configura tu serie o conexión.`);
   }
 
-  function applyTheme(themeId: string, themeName: string) {
-    setSelectedTheme(themeId);
-    setAppliedMessage(`Tema visual aplicado: ${themeName}.`);
-  }
-
-  function loadPreset(presetName: string) {
-    setActivePreset(presetName);
-    setAppliedMessage(`Preset de consola cargado: ${presetName}. Listo para sincronizar.`);
+  function handleConnectMixer() {
+    if (!selectedBrand || !selectedSeries) return;
+    setStatusMessage(`Conectado a ${selectedBrand.name} (${selectedSeries}). Listo para sincronizar en red local.`);
   }
 
   return (
-    <section className="pb-group" aria-labelledby="mixin-console-title">
-      <div className="pb-head-title" style={{ marginBottom: '16px' }}>
-        <Sliders className="pb-head-icon" />
-        <div>
-          <h3 id="mixin-console-title" className="pb-group-title" style={{ fontSize: '18px', margin: 0 }}>
-            Control de Consola y Presets (Mixin / Mixing Station)
-          </h3>
-          <p className="pb-head-sub">Funciones avanzadas de mezcla y perfiles integradas para administradores y músicos.</p>
+    <div style={{ background: '#121212', color: '#ffffff', padding: '24px', borderRadius: '16px', border: '1px solid #333', fontFamily: 'system-ui, sans-serif' }}>
+      {/* App Header Bar resembling Mixing Station */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #262626', paddingBottom: '16px', marginBottom: '24px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          {selectedBrand && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => { setSelectedBrand(null); setSelectedSeries(null); setStatusMessage(''); }}
+              style={{ color: '#fff', padding: '6px 10px', background: '#222' }}
+            >
+              <ChevronLeft className="icon" /> Volver
+            </Button>
+          )}
+          <h2 style={{ fontSize: '20px', fontWeight: 600, margin: 0, letterSpacing: '0.5px' }}>
+            {selectedBrand ? selectedBrand.name : 'Mixing Station (CFA Edition)'}
+          </h2>
+        </div>
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+          <Button variant="ghost" size="sm" style={{ color: '#aaa', background: 'transparent' }} title="Configuración">
+            <Settings className="icon" />
+          </Button>
+          <Button variant="ghost" size="sm" style={{ color: '#aaa', background: 'transparent' }} title="Ayuda">
+            <HelpCircle className="icon" />
+          </Button>
         </div>
       </div>
 
-      {appliedMessage && (
-        <div className="pb-hint" style={{ background: 'rgba(14, 165, 233, 0.1)', border: '1px solid #0ea5e9', padding: '10px 14px', borderRadius: '8px', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <CheckCircle2 className="icon" style={{ color: '#0ea5e9' }} />
-          <span>{appliedMessage}</span>
+      {statusMessage && (
+        <div style={{ background: 'rgba(14, 165, 233, 0.15)', border: '1px solid #0ea5e9', color: '#38bdf8', padding: '12px 16px', borderRadius: '8px', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px' }}>
+          <CheckCircle2 className="icon" style={{ flexShrink: 0 }} />
+          <span>{statusMessage}</span>
         </div>
       )}
 
-      {/* Modelos de Consola */}
-      <div style={{ marginBottom: '20px' }}>
-        <h4 className="pb-group-title" style={{ fontSize: '14px', marginBottom: '8px' }}>Modelos de Consola Disponibles</h4>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '10px' }}>
-          {CONSOLE_MODELS.map((m) => (
-            <Button
-              key={m.id}
-              variant={selectedModel === m.id ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => applyModel(m.id, m.name)}
-              style={{ justifyContent: 'flex-start', textAlign: 'left', height: 'auto', padding: '10px' }}
-            >
-              <Sliders className="icon" style={{ marginRight: '8px', flexShrink: 0 }} />
-              <span style={{ whiteSpace: 'normal' }}>{m.name}</span>
-            </Button>
-          ))}
-        </div>
-      </div>
+      {!selectedBrand ? (
+        <>
+          <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+            <h3 style={{ fontSize: '18px', fontWeight: 500, color: '#e5e7eb', margin: '0 0 6px 0' }}>Select your Mixer</h3>
+            <p style={{ fontSize: '13px', color: '#9ca3af', margin: 0 }}>Elige la marca de tu consola de audio para iniciar la mezcla</p>
+          </div>
 
-      {/* Temas Visuales */}
-      <div style={{ marginBottom: '20px' }}>
-        <h4 className="pb-group-title" style={{ fontSize: '14px', marginBottom: '8px' }}>Temas de Interfaz (Mixin UI)</h4>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-          {THEMES.map((t) => (
-            <Button
-              key={t.id}
-              variant={selectedTheme === t.id ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => applyTheme(t.id, t.name)}
-            >
-              <Palette className="icon" />
-              {t.name}
-            </Button>
-          ))}
-        </div>
-      </div>
-
-      {/* Presets de Procesamiento */}
-      <div>
-        <h4 className="pb-group-title" style={{ fontSize: '14px', marginBottom: '8px' }}>Presets de DSP y Canales</h4>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {PRESETS.map((p) => (
-            <div key={p.path} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', padding: '10px 14px', borderRadius: '8px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <FileText className="icon" style={{ opacity: 0.7 }} />
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: '14px' }}>{p.name}</div>
-                  <div style={{ fontSize: '12px', opacity: 0.6 }}>Categoría: {p.category} · {p.path}</div>
-                </div>
-              </div>
-              <Button
-                variant={activePreset === p.name ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => loadPreset(p.name)}
+          {/* Grid matching Mixing Station UI */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px' }}>
+            {MIXER_BRANDS.map((brand) => (
+              <button
+                key={brand.id}
+                onClick={() => handleSelectBrand(brand)}
+                style={{
+                  background: '#1e1e1e',
+                  border: '1px solid #333',
+                  borderRadius: '12px',
+                  height: '90px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#ffffff',
+                  fontSize: '16px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease',
+                  boxShadow: '0 4px 6px rgba(0,0,0,0.3)',
+                  padding: '12px',
+                  textAlign: 'center',
+                }}
+                onMouseOver={(e) => { e.currentTarget.style.borderColor = '#0ea5e9'; e.currentTarget.style.background = '#252525'; }}
+                onMouseOut={(e) => { e.currentTarget.style.borderColor = '#333'; e.currentTarget.style.background = '#1e1e1e'; }}
               >
-                {activePreset === p.name ? 'Cargado' : 'Cargar Preset'}
+                {brand.name}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div style={{ background: '#1a1a1a', border: '1px solid #333', padding: '20px', borderRadius: '12px' }}>
+            <h4 style={{ fontSize: '16px', fontWeight: 600, margin: '0 0 12px 0', color: '#f3f4f6' }}>Series / Modelos Disponibles</h4>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
+              {selectedBrand.series.map((series) => (
+                <Button
+                  key={series}
+                  variant={selectedSeries === series ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setSelectedSeries(series)}
+                  style={{
+                    background: selectedSeries === series ? '#0284c7' : '#262626',
+                    color: '#fff',
+                    border: '1px solid #404040',
+                  }}
+                >
+                  {series}
+                </Button>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+              <Button onClick={handleConnectMixer} style={{ background: '#0284c7', color: '#fff', fontWeight: 600 }}>
+                <Sliders className="icon" /> Conectar con {selectedBrand.name} ({selectedSeries})
               </Button>
             </div>
-          ))}
+          </div>
         </div>
-      </div>
-    </section>
+      )}
+    </div>
   );
 }
