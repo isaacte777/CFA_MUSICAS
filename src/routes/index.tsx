@@ -109,6 +109,7 @@ function Index() {
   }, [mobileToolsOpen, tab]);
   const days = monthDates(period.year, period.month);
   const filtered = days.filter(d => (d.getDay() === 0 ? 'sunday' : d.getDay() === 6 ? 'saturday' : '') === dayFilter);
+  const weekendDateCount = days.filter(d => d.getDay() === 0 || d.getDay() === 6).length;
   function move(delta: number) {
     if (tab === 'year') { setPeriod(p => ({ ...p, year: p.year + delta })); return; }
     setPeriod(p => { const next = new Date(p.year, p.month + delta, 1); return { year: next.getFullYear(), month: next.getMonth() }; });
@@ -197,7 +198,7 @@ function Index() {
         {hidePastError && <p className="form-error" role="alert">{hidePastError}</p>}
         {hidePastMessage && <p className="form-success" role="status">{hidePastMessage}</p>}
       </>}
-      {tab === 'calendar' && <section key={`c-${period.year}-${period.month}`} id="tab-calendar" className="tab-panel active" role="tabpanel"><div className="cal-month-heading"><h2>{MONTHS[period.month]}</h2><span>{filtered.length} {filtered.length === 1 ? 'fecha' : 'fechas'}</span></div><div className="cal-filter-bar"><div className="day-toggle" role="group" aria-label="Filtrar por día"><SourceButton className={`filter-btn primary ${dayFilter === 'sunday' ? 'active' : ''}`} aria-pressed={dayFilter === 'sunday'} onClick={() => setDayFilter('sunday')}><span className="dot sunday" />Domingos</SourceButton><SourceButton className={`filter-btn ${dayFilter === 'saturday' ? 'active' : ''}`} aria-pressed={dayFilter === 'saturday'} onClick={() => setDayFilter('saturday')}><span className="dot saturday" />Sábados</SourceButton></div></div>
+      {tab === 'calendar' && <section key={`c-${period.year}-${period.month}`} id="tab-calendar" className="tab-panel active" role="tabpanel"><div className="cal-month-heading"><h2>{MONTHS[period.month]}</h2><span>{weekendDateCount} {weekendDateCount === 1 ? 'fecha' : 'fechas'}</span></div><div className="cal-filter-bar"><div className="day-toggle" role="group" aria-label="Filtrar por día"><SourceButton className={`filter-btn primary ${dayFilter === 'sunday' ? 'active' : ''}`} aria-pressed={dayFilter === 'sunday'} onClick={() => setDayFilter('sunday')}><span className="dot sunday" />Domingos</SourceButton><SourceButton className={`filter-btn ${dayFilter === 'saturday' ? 'active' : ''}`} aria-pressed={dayFilter === 'saturday'} onClick={() => setDayFilter('saturday')}><span className="dot saturday" />Sábados</SourceButton></div></div>
         <div className="calendar-grid">{filtered.map(date => {
           const key = dateKey(date), service = services[key], songs = serviceSongs(service), dow = date.getDay() === 0 ? 'sunday' : 'saturday';
           const published = isServicePublished(service);
