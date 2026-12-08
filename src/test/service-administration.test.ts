@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
+import { emptyServiceTemplate } from '@/lib/cfa-data';
 import { redactUnpublishedAssignments, requireAdminRole, saveServiceSchema, serviceSchema, serviceDateSchema } from '@/lib/service-validation';
 describe('Administrator list rules', () => {
+  it('creates an empty planilla template for unpublished dates', () => {
+    const template = emptyServiceTemplate();
+    expect(template.roles[0]).toEqual({ name: 'Teclado', person: '' });
+    expect(template.voces).toEqual(['', '', '']);
+    expect(template.sections.map(section => [section.title, section.songs.length])).toEqual([
+      ['INICIO', 0],
+      ['ALABANZAS', 0],
+      ['ADORACIONES', 0],
+      ['DIEZMOS Y OFRENDAS', 0],
+      ['FINAL', 0],
+    ]);
+  });
   it('rejects changes without administrator permission', () => {
     expect(() => requireAdminRole(false)).toThrow('Solo un administrador');
     expect(() => requireAdminRole(true)).not.toThrow();

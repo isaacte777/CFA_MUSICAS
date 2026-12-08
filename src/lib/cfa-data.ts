@@ -92,6 +92,14 @@ export const defaults = {
     }
   ]
 };
+export function emptyServiceTemplate(): Service {
+  return {
+    roles: defaults.defaultRoles.map(({ name }) => ({ name, person: '' })),
+    voces: defaults.defaultVoces.map(() => ''),
+    sections: defaults.defaultSections.map(({ title }) => ({ title, songs: [] })),
+    publishSchedule: false,
+  };
+}
 export const exampleServices: Record<string, Service> = {
   "2026-11-08": {
     "roles": [

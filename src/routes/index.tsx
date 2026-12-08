@@ -16,7 +16,7 @@ import { PlaybackPanel } from '@/components/PlaybackPanel';
 import { MusicAssistant } from '@/components/MusicAssistant';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cfaLogoUrl } from '@/lib/brand';
-import { MONTHS, DAYS, defaults, weekendDays, serviceSongs, dateKey, parseDate, longDate, songLink, type Service } from '@/lib/cfa-data';
+import { MONTHS, DAYS, defaults, emptyServiceTemplate, weekendDays, serviceSongs, dateKey, parseDate, longDate, songLink, type Service } from '@/lib/cfa-data';
 import { recordService, recordSavedServices } from '@/lib/library-data';
 
 export const Route = createFileRoute('/')({
@@ -170,10 +170,11 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, l
   const parsed = parseDate(targetDate);
   const [display, setDisplay] = useState<Service>(() => structuredClone(service ?? { roles: defaults.defaultRoles, voces: defaults.defaultVoces, sections: defaults.defaultSections, publishSchedule: false }));
   const showSchedule = isAdmin || display.publishSchedule === true;
-  const lyricSongs = display.sections.flatMap(section => section.songs).filter(song => song.name);
+  const sheetContent = showSchedule ? display : emptyServiceTemplate();
+  const lyricSongs = sheetContent.sections.flatMap(section => section.songs).filter(song => song.name);
   function lyricSongIndex(sectionIndex: number, songIndex: number) {
-    const precedingSections = display.sections.slice(0, sectionIndex).reduce((count, section) => count + section.songs.filter(song => song.name).length, 0);
-    const precedingSongs = display.sections[sectionIndex]?.songs.slice(0, songIndex).filter(song => song.name).length ?? 0;
+    const precedingSections = sheetContent.sections.slice(0, sectionIndex).reduce((count, section) => count + section.songs.filter(song => song.name).length, 0);
+    const precedingSongs = sheetContent.sections[sectionIndex]?.songs.slice(0, songIndex).filter(song => song.name).length ?? 0;
     return precedingSections + precedingSongs;
   }
   const [editing, setEditing] = useState(isAdmin && !service);
@@ -245,21 +246,21 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, l
       <SourceButton className="pdf-tool" aria-label="Alejar" title="Alejar" onClick={() => scale(zoom/1.2)}><ZoomOut className="icon" /></SourceButton><span className="pdf-zoom-level">{Math.round(zoom*100)}%</span><SourceButton className="pdf-tool" aria-label="Acercar" title="Acercar" onClick={() => scale(zoom*1.2)}><ZoomIn className="icon" /></SourceButton><SourceButton className="pdf-tool fit" aria-label="Ver página completa" title="Ver página completa" onClick={fit}><Maximize className="icon" /><span className="fit-label">Página completa</span></SourceButton><SourceButton className="pdf-tool" aria-label="Imprimir planilla" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" /></SourceButton></div></div>
     {editing && isAdmin && <><div className="service-date-bar"><label htmlFor="service-date">Fecha del servicio</label><input id="service-date" type="date" value={targetDate} onChange={e => { setTargetDate(e.target.value); setChanged(true); }} /></div><ScheduleEditor value={display} onChange={value => { setDisplay(value); setChanged(true); setMessage(''); }} serviceYear={parsed.getFullYear()} /></>}
     {!showSchedule && <div className="service-feedback" role="status">Aún no tiene publicación para esta fecha.</div>}
-    <div className="pdf-canvas" ref={canvas} hidden={editing || !showSchedule}><div className="pdf-stage"><div ref={sheet} className="sheet pdf-page cfa-sheet" style={{ zoom }}>
+    <div className="pdf-canvas" ref={canvas} hidden={editing}><div className="pdf-stage"><div ref={sheet} className="sheet pdf-page cfa-sheet" style={{ zoom }}>
       <div className="cfa-head"><img src={cfaLogoUrl} alt="CFA Artes" className="cfa-logo" /><div className="cfa-title" id="sheet-title">CALENDARIO {MONTHS[parsed.getMonth()]?.toUpperCase()}</div></div>
       <div className="cfa-date">{longDate(parsed).toUpperCase()}</div>
       <div className="cfa-body">
         <div className="cfa-col cfa-left">
           <div className="cfa-cell cfa-teal cfa-center cfa-bold">CONVOCADOS</div>
-          {display.roles.map((role,i) => <div className="cfa-pair" key={i}><div className="cfa-cell cfa-bold">{role.name}</div><div className={`cfa-cell ${!role.person || /confirmar/i.test(role.person) ? 'cfa-italic' : ''}`}>{role.person || 'A confirmar'}</div></div>)}
+          {sheetContent.roles.map((role,i) => <div className="cfa-pair" key={i}><div className="cfa-cell cfa-bold">{role.name}</div><div className={`cfa-cell ${!showSchedule || !role.person || /confirmar/i.test(role.person) ? 'cfa-italic' : ''}`}>{showSchedule ? role.person || 'A confirmar' : ''}</div></div>)}
           <div className="cfa-cell cfa-teal cfa-center cfa-bold cfa-tall">VOCES</div>
-          {display.voces.length > 0
-            ? display.voces.map((voice,i) => <div className={`cfa-cell cfa-center ${!voice || /confirmar/i.test(voice) ? 'cfa-italic' : ''}`} key={i}>{voice || 'Pendiente de confirmar'}</div>)
+          {sheetContent.voces.length > 0
+            ? sheetContent.voces.map((voice,i) => <div className={`cfa-cell cfa-center ${!showSchedule || !voice || /confirmar/i.test(voice) ? 'cfa-italic' : ''}`} key={i}>{showSchedule ? voice || 'Pendiente de confirmar' : ''}</div>)
             : <div className="cfa-cell cfa-center cfa-italic">Pendiente de confirmar</div>}
           <div className="cfa-fill" />
         </div>
         <div className="cfa-col cfa-right">
-          {display.sections.map((section,i) => <div className="cfa-group" key={i}>
+          {sheetContent.sections.map((section,i) => <div className="cfa-group" key={i}>
             <div className="cfa-row">{i === 0 ? <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell cfa-teal cfa-center cfa-bold">VOCES</div></> : <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell" /></>}</div>
             {section.songs.map((song,j) => <div className="cfa-row" key={j}><div className="cfa-cell cfa-song"><span>{song.name || '—'}{song.source && ` (${song.source})`}{song.note && <small className="song-note">{song.note}</small>}</span>{song.name && <SongLyricsButton song={song} songs={lyricSongs} songIndex={lyricSongIndex(i, j)} />}</div><div className={`cfa-cell cfa-center ${!song.lead || /confirmar/i.test(song.lead) ? 'cfa-italic' : ''}`}>{song.lead || 'Pendiente de confirmar'}</div></div>)}
           </div>)}
