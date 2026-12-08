@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { bassPositions, chordNotes, instruments } from '@/lib/instrument-chords';
+import { bassPositions, chordNotes, instruments, isInstrument } from '@/lib/instrument-chords';
 import { getChordShape } from '@/lib/chord-shapes';
 
 describe('Instrument chord notes', () => {
-  it('offers guitar, bass, electric guitar and piano', () => {
-    expect(instruments.map(item => item.value)).toEqual(['guitar', 'bass', 'electric', 'piano']);
+  it('offers guitar, bass and piano, but not electric guitar', () => {
+    expect(instruments.map(item => item.value)).toEqual(['guitar', 'bass', 'piano']);
+    expect(isInstrument('electric')).toBe(false);
   });
   it('preserves standard guitar and electric guitar tuning fingerings', () => {
     expect(getChordShape('C')?.frets).toEqual([-1, 3, 2, 0, 1, 0]);

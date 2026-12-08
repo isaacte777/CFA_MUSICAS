@@ -4,10 +4,9 @@ import { chroma } from '@tonaljs/note';
 export const instruments = [
   { value: 'guitar', label: 'Guitarra' },
   { value: 'bass', label: 'Bajo' },
-  { value: 'electric', label: 'Guitarra eléctrica' },
   { value: 'piano', label: 'Piano' },
 ] as const;
-export type Instrument = typeof instruments[number]['value'];
+export type Instrument = typeof instruments[number]['value'] | 'electric';
 export function isInstrument(value: string): value is Instrument {
   return instruments.some(instrument => instrument.value === value);
 }
