@@ -25,6 +25,7 @@ import { useChurchLibrary } from '@/lib/church-library';
 import { SongLyricsButton } from '@/components/SongLyrics';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
 import { cfaLogoUrl } from '@/lib/brand';
+import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
 
 export const Route = createFileRoute('/repertorio')({
   head: () => ({
@@ -43,6 +44,11 @@ export const Route = createFileRoute('/repertorio')({
 
 type Tab = 'songs' | 'people';
 type Editing = { mode: 'new' } | { mode: 'edit'; song: LibrarySong } | null;
+type RepertorioContentProps = {
+  inline?: boolean;
+  activeTab?: Tab;
+  onActiveTabChange?: (tab: Tab) => void;
+};
 
 /**
  * Contenido del repertorio (tabs Canciones/Convocados + herramientas).
@@ -53,7 +59,7 @@ type Editing = { mode: 'new' } | { mode: 'edit'; song: LibrarySong } | null;
  * título y subtítulo; la página completa /repertorio no lo muestra porque
  * ya tiene su propia cabecera.
  */
-export function RepertorioContent({ inline = false }: { inline?: boolean }) {
+export function RepertorioContent({ inline = false, activeTab, onActiveTabChange }: RepertorioContentProps) {
   const year = new Date().getFullYear();
   const library = useChurchLibrary(year);
   const { songs, people, roles } = library;
@@ -66,7 +72,9 @@ export function RepertorioContent({ inline = false }: { inline?: boolean }) {
     const cachedLists = queryClient.getQueriesData<Array<{ content: Service; updatedAt: string }>>({ queryKey: ['services'] });
     recordSavedServices(cachedLists.flatMap(([, rows]) => rows ?? []));
   }, [savedLists, auth.isAdmin, auth.multiTenantReady, queryClient]);
-  const [tab, setTab] = useState<Tab>('songs');
+  const [internalTab, setInternalTab] = useState<Tab>('songs');
+  const tab = activeTab ?? internalTab;
+  const setTab = onActiveTabChange ?? setInternalTab;
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<Editing>(null);
   const [mounted, setMounted] = useState(false);
@@ -76,6 +84,15 @@ export function RepertorioContent({ inline = false }: { inline?: boolean }) {
 
   // Avoid SSR/client hydration mismatch: personalize only after mount.
   useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    function handleAppBack(event: Event) {
+      if (event.defaultPrevented || tab !== 'people') return;
+      setTab('songs');
+      event.preventDefault();
+    }
+    window.addEventListener(APP_BACK_EVENT, handleAppBack);
+    return () => window.removeEventListener(APP_BACK_EVENT, handleAppBack);
+  }, [tab]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

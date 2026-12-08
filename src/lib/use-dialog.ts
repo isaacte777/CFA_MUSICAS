@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { APP_BACK_EVENT } from './app-back-navigation';
+
 export function useDialog(onClose: () => void) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useRef(onClose); close.current = onClose;
@@ -15,8 +17,19 @@ export function useDialog(onClose: () => void) {
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     }
+    function appBack(event: Event) {
+      if (!ref.current?.contains(document.activeElement)) return;
+      event.preventDefault();
+      close.current();
+    }
     document.addEventListener('keydown', keydown);
-    return () => { document.body.style.overflow = overflow; document.removeEventListener('keydown', keydown); previous?.focus(); };
+    window.addEventListener(APP_BACK_EVENT, appBack);
+    return () => {
+      document.body.style.overflow = overflow;
+      document.removeEventListener('keydown', keydown);
+      window.removeEventListener(APP_BACK_EVENT, appBack);
+      previous?.focus();
+    };
   }, []);
   return ref;
 }

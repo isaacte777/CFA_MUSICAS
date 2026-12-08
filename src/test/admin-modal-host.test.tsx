@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminModalHost } from '@/components/AdminModalHost';
+import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
 
 const mocks = vi.hoisted(() => ({
   auth: {
@@ -78,5 +79,16 @@ describe('Admin modal host', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Dejar mensaje' }));
 
     expect(screen.queryByRole('dialog', { name: 'Centro de avisos' })).not.toBeInTheDocument();
+  });
+
+  it('closes the active dialog before navigating back', () => {
+    renderHost();
+    fireEvent.click(screen.getByRole('link', { name: 'Administrar' }));
+
+    const backEvent = new Event(APP_BACK_EVENT, { cancelable: true });
+    act(() => window.dispatchEvent(backEvent));
+
+    expect(backEvent.defaultPrevented).toBe(true);
+    expect(screen.queryByRole('dialog', { name: 'Acceso de administrador' })).not.toBeInTheDocument();
   });
 });

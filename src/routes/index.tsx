@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { cfaLogoUrl } from '@/lib/brand';
 import { MONTHS, DAYS, defaults, emptyServiceTemplate, weekendDays, serviceSongs, dateKey, parseDate, longDate, songLink, type Service } from '@/lib/cfa-data';
 import { recordService, recordSavedServices } from '@/lib/library-data';
+import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
 
 export const Route = createFileRoute('/')({
   head: () => ({ meta: [
@@ -48,12 +49,15 @@ function AnnouncementAction() {
 }
 
 type Tab = 'calendar' | 'year' | 'repertorio' | 'playback' | 'churches';
+type MainLocation = { tab: Tab; period: { year: number; month: number }; dayFilter: 'sunday' | 'saturday'; repertoireTab: 'songs' | 'people' };
 function Index() {
   const [period, setPeriod] = useState({ year: 2026, month: 10 });
   const [tab, setTab] = useState<Tab>('calendar');
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [dayFilter, setDayFilter] = useState<'sunday' | 'saturday'>('sunday');
+  const [repertoireTab, setRepertoireTab] = useState<'songs' | 'people'>('songs');
   const [selected, setSelected] = useState<string | null>(null);
+  const backStack = useRef<MainLocation[]>([]);
   const auth = useAdminAuth();
   const queryClient = useQueryClient();
   const hidePast = useServerFn(hidePastServices);
@@ -72,6 +76,37 @@ function Index() {
   }
   const [expanded, setExpanded] = useState<string | null>(null);
   useEffect(() => { const now = new Date(); setPeriod({ year: now.getFullYear(), month: now.getMonth() }); }, []);
+  function openTab(nextTab: Tab) {
+    if (nextTab === tab) return;
+    backStack.current.push({ tab, period: { ...period }, dayFilter, repertoireTab });
+    setTab(nextTab);
+    setMobileToolsOpen(false);
+  }
+  useEffect(() => {
+    function handleAppBack(event: Event) {
+      if (event.defaultPrevented) return;
+      if (mobileToolsOpen) {
+        setMobileToolsOpen(false);
+        event.preventDefault();
+        return;
+      }
+      const previous = backStack.current.pop();
+      if (previous) {
+        setTab(previous.tab);
+        setPeriod(previous.period);
+        setDayFilter(previous.dayFilter);
+        setRepertoireTab(previous.repertoireTab);
+        event.preventDefault();
+        return;
+      }
+      if (tab !== 'calendar') {
+        setTab('calendar');
+        event.preventDefault();
+      }
+    }
+    window.addEventListener(APP_BACK_EVENT, handleAppBack);
+    return () => window.removeEventListener(APP_BACK_EVENT, handleAppBack);
+  }, [mobileToolsOpen, tab]);
   const days = monthDates(period.year, period.month);
   const filtered = days.filter(d => (d.getDay() === 0 ? 'sunday' : d.getDay() === 6 ? 'saturday' : '') === dayFilter);
   function move(delta: number) {
@@ -114,7 +149,7 @@ function Index() {
         <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : "Administrar"} title={auth.isAdmin ? "Administradores" : "Administrar"}><LockKeyhole className="icon" /></a></SourceButton>
       </div></div>
       <nav className="main-nav" aria-label="Secciones">
-        <div className="main-nav-tabs" role="tablist" aria-label="Secciones principales">{nav.map(item => <SourceButton key={item.key} className={`nav-btn ${tab === item.key ? 'active' : ''}`} role="tab" aria-label={item.label} title={item.label} aria-selected={tab === item.key} aria-controls={`tab-${item.key}`} onClick={() => setTab(item.key)}><item.icon className="icon" /><span className="nav-label">{item.label}</span></SourceButton>)}</div>
+        <div className="main-nav-tabs" role="tablist" aria-label="Secciones principales">{nav.map(item => <SourceButton key={item.key} className={`nav-btn ${tab === item.key ? 'active' : ''}`} role="tab" aria-label={item.label} title={item.label} aria-selected={tab === item.key} aria-controls={`tab-${item.key}`} onClick={() => openTab(item.key)}><item.icon className="icon" /><span className="nav-label">{item.label}</span></SourceButton>)}</div>
       </nav>
       <div id="mobile-header-tools" className={`header-actions ${auth.isAdmin ? 'admin-actions' : 'public-actions'} ${auth.isAdmin && mobileToolsOpen ? 'mobile-tools-open' : ''} ${!auth.isAdmin && hasChurchSwitcher ? 'has-church-switcher' : ''}`}>
         {hasChurchSwitcher && <div className="church-switcher">
@@ -128,7 +163,7 @@ function Index() {
           </Select>
         </div>}
         <div className="header-tools" role="group" aria-label="Herramientas">
-        {auth.multiTenantReady && auth.email && <button type="button" className={`church-manage-link ${tab === 'churches' ? 'active' : ''}`} aria-label="Administrar iglesias" title="Administrar iglesias" aria-pressed={tab === 'churches'} onClick={() => { setTab('churches'); setMobileToolsOpen(false); }}><Building2 className="icon" /><span className="church-link-label">Iglesias</span></button>}
+        {auth.multiTenantReady && auth.email && <button type="button" className={`church-manage-link ${tab === 'churches' ? 'active' : ''}`} aria-label="Administrar iglesias" title="Administrar iglesias" aria-pressed={tab === 'churches'} onClick={() => openTab('churches')}><Building2 className="icon" /><span className="church-link-label">Iglesias</span></button>}
         {auth.isSuperAdmin && <AnnouncementAction />}
         <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : "Administrar"} title={auth.isAdmin ? "Administradores" : "Administrar"}><LockKeyhole className="icon" /><span className="admin-label-full">{auth.isAdmin ? "Administradores" : "Administrar"}</span><span className="admin-label-short">Admin</span></a></SourceButton>
         </div>
@@ -184,7 +219,7 @@ function Index() {
           return <SourceButton key={key} className="year-day" aria-label={longDate(date)} onClick={() => setSelected(key)}><span className={`yd-dot ${date.getDay() === 0 ? 'sunday' : 'saturday'}`} /><span className="yd-date">{DAYS[date.getDay()]?.slice(0,3)} {date.getDate()} {month.slice(0,3).toUpperCase()}</span><span className="yd-info">{service ? !showSchedule ? 'Sin lista todavía' : songs.slice(0,3).map(s => s.name).join(' · ') || 'Lista sin canciones' : '—'}</span><span className={`yd-badge ${service ? '' : 'empty'}`}>{service ? showSchedule ? `${songs.length} canciones` : auth.isAdmin ? 'borrador' : 'sin lista' : 'vacía'}</span></SourceButton>;
         })}</div></article>;
       })}</div></section>}
-      {tab === 'repertorio' && <section id="tab-repertorio" className="tab-panel active" role="tabpanel"><RepertorioContent inline /></section>}
+      {tab === 'repertorio' && <section id="tab-repertorio" className="tab-panel active" role="tabpanel"><RepertorioContent inline activeTab={repertoireTab} onActiveTabChange={setRepertoireTab} /></section>}
       {tab === 'playback' && <section id="tab-playback" className="tab-panel active" role="tabpanel"><PlaybackPanel inline /></section>}
       {tab === 'churches' && <section id="tab-churches" className="tab-panel active" role="tabpanel"><ChurchesPage inline /></section>}
     </main>

@@ -14,6 +14,7 @@ import { AdminAuthProvider } from "@/components/AdminAuthProvider";
 import { AdminModalHost } from "@/components/AdminModalHost";
 import { AnnouncementPopup } from "@/components/AnnouncementPopup";
 import { AndroidUpdatePrompt } from "@/components/AndroidUpdatePrompt";
+import { NativeBackButtonHandler } from "@/components/NativeBackButtonHandler";
 import appCss from "../styles.css?url";
 import responsiveCss from "../responsive.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -147,6 +148,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <AdminAuthProvider>
         <AdminModalHost>
+          <NativeBackButtonHandler />
           <AndroidUpdatePrompt />
           <AnnouncementPopup />
           <Outlet />
