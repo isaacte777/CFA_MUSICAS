@@ -842,7 +842,6 @@ code {
   align-items: center;
   gap: 10px;
   min-width: 0;
-  padding-right: 14px;
 }
 .cal-daynum {
   font-family: var(--font-display);
@@ -854,6 +853,7 @@ code {
   text-align: center;
 }
 .cal-day-title {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   color: var(--ink-2);
@@ -864,6 +864,24 @@ code {
 }
 .cal-day-title.sunday { color: var(--sunday); }
 .cal-day-title.saturday { color: var(--saturday); }
+.cal-loaded-indicator {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.cal-loaded-indicator .icon { width: 15px; height: 15px; }
+.cal-loaded-label {
+  display: block;
+  margin-top: 8px;
+  color: var(--ok);
+  font-size: 12px;
+  font-weight: 600;
+}
 .cal-cell.sunday {
   border-left: 5px solid var(--source-tone-46);
   background: linear-gradient(135deg, var(--source-tone-47) 0%, var(--paper) 45%);

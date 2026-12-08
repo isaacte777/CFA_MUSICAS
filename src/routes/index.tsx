@@ -203,9 +203,9 @@ function Index() {
           const key = dateKey(date), service = services[key], songs = serviceSongs(service), dow = date.getDay() === 0 ? 'sunday' : 'saturday';
           const published = isServicePublished(service);
           const showSchedule = auth.isAdmin || published;
+          const showStatus = Boolean(service && (auth.isAdmin || published));
           const leads = showSchedule ? [...new Set(songs.map(s => s.lead).filter(Boolean))] : [];
-          const statusTitle = service?.publishSchedule === false ? auth.isAdmin ? 'Borrador' : 'Sin lista todavía' : 'Con lista';
-          return <SourceButton key={key} className={`cal-cell day ${dow}`} aria-label={longDate(date)} onClick={() => setSelected(key)}>{service && <span className="cal-filled-mark" title={statusTitle} />}<div className="cal-day-heading"><span className="cal-daynum">{date.getDate()}</span><span className={`cal-day-title ${dow}`}>{DAYS[date.getDay()]} · {date.getDate()} de {MONTHS[period.month]}</span></div>{auth.isAdmin ? service ? <div className="cal-preview"><strong>{songs.length} canciones</strong>{leads.slice(0,3).join(' · ')}</div> : <div className="cal-empty-note">Sin lista todavía</div> : null}</SourceButton>;
+          return <SourceButton key={key} className={`cal-cell day ${dow}`} aria-label={longDate(date)} onClick={() => setSelected(key)}><div className="cal-day-heading"><span className="cal-daynum">{date.getDate()}</span><span className={`cal-day-title ${dow}`}>{DAYS[date.getDay()]} · {date.getDate()} de {MONTHS[period.month]}</span>{showStatus && <span className="cal-loaded-indicator" title="Lista cargada"><Check className="icon" /></span>}</div>{showStatus && <span className="cal-loaded-label">Lista cargada</span>}{auth.isAdmin ? service ? <div className="cal-preview"><strong>{songs.length} canciones</strong>{leads.slice(0,3).join(' · ')}</div> : <div className="cal-empty-note">Sin lista todavía</div> : null}</SourceButton>;
         })}</div>
         <div className="cal-mobile-list" aria-label="Fines de semana del mes">{filtered.map(date => {
           const key = dateKey(date), service = services[key], songs = serviceSongs(service), dow = date.getDay() === 0 ? 'sunday' : 'saturday';
