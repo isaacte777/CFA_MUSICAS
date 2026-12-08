@@ -257,7 +257,7 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, l
         <div className="cfa-col cfa-right">
           {display.sections.map((section,i) => <div className="cfa-group" key={i}>
             <div className="cfa-row">{i === 0 ? <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell cfa-teal cfa-center cfa-bold">VOCES</div></> : <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell" /></>}</div>
-            {section.songs.map((song,j) => <div className="cfa-row" key={j}><div className="cfa-cell cfa-song"><span>{song.name || '—'}{song.source && ` (${song.source})`}{song.note && <small className="song-note">{song.note}</small>}</span><SongLyricsButton song={song} songs={lyricSongs} songIndex={lyricSongIndex(i, j)} /></div><div className="cfa-cell cfa-center">{showVoices ? song.lead : ''}</div></div>)}
+            {section.songs.map((song,j) => <div className="cfa-row" key={j}><div className="cfa-cell cfa-song"><span>{song.name || '—'}{song.source && ` (${song.source})`}{song.note && <small className="song-note">{song.note}</small>}</span><SongLyricsButton song={song} songs={lyricSongs} songIndex={lyricSongIndex(i, j)} /></div><div className={`cfa-cell cfa-center ${!showVoices || !song.lead || /confirmar/i.test(song.lead) ? 'cfa-italic' : ''}`}>{showVoices && song.lead ? song.lead : 'Pendiente de confirmar'}</div></div>)}
           </div>)}
           <div className="cfa-fill" />
         </div>
