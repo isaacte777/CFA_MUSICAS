@@ -24,6 +24,9 @@ export type Service = {
 export function isServicePublished(service: Pick<Service, 'publishSchedule'> | undefined) {
   return service !== undefined && service.publishSchedule !== false;
 }
+export function unpublishedServiceMessage(service: Pick<Service, 'publishSchedule'> | undefined) {
+  return isServicePublished(service) ? null : 'Sin lista todavía';
+}
 export const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 export const DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 export function dateKey(date: Date) { return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`; }

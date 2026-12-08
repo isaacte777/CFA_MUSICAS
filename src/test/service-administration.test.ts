@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyServiceTemplate, isServicePublished } from '@/lib/cfa-data';
+import { emptyServiceTemplate, isServicePublished, unpublishedServiceMessage } from '@/lib/cfa-data';
 import { redactUnpublishedAssignments, requireAdminRole, saveServiceSchema, serviceSchema, serviceDateSchema } from '@/lib/service-validation';
 describe('Administrator list rules', () => {
   it('creates an empty planilla template for unpublished dates', () => {
@@ -66,6 +66,11 @@ describe('Administrator list rules', () => {
     expect(isServicePublished({ publishSchedule: false })).toBe(false);
     expect(isServicePublished({ publishSchedule: true })).toBe(true);
     expect(isServicePublished({})).toBe(true);
+  });
+  it('shows the waiting message only when a public schedule is not available', () => {
+    expect(unpublishedServiceMessage(undefined)).toBe('Sin lista todavía');
+    expect(unpublishedServiceMessage({ publishSchedule: false })).toBe('Sin lista todavía');
+    expect(unpublishedServiceMessage({ publishSchedule: true })).toBeNull();
   });
   it('allows creating a list and moving an existing list with its saved version', () => {
     const content = { roles: [], voces: [], sections: [] };
