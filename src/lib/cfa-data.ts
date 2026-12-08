@@ -15,7 +15,13 @@ export function youtubeId(song: Song): string | null {
   else if (host === "youtube.com" || host === "youtube-nocookie.com") id = parts[1] === "watch" ? url.searchParams.get("v") : ["embed", "shorts", "live", "v"].includes(parts[1] ?? "") ? parts[2] : null;
   return id && /^[\w-]{6,20}$/.test(id) ? id : null;
 }
-export type Service = { roles: { name: string; person: string }[]; voces: string[]; sections: { title: string; songs: Song[] }[] };
+export type Service = {
+  roles: { name: string; person: string }[];
+  voces: string[];
+  sections: { title: string; songs: Song[] }[];
+  publishRoles?: boolean;
+  publishVoices?: boolean;
+};
 export const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 export const DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 export function dateKey(date: Date) { return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`; }
@@ -92,42 +98,38 @@ export const exampleServices: Record<string, Service> = {
     "roles": [
       {
         "name": "Teclado",
-        "person": "Track"
+        "person": ""
       },
       {
         "name": "Guitarra Eléctrica",
-        "person": "Track"
+        "person": ""
       },
       {
         "name": "Guitarra Acústica",
-        "person": "Rubén"
+        "person": ""
       },
       {
         "name": "Batería",
-        "person": "Track"
+        "person": ""
       },
       {
         "name": "Bajo",
-        "person": "Isaac"
+        "person": ""
       },
       {
         "name": "Multimedia",
-        "person": "Yoel"
+        "person": ""
       },
       {
         "name": "Redes",
-        "person": "Equipo Creativo"
+        "person": ""
       },
       {
         "name": "Sonido",
-        "person": "Santiago"
+        "person": ""
       }
     ],
-    "voces": [
-      "Rubén",
-      "Cecia",
-      "Luz"
-    ],
+    "voces": [],
     "sections": [
       {
         "title": "INICIO",
@@ -135,7 +137,7 @@ export const exampleServices: Record<string, Service> = {
           {
             "name": "Júbilo",
             "source": "MSM",
-            "lead": "Rubén",
+            "lead": "",
             "note": ""
           }
         ]
@@ -146,19 +148,19 @@ export const exampleServices: Record<string, Service> = {
           {
             "name": "En ti",
             "source": "Cfa Music",
-            "lead": "Cecia",
+            "lead": "",
             "note": ""
           },
           {
             "name": "Hoy Danzo",
             "source": "Cfa Music",
-            "lead": "Rubén",
+            "lead": "",
             "note": ""
           },
           {
             "name": "No has perdido",
             "source": "Elevation Worship",
-            "lead": "Cecia - Rubén",
+            "lead": "",
             "note": ""
           }
         ]
@@ -169,7 +171,7 @@ export const exampleServices: Record<string, Service> = {
           {
             "name": "Como no voy a creer?",
             "source": "Cristine D'Clario",
-            "lead": "Luz - Rubén",
+            "lead": "",
             "note": ""
           }
         ]
@@ -180,7 +182,7 @@ export const exampleServices: Record<string, Service> = {
           {
             "name": "Celebraremos",
             "source": "Cfa Music",
-            "lead": "Luz",
+            "lead": "",
             "note": ""
           }
         ]
@@ -202,42 +204,38 @@ export const exampleServices: Record<string, Service> = {
     "roles": [
       {
         "name": "Teclado",
-        "person": "Track"
+        "person": ""
       },
       {
         "name": "Guitarra Eléctrica",
-        "person": "Track"
+        "person": ""
       },
       {
         "name": "Guitarra Acústica",
-        "person": "Rubén"
+        "person": ""
       },
       {
         "name": "Batería",
-        "person": "Track"
+        "person": ""
       },
       {
         "name": "Bajo",
-        "person": "Isaac"
+        "person": ""
       },
       {
         "name": "Multimedia",
-        "person": "Yoel"
+        "person": ""
       },
       {
         "name": "Redes",
-        "person": "Equipo Creativo"
+        "person": ""
       },
       {
         "name": "Sonido",
-        "person": "Santiago"
+        "person": ""
       }
     ],
-    "voces": [
-      "Rubén",
-      "Cecia",
-      "Luz"
-    ],
+    "voces": [],
     "sections": [
       {
         "title": "INICIO",
@@ -245,7 +243,7 @@ export const exampleServices: Record<string, Service> = {
           {
             "name": "Alegría",
             "source": "Cfa Music",
-            "lead": "Cecia",
+            "lead": "",
             "note": ""
           }
         ]
@@ -256,13 +254,13 @@ export const exampleServices: Record<string, Service> = {
           {
             "name": "Bendeciré",
             "source": "Danilo Montero",
-            "lead": "Rubén",
+            "lead": "",
             "note": ""
           },
           {
             "name": "Corre",
             "source": "Cfa Music",
-            "lead": "Luz",
+            "lead": "",
             "note": ""
           }
         ]
@@ -273,13 +271,13 @@ export const exampleServices: Record<string, Service> = {
           {
             "name": "Cuán grande es Él",
             "source": "Chris Tomlin",
-            "lead": "Cecia - Rubén",
+            "lead": "",
             "note": ""
           },
           {
             "name": "Tu gracia me basta",
             "source": "Marcos Witt",
-            "lead": "Luz",
+            "lead": "",
             "note": ""
           }
         ]
@@ -290,7 +288,7 @@ export const exampleServices: Record<string, Service> = {
           {
             "name": "Ofrenda de alabanza",
             "source": "Cfa Music",
-            "lead": "Rubén",
+            "lead": "",
             "note": ""
           }
         ]
@@ -301,7 +299,7 @@ export const exampleServices: Record<string, Service> = {
           {
             "name": "Bendición",
             "source": "",
-            "lead": "Todo el equipo",
+            "lead": "",
             "note": ""
           }
         ]
@@ -312,42 +310,38 @@ export const exampleServices: Record<string, Service> = {
     "roles": [
       {
         "name": "Teclado",
-        "person": "Track"
+        "person": ""
       },
       {
         "name": "Guitarra Eléctrica",
-        "person": "Track"
+        "person": ""
       },
       {
         "name": "Guitarra Acústica",
-        "person": "Rubén"
+        "person": ""
       },
       {
         "name": "Batería",
-        "person": "Track"
+        "person": ""
       },
       {
         "name": "Bajo",
-        "person": "Isaac"
+        "person": ""
       },
       {
         "name": "Multimedia",
-        "person": "Yoel"
+        "person": ""
       },
       {
         "name": "Redes",
-        "person": "Equipo Creativo"
+        "person": ""
       },
       {
         "name": "Sonido",
-        "person": "Santiago"
+        "person": ""
       }
     ],
-    "voces": [
-      "Rubén",
-      "Cecia",
-      "Luz"
-    ],
+    "voces": [],
     "sections": [
       {
         "title": "INICIO",
@@ -355,7 +349,7 @@ export const exampleServices: Record<string, Service> = {
           {
             "name": "Júbilo",
             "source": "MSM",
-            "lead": "Rubén",
+            "lead": "",
             "note": ""
           }
         ]
@@ -366,19 +360,19 @@ export const exampleServices: Record<string, Service> = {
           {
             "name": "En ti",
             "source": "Cfa Music",
-            "lead": "Cecia",
+            "lead": "",
             "note": ""
           },
           {
             "name": "Hoy Danzo",
             "source": "Cfa Music",
-            "lead": "Rubén",
+            "lead": "",
             "note": ""
           },
           {
             "name": "No has perdido",
             "source": "Elevation Worship",
-            "lead": "Cecia - Rubén",
+            "lead": "",
             "note": ""
           }
         ]
@@ -389,7 +383,7 @@ export const exampleServices: Record<string, Service> = {
           {
             "name": "Como no voy a creer?",
             "source": "Cristine D'Clario",
-            "lead": "Luz - Rubén",
+            "lead": "",
             "note": ""
           }
         ]
@@ -400,7 +394,7 @@ export const exampleServices: Record<string, Service> = {
           {
             "name": "Celebraremos",
             "source": "Cfa Music",
-            "lead": "Luz",
+            "lead": "",
             "note": ""
           }
         ]
@@ -422,41 +416,38 @@ export const exampleServices: Record<string, Service> = {
     "roles": [
       {
         "name": "Teclado",
-        "person": "Track"
+        "person": ""
       },
       {
         "name": "Guitarra Eléctrica",
-        "person": "Track"
+        "person": ""
       },
       {
         "name": "Guitarra Acústica",
-        "person": "Rubén"
+        "person": ""
       },
       {
         "name": "Batería",
-        "person": "Track"
+        "person": ""
       },
       {
         "name": "Bajo",
-        "person": "Isaac"
+        "person": ""
       },
       {
         "name": "Multimedia",
-        "person": "Yoel"
+        "person": ""
       },
       {
         "name": "Redes",
-        "person": "Equipo Creativo"
+        "person": ""
       },
       {
         "name": "Sonido",
-        "person": "Santiago"
+        "person": ""
       }
     ],
-    "voces": [
-      "Cecia",
-      "Luz"
-    ],
+    "voces": [],
     "sections": [
       {
         "title": "INICIO",
@@ -464,7 +455,7 @@ export const exampleServices: Record<string, Service> = {
           {
             "name": "Casa de alabanza",
             "source": "Cfa Music",
-            "lead": "Luz",
+            "lead": "",
             "note": ""
           }
         ]
@@ -475,13 +466,13 @@ export const exampleServices: Record<string, Service> = {
           {
             "name": "Tu amor no se acaba",
             "source": "Miel San Marcos",
-            "lead": "Cecia",
+            "lead": "",
             "note": ""
           },
           {
             "name": "Fiel",
             "source": "Cfa Music",
-            "lead": "Rubén",
+            "lead": "",
             "note": ""
           }
         ]
@@ -492,7 +483,7 @@ export const exampleServices: Record<string, Service> = {
           {
             "name": "Aquí está la presencia",
             "source": "Esteban Dutra",
-            "lead": "Cecia - Luz",
+            "lead": "",
             "note": ""
           }
         ]
@@ -503,7 +494,7 @@ export const exampleServices: Record<string, Service> = {
           {
             "name": "Doy gracias",
             "source": "Cfa Music",
-            "lead": "Rubén",
+            "lead": "",
             "note": ""
           }
         ]
@@ -525,42 +516,38 @@ export const exampleServices: Record<string, Service> = {
     "roles": [
       {
         "name": "Teclado",
-        "person": "Track"
+        "person": ""
       },
       {
         "name": "Guitarra Eléctrica",
-        "person": "Track"
+        "person": ""
       },
       {
         "name": "Guitarra Acústica",
-        "person": "Rubén"
+        "person": ""
       },
       {
         "name": "Batería",
-        "person": "Track"
+        "person": ""
       },
       {
         "name": "Bajo",
-        "person": "Isaac"
+        "person": ""
       },
       {
         "name": "Multimedia",
-        "person": "Yoel"
+        "person": ""
       },
       {
         "name": "Redes",
-        "person": "Equipo Creativo"
+        "person": ""
       },
       {
         "name": "Sonido",
-        "person": "Santiago"
+        "person": ""
       }
     ],
-    "voces": [
-      "Rubén",
-      "Cecia",
-      "Luz"
-    ],
+    "voces": [],
     "sections": [
       {
         "title": "INICIO",
@@ -568,7 +555,7 @@ export const exampleServices: Record<string, Service> = {
           {
             "name": "Gozo del Señor",
             "source": "Cfa Music",
-            "lead": "Cecia",
+            "lead": "",
             "note": ""
           }
         ]
@@ -579,13 +566,13 @@ export const exampleServices: Record<string, Service> = {
           {
             "name": "Cristo basta",
             "source": "Marco Barrientos",
-            "lead": "Rubén",
+            "lead": "",
             "note": ""
           },
           {
             "name": "Nada me separa",
             "source": "Elevation Worship",
-            "lead": "Luz",
+            "lead": "",
             "note": ""
           }
         ]
@@ -596,7 +583,7 @@ export const exampleServices: Record<string, Service> = {
           {
             "name": "Santo Espíritu",
             "source": "Casa de alabanza",
-            "lead": "Cecia - Rubén",
+            "lead": "",
             "note": ""
           }
         ]
@@ -607,7 +594,7 @@ export const exampleServices: Record<string, Service> = {
           {
             "name": "Mi ofrenda",
             "source": "Cfa Music",
-            "lead": "Luz",
+            "lead": "",
             "note": ""
           }
         ]
@@ -627,77 +614,77 @@ export const exampleServices: Record<string, Service> = {
   },
   "2026-12-13": {
     "roles": [
-      { "name": "Teclado", "person": "Track" },
-      { "name": "Guitarra Eléctrica", "person": "Track" },
-      { "name": "Guitarra Acústica", "person": "Rubén" },
-      { "name": "Batería", "person": "Track" },
-      { "name": "Bajo", "person": "Isaac" },
-      { "name": "Multimedia", "person": "Yoel" },
-      { "name": "Redes", "person": "Equipo Creativo" },
-      { "name": "Sonido", "person": "Santiago" }
+      { "name": "Teclado", "person": "" },
+      { "name": "Guitarra Eléctrica", "person": "" },
+      { "name": "Guitarra Acústica", "person": "" },
+      { "name": "Batería", "person": "" },
+      { "name": "Bajo", "person": "" },
+      { "name": "Multimedia", "person": "" },
+      { "name": "Redes", "person": "" },
+      { "name": "Sonido", "person": "" }
     ],
-    "voces": ["Cecia", "Rubén", "Giuli"],
+    "voces": [],
     "sections": [
-      { "title": "INICIO", "songs": [{ "name": "Aleluya", "source": "Cfa Music", "lead": "Cecia", "note": "" }] },
+      { "title": "INICIO", "songs": [{ "name": "Aleluya", "source": "Cfa Music", "lead": "", "note": "" }] },
       { "title": "ALABANZAS", "songs": [
-        { "name": "Hosanna", "source": "Hillsong", "lead": "Rubén", "note": "" },
-        { "name": "Rey de gloria", "source": "Passion", "lead": "Giuli", "note": "" },
-        { "name": "Digno es el Señor", "source": "Hillsong", "lead": "Rubén", "note": "" }
+        { "name": "Hosanna", "source": "Hillsong", "lead": "", "note": "" },
+        { "name": "Rey de gloria", "source": "Passion", "lead": "", "note": "" },
+        { "name": "Digno es el Señor", "source": "Hillsong", "lead": "", "note": "" }
       ]},
       { "title": "ADORACIONES", "songs": [
-        { "name": "Espíritu Santo ven", "source": "Toma tu lugar", "lead": "Cecia - Rubén", "note": "" }
+        { "name": "Espíritu Santo ven", "source": "Toma tu lugar", "lead": "", "note": "" }
       ]},
-      { "title": "DIEZMOS Y OFRENDAS", "songs": [{ "name": "Tu fidelidad", "source": "Marcos Witt", "lead": "Rubén", "note": "" }] },
-      { "title": "FINAL", "songs": [{ "name": "A conversar", "source": "", "lead": "Cecia", "note": "" }] }
+      { "title": "DIEZMOS Y OFRENDAS", "songs": [{ "name": "Tu fidelidad", "source": "Marcos Witt", "lead": "", "note": "" }] },
+      { "title": "FINAL", "songs": [{ "name": "A conversar", "source": "", "lead": "", "note": "" }] }
     ]
   },
   "2026-12-20": {
     "roles": [
-      { "name": "Teclado", "person": "Track" },
-      { "name": "Guitarra Eléctrica", "person": "Track" },
-      { "name": "Guitarra Acústica", "person": "Rubén" },
-      { "name": "Batería", "person": "Track" },
-      { "name": "Bajo", "person": "Isaac" },
-      { "name": "Multimedia", "person": "Yoel" },
-      { "name": "Redes", "person": "Equipo Creativo" },
-      { "name": "Sonido", "person": "Santiago" }
+      { "name": "Teclado", "person": "" },
+      { "name": "Guitarra Eléctrica", "person": "" },
+      { "name": "Guitarra Acústica", "person": "" },
+      { "name": "Batería", "person": "" },
+      { "name": "Bajo", "person": "" },
+      { "name": "Multimedia", "person": "" },
+      { "name": "Redes", "person": "" },
+      { "name": "Sonido", "person": "" }
     ],
-    "voces": ["Heidy", "Cecia", "Rubén", "Gustavo"],
+    "voces": [],
     "sections": [
-      { "title": "INICIO", "songs": [{ "name": "Navidad es Jesús", "source": "Cfa Music", "lead": "Heidy", "note": "" }] },
+      { "title": "INICIO", "songs": [{ "name": "Navidad es Jesús", "source": "Cfa Music", "lead": "", "note": "" }] },
       { "title": "ALABANZAS", "songs": [
-        { "name": "Ángeles cantando están", "source": "Tradicional", "lead": "Cecia", "note": "" },
-        { "name": "El Salvador nació", "source": "Cfa Music", "lead": "Rubén", "note": "" }
+        { "name": "Ángeles cantando están", "source": "Tradicional", "lead": "", "note": "" },
+        { "name": "El Salvador nació", "source": "Cfa Music", "lead": "", "note": "" }
       ]},
       { "title": "ADORACIONES", "songs": [
-        { "name": "Noche de paz", "source": "Villancico", "lead": "Gustavo - Heidy", "note": "" }
+        { "name": "Noche de paz", "source": "Villancico", "lead": "", "note": "" }
       ]},
-      { "title": "DIEZMOS Y OFRENDAS", "songs": [{ "name": "Doy gracias", "source": "Cfa Music", "lead": "Rubén", "note": "" }] },
-      { "title": "FINAL", "songs": [{ "name": "Felicitaciones", "source": "", "lead": "Todo el equipo", "note": "" }] }
+      { "title": "DIEZMOS Y OFRENDAS", "songs": [{ "name": "Doy gracias", "source": "Cfa Music", "lead": "", "note": "" }] },
+      { "title": "FINAL", "songs": [{ "name": "Felicitaciones", "source": "", "lead": "", "note": "" }] }
     ]
   },
   "2026-12-27": {
     "roles": [
-      { "name": "Teclado", "person": "Track" },
-      { "name": "Guitarra Eléctrica", "person": "Track" },
-      { "name": "Guitarra Acústica", "person": "Rubén" },
-      { "name": "Batería", "person": "Track" },
-      { "name": "Bajo", "person": "Isaac" },
-      { "name": "Multimedia", "person": "Yoel" },
-      { "name": "Redes", "person": "Equipo Creativo" },
-      { "name": "Sonido", "person": "Santiago" }
+      { "name": "Teclado", "person": "" },
+      { "name": "Guitarra Eléctrica", "person": "" },
+      { "name": "Guitarra Acústica", "person": "" },
+      { "name": "Batería", "person": "" },
+      { "name": "Bajo", "person": "" },
+      { "name": "Multimedia", "person": "" },
+      { "name": "Redes", "person": "" },
+      { "name": "Sonido", "person": "" }
     ],
-    "voces": ["Rubén", "Cecia", "Luz"],
+    "voces": [],
     "sections": [
-      { "title": "INICIO", "songs": [{ "name": "Cuan grande es Él", "source": "Tradicional", "lead": "Rubén", "note": "" }] },
+      { "title": "INICIO", "songs": [{ "name": "Cuan grande es Él", "source": "Tradicional", "lead": "", "note": "" }] },
       { "title": "ALABANZAS", "songs": [
-        { "name": "Temprano yo te buscaré", "source": "Marcos Witt", "lead": "Cecia", "note": "" },
-        { "name": "Poderoso Dios", "source": "Miel San Marcos", "lead": "Luz", "note": "" }
+        { "name": "Temprano yo te buscaré", "source": "Marcos Witt", "lead": "", "note": "" },
+        { "name": "Poderoso Dios", "source": "Miel San Marcos", "lead": "", "note": "" }
       ]},
       { "title": "ADORACIONES", "songs": [
-        { "name": "Tú eres mi refugio", "source": "Cfa Music", "lead": "Rubén - Luz", "note": "" }
+        { "name": "Tú eres mi refugio", "source": "Cfa Music", "lead": "", "note": "" }
       ]},
-      { "title": "DIEZMOS Y OFRENDAS", "songs": [{ "name": "Ofrenda de amor", "source": "Cfa Music", "lead": "Cecia", "note": "" }] },
+      { "title": "DIEZMOS Y OFRENDAS", "songs": [{ "name": "Ofrenda de amor", "source": "Cfa Music", "lead": "", "note": "" }] },
       { "title": "FINAL", "songs": [{ "name": "A conversar", "source": "", "lead": "", "note": "" }] }
     ]
   }

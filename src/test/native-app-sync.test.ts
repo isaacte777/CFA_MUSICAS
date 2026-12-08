@@ -35,6 +35,11 @@ describe('Shared service-list synchronization', () => {
     expect(options.refetchInterval).toBe(15_000);
   });
 
+  it('keeps administrator schedule data in a separate cache from public data', () => {
+    expect(servicesOptions(2026, null, true).queryKey).toEqual(['services', 2026, 'admin']);
+    expect(servicesOptions(2026, 'church-id', true).queryKey).toEqual(['services', 'church-id', 2026, 'admin']);
+  });
+
   it('refreshes shared lists when returning to the app or reconnecting', () => {
     const options = servicesOptions(2026);
     expect(options.refetchOnWindowFocus).toBe(true);

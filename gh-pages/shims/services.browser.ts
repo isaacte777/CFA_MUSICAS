@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { supabase } from '@/integrations/supabase/client';
-import { requireAdminRole, saveServiceSchema, serviceDateSchema, serviceSchema } from '@/lib/service-validation';
+import { redactUnpublishedAssignments, requireAdminRole, saveServiceSchema, serviceDateSchema, serviceSchema } from '@/lib/service-validation';
 import { exampleServices, parseDate, type Service } from '@/lib/cfa-data';
 import { withTenantSchema } from '@/lib/tenant-database';
 
@@ -14,40 +14,32 @@ function serviceRowsToList(rows: Array<{ service_date: string; content: unknown;
 export async function listServices({ data }: { data: { year: number } }) {
   const db = withTenantSchema(supabase);
   const { data: legacyChurchId, error: churchError } = await db.rpc('legacy_public_church_id');
-  let rows: Array<{ service_date: string; content: unknown; updated_at: string }> | null = null;
-  if (!churchError && legacyChurchId) {
-    const result = await db.from('services').select('service_date, content, updated_at')
-      .eq('church_id', legacyChurchId)
-      .gte('service_date', `${data.year}-01-01`).lte('service_date', `${data.year}-12-31`)
-      .order('service_date').limit(366);
-    if (result.error) throw new Error('No se pudo cargar el calendario público.');
-    rows = result.data;
-  } else if (churchError && isMissingFunction(churchError)) {
-    const result = await supabase.from('services').select('service_date, content, updated_at')
-      .gte('service_date', `${data.year}-01-01`).lte('service_date', `${data.year}-12-31`)
-      .order('service_date').limit(366);
-    if (result.error) throw new Error('No se pudo cargar el calendario público.');
-    rows = result.data;
-  } else if (churchError) {
+  if (churchError && !isMissingFunction(churchError)) {
     throw new Error('No se pudo determinar el calendario público.');
   }
+  const { data: rows, error } = await db.rpc('list_public_services', {
+    p_year: data.year,
+    p_church_id: churchError ? null : legacyChurchId,
+  });
+  if (error) throw new Error('No se pudo cargar el calendario público.');
   const servicesList = serviceRowsToList(rows ?? []);
   for (const [dateStr, srv] of Object.entries(exampleServices)) {
     if (parseDate(dateStr).getFullYear() === data.year) {
       if (!servicesList.some(s => s.date === dateStr)) {
-        servicesList.push({ date: dateStr, content: srv, updatedAt: new Date().toISOString(), isExample: true });
+        servicesList.push({ date: dateStr, content: redactUnpublishedAssignments(serviceSchema.parse(srv)), updatedAt: new Date().toISOString(), isExample: true });
       }
     }
   }
   return servicesList.sort((a, b) => a.date.localeCompare(b.date));
 }
 
+export const listAuthenticatedServices = listServices;
+
 export async function listChurchServices({ data }: { data: { year: number; churchId: string } }) {
-  const { data: rows, error } = await withTenantSchema(supabase).from('services')
-    .select('service_date, content, updated_at')
-    .eq('church_id', churchIdSchema.parse(data.churchId))
-    .gte('service_date', `${data.year}-01-01`).lte('service_date', `${data.year}-12-31`)
-    .order('service_date').limit(366);
+  const { data: rows, error } = await withTenantSchema(supabase).rpc('list_public_services', {
+    p_year: data.year,
+    p_church_id: churchIdSchema.parse(data.churchId),
+  });
   if (error) throw new Error('No se pudo cargar el calendario de esta iglesia.');
   return serviceRowsToList(rows ?? []).sort((a, b) => a.date.localeCompare(b.date));
 }

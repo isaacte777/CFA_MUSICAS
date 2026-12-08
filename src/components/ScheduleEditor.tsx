@@ -80,6 +80,26 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
           </div>)}
           <Button variant="source" size="source" type="button" className="ed-add" onClick={() => set({ voces: [...value.voces, ''] })}><Plus />Agregar voz</Button>
         </section>
+        <section className="ed-card ed-publication">
+          <h3>Publicación</h3>
+          <label className="ed-publish-option">
+            <input
+              type="checkbox"
+              checked={value.publishRoles === true}
+              onChange={event => set({ publishRoles: event.target.checked })}
+            />
+            <span>Mostrar convocados a quienes consultan las fechas</span>
+          </label>
+          <label className="ed-publish-option">
+            <input
+              type="checkbox"
+              checked={value.publishVoices === true}
+              onChange={event => set({ publishVoices: event.target.checked })}
+            />
+            <span>Mostrar voces y sus asignaciones a canciones</span>
+          </label>
+          <p>Ambas opciones empiezan desactivadas. Actívalas cuando la información esté confirmada.</p>
+        </section>
       </div>
       <div className="ed-col">
         {value.sections.map((sec, s) => <section className="ed-card" key={s}>

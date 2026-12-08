@@ -2463,6 +2463,9 @@ code {
 .ed-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .ed-card { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
 .ed-card h3 { font-size: 13px; font-weight: 800; text-transform: uppercase; color: var(--ink); background: oklch(0.75 0.035 210); margin: -14px -14px 4px; padding: 10px 14px; border-radius: 10px 10px 0 0; }
+.ed-publish-option { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+.ed-wrap .ed-publish-option input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.ed-publication p { margin: 0; color: var(--ink-3); font-size: 12px; line-height: 1.5; }
 .ed-wrap input { min-width: 0; width: 100%; height: 40px; border: 1px solid var(--line-strong); border-radius: 8px; padding: 0 10px; font-size: 15px; background: var(--paper); color: var(--ink); }
 .ed-wrap input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
 .ed-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; }

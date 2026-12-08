@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { requireAdminRole, saveServiceSchema, serviceSchema, serviceDateSchema } from '@/lib/service-validation';
+import { redactUnpublishedAssignments, requireAdminRole, saveServiceSchema, serviceSchema, serviceDateSchema } from '@/lib/service-validation';
 describe('Administrator list rules', () => {
   it('rejects changes without administrator permission', () => {
     expect(() => requireAdminRole(false)).toThrow('Solo un administrador');
@@ -7,8 +7,42 @@ describe('Administrator list rules', () => {
   });
   it('allows adding, changing, removing and reordering every list field', () => {
     const list = { roles: [{ name: 'Sonido', person: 'Ana' }], voces: ['María'], sections: [{ title: 'FINAL', songs: [{ name: 'Nueva canción', source: 'CFA', lead: 'María', note: 'En Sol', link: 'https://youtube.com/watch?v=123', lyrics: 'Primera línea' }] }] };
-    expect(serviceSchema.parse(list)).toEqual(list);
-    expect(serviceSchema.parse({ roles: [], voces: [], sections: [] })).toEqual({ roles: [], voces: [], sections: [] });
+    expect(serviceSchema.parse(list)).toMatchObject({ ...list, publishRoles: false, publishVoices: false });
+    expect(serviceSchema.parse({ roles: [], voces: [], sections: [] })).toMatchObject({
+      roles: [],
+      voces: [],
+      publishRoles: false,
+      publishVoices: false,
+      sections: [],
+    });
+  });
+  it('keeps new and legacy assignments private until an administrator publishes them', () => {
+    const service = serviceSchema.parse({
+      roles: [{ name: 'Guitarra', person: 'Ana' }],
+      voces: ['María'],
+      sections: [{ title: 'Alabanzas', songs: [{ name: 'Canción', source: '', lead: 'María', note: '' }] }],
+    });
+    expect(service.publishRoles).toBe(false);
+    expect(service.publishVoices).toBe(false);
+    expect(redactUnpublishedAssignments(service)).toMatchObject({
+      roles: [{ name: 'Guitarra', person: '' }],
+      voces: [],
+      sections: [{ songs: [{ lead: '' }] }],
+    });
+  });
+  it('preserves assignments that administrators have published', () => {
+    const service = serviceSchema.parse({
+      roles: [{ name: 'Guitarra', person: 'Ana' }],
+      voces: ['María'],
+      publishRoles: true,
+      publishVoices: true,
+      sections: [{ title: 'Alabanzas', songs: [{ name: 'Canción', source: '', lead: 'María', note: '' }] }],
+    });
+    expect(redactUnpublishedAssignments(service)).toMatchObject({
+      roles: [{ person: 'Ana' }],
+      voces: ['María'],
+      sections: [{ songs: [{ lead: 'María' }] }],
+    });
   });
   it('allows creating a list and moving an existing list with its saved version', () => {
     const content = { roles: [], voces: [], sections: [] };

@@ -61,6 +61,10 @@ type TenantPublic = Omit<Database['public'], 'Tables' | 'Functions'> & {
     global_songs: Table<GlobalSongRow>;
   };
   Functions: Database['public']['Functions'] & {
+    list_public_services: {
+      Args: { p_church_id: string | null; p_year: number };
+      Returns: Array<{ content: Json; service_date: string; updated_at: string }>;
+    };
     claim_super_admin_access: { Args: never; Returns: boolean };
     is_super_admin: { Args: never; Returns: boolean };
     legacy_public_church_id: { Args: never; Returns: string };

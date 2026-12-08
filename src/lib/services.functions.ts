@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { requireAdminRole, saveServiceSchema, serviceDateSchema, serviceSchema } from './service-validation';
+import { redactUnpublishedAssignments, requireAdminRole, saveServiceSchema, serviceDateSchema, serviceSchema } from './service-validation';
 import { exampleServices, parseDate, type Service } from './cfa-data';
 import { withTenantSchema } from './tenant-database';
 
@@ -13,14 +13,19 @@ function isMissingFunction(error: { code?: string }) {
   return error.code === 'PGRST202' || error.code === '42883';
 }
 
-function serviceRowsToList(rows: Array<{ service_date: string; content: unknown; updated_at: string }>):
-  Array<{ date: string; content: Service; updatedAt: string; isExample: boolean }> {
-  return rows.map(row => ({
-    date: row.service_date,
-    content: serviceSchema.parse(row.content),
-    updatedAt: row.updated_at,
-    isExample: false,
-  }));
+function serviceRowsToList(
+  rows: Array<{ service_date: string; content: unknown; updated_at: string }>,
+  redactAssignments = false,
+): Array<{ date: string; content: Service; updatedAt: string; isExample: boolean }> {
+  return rows.map(row => {
+    const content = serviceSchema.parse(row.content);
+    return {
+      date: row.service_date,
+      content: redactAssignments ? redactUnpublishedAssignments(content) : content,
+      updatedAt: row.updated_at,
+      isExample: false,
+    };
+  });
 }
 
 export const listServices = createServerFn({ method: 'GET' })
@@ -35,46 +40,49 @@ export const listServices = createServerFn({ method: 'GET' })
       return fetch(input, { ...init, headers });
     } } }));
     const { data: legacyChurchId, error: churchError } = await db.rpc('legacy_public_church_id');
-    let rows: Array<{ service_date: string; content: unknown; updated_at: string }> | null = null;
-    if (!churchError && legacyChurchId) {
-      const result = await db.from('services').select('service_date, content, updated_at')
-        .eq('church_id', legacyChurchId)
-        .gte('service_date', `${data.year}-01-01`).lte('service_date', `${data.year}-12-31`)
-        .order('service_date').limit(366);
-      if (result.error) throw new Error('No se pudo cargar el calendario público.');
-      rows = result.data;
-    } else if (churchError && isMissingFunction(churchError)) {
-      const result = await db.from('services').select('service_date, content, updated_at')
-        .gte('service_date', `${data.year}-01-01`).lte('service_date', `${data.year}-12-31`)
-        .order('service_date').limit(366);
-      if (result.error) throw new Error('No se pudo cargar el calendario público.');
-      rows = result.data;
-    } else if (churchError) {
+    if (churchError && !isMissingFunction(churchError)) {
       throw new Error('No se pudo determinar el calendario público.');
     }
+    const { data: rows, error } = await db.rpc('list_public_services', {
+      p_year: data.year,
+      p_church_id: churchError ? null : legacyChurchId,
+    });
+    if (error) throw new Error('No se pudo cargar el calendario público.');
 
-    const servicesList = serviceRowsToList(rows ?? []);
+    const servicesList = serviceRowsToList(rows ?? [], true);
     for (const [dateStr, srv] of Object.entries(exampleServices)) {
       if (parseDate(dateStr).getFullYear() === data.year) {
         if (!servicesList.some(s => s.date === dateStr)) {
-          servicesList.push({ date: dateStr, content: srv, updatedAt: new Date().toISOString(), isExample: true });
+          servicesList.push({ date: dateStr, content: redactUnpublishedAssignments(serviceSchema.parse(srv)), updatedAt: new Date().toISOString(), isExample: true });
         }
       }
     }
     return servicesList.sort((a, b) => a.date.localeCompare(b.date));
   });
 
+export const listAuthenticatedServices = createServerFn({ method: 'GET' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ year: z.number().int() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const db = withTenantSchema(context.supabase);
+    const { data: churchId, error: churchError } = await db.rpc('legacy_public_church_id');
+    if (churchError && !isMissingFunction(churchError)) throw new Error('No se pudo determinar el calendario público.');
+    const { data: rows, error } = await db.rpc('list_public_services', {
+      p_year: data.year,
+      p_church_id: churchError ? null : churchId,
+    });
+    if (error) throw new Error('No se pudo cargar el calendario de esta iglesia.');
+    return serviceRowsToList(rows ?? []).sort((a, b) => a.date.localeCompare(b.date));
+  });
+
 export const listChurchServices = createServerFn({ method: 'GET' })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ year: z.number().int(), churchId: churchIdSchema }).parse(input))
   .handler(async ({ data, context }) => {
-    const { data: rows, error } = await withTenantSchema(context.supabase).from('services')
-      .select('service_date, content, updated_at')
-      .eq('church_id', data.churchId)
-      .gte('service_date', `${data.year}-01-01`)
-      .lte('service_date', `${data.year}-12-31`)
-      .order('service_date')
-      .limit(366);
+    const { data: rows, error } = await withTenantSchema(context.supabase).rpc('list_public_services', {
+      p_year: data.year,
+      p_church_id: data.churchId,
+    });
     if (error) throw new Error('No se pudo cargar el calendario de esta iglesia.');
     return serviceRowsToList(rows ?? []).sort((a, b) => a.date.localeCompare(b.date));
   });

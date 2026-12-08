@@ -55,7 +55,7 @@ function Index() {
   const [dayFilter, setDayFilter] = useState<'sunday' | 'saturday'>('sunday');
   const [selected, setSelected] = useState<string | null>(null);
   const auth = useAdminAuth();
-  const { data: rows } = useSuspenseQuery(servicesOptions(period.year, auth.multiTenantReady ? auth.activeChurchId : null));
+  const { data: rows } = useSuspenseQuery(servicesOptions(period.year, auth.multiTenantReady ? auth.activeChurchId : null, auth.isAdmin));
   useEffect(() => { if (auth.isAdmin && !auth.multiTenantReady) recordSavedServices(rows); }, [rows, auth.isAdmin, auth.multiTenantReady]);
   const services: Record<string, Service> = Object.fromEntries(rows.map(row => [row.date, row.content]));
   const versions = Object.fromEntries(rows.map(row => [row.date, row.updatedAt]));
@@ -123,7 +123,9 @@ function Index() {
       {tab === 'calendar' && <section key={`c-${period.year}-${period.month}`} id="tab-calendar" className="tab-panel active" role="tabpanel"><div className="cal-filter-bar"><div className="day-toggle" role="group" aria-label="Filtrar por día"><SourceButton className={`filter-btn primary ${dayFilter === 'sunday' ? 'active' : ''}`} aria-pressed={dayFilter === 'sunday'} onClick={() => setDayFilter('sunday')}><span className="dot sunday" />Domingos</SourceButton><SourceButton className={`filter-btn ${dayFilter === 'saturday' ? 'active' : ''}`} aria-pressed={dayFilter === 'saturday'} onClick={() => setDayFilter('saturday')}><span className="dot saturday" />Sábados</SourceButton></div></div>
         <div className="calendar-grid">{filtered.map(date => {
           const key = dateKey(date), service = services[key], songs = serviceSongs(service), dow = date.getDay() === 0 ? 'sunday' : 'saturday';
-          const leads = [...new Set(songs.map(s => s.lead).filter(Boolean))];
+          const leads = auth.isAdmin || service?.publishVoices === true
+            ? [...new Set(songs.map(s => s.lead).filter(Boolean))]
+            : [];
           return <SourceButton key={key} className={`cal-cell day ${dow}`} aria-label={longDate(date)} onClick={() => setSelected(key)}>{service && <span className="cal-filled-mark" title="Con lista" />}<div className="cal-daynum">{date.getDate()}</div><span className={`cal-tag ${dow}`}>{DAYS[date.getDay()]}</span>{service ? <div className="cal-preview"><strong>{songs.length} canciones</strong>{leads.slice(0,3).join(' · ')}</div> : <div className="cal-empty-note">Sin lista todavía</div>}</SourceButton>;
         })}</div>
         <div className="cal-mobile-list" aria-label="Fines de semana del mes">{filtered.map(date => {
@@ -165,6 +167,8 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, l
   const [zoom, setZoom] = useState(1);
   const parsed = parseDate(targetDate);
   const [display, setDisplay] = useState<Service>(() => structuredClone(service ?? { roles: defaults.defaultRoles, voces: defaults.defaultVoces, sections: defaults.defaultSections }));
+  const showRoles = isAdmin || display.publishRoles === true;
+  const showVoices = isAdmin || display.publishVoices === true;
   const lyricSongs = display.sections.flatMap(section => section.songs).filter(song => song.name);
   function lyricSongIndex(sectionIndex: number, songIndex: number) {
     const precedingSections = display.sections.slice(0, sectionIndex).reduce((count, section) => count + section.songs.filter(song => song.name).length, 0);
@@ -243,15 +247,17 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, l
       <div className="cfa-body">
         <div className="cfa-col cfa-left">
           <div className="cfa-cell cfa-teal cfa-center cfa-bold">CONVOCADOS</div>
-          {display.roles.map((role,i) => <div className="cfa-pair" key={i}><div className="cfa-cell cfa-bold">{role.name}</div><div className={`cfa-cell ${!role.person || /confirmar/i.test(role.person) ? 'cfa-italic' : ''}`}>{role.person || 'A confirmar'}</div></div>)}
+          {display.roles.map((role,i) => <div className="cfa-pair" key={i}><div className="cfa-cell cfa-bold">{role.name}</div><div className={`cfa-cell ${!showRoles || !role.person || /confirmar/i.test(role.person) ? 'cfa-italic' : ''}`}>{showRoles ? role.person || 'A confirmar' : 'Pendiente de publicación'}</div></div>)}
           <div className="cfa-cell cfa-teal cfa-center cfa-bold cfa-tall">VOCES</div>
-          {display.voces.map((voice,i) => <div className="cfa-cell cfa-center" key={i}>{voice || '—'}</div>)}
+          {showVoices
+            ? display.voces.map((voice,i) => <div className="cfa-cell cfa-center" key={i}>{voice || '—'}</div>)
+            : <div className="cfa-cell cfa-center">Pendientes de publicación</div>}
           <div className="cfa-fill" />
         </div>
         <div className="cfa-col cfa-right">
           {display.sections.map((section,i) => <div className="cfa-group" key={i}>
             <div className="cfa-row">{i === 0 ? <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell cfa-teal cfa-center cfa-bold">VOCES</div></> : <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell" /></>}</div>
-            {section.songs.map((song,j) => <div className="cfa-row" key={j}><div className="cfa-cell cfa-song"><span>{song.name || '—'}{song.source && ` (${song.source})`}{song.note && <small className="song-note">{song.note}</small>}</span><SongLyricsButton song={song} songs={lyricSongs} songIndex={lyricSongIndex(i, j)} /></div><div className="cfa-cell cfa-center">{song.lead}</div></div>)}
+            {section.songs.map((song,j) => <div className="cfa-row" key={j}><div className="cfa-cell cfa-song"><span>{song.name || '—'}{song.source && ` (${song.source})`}{song.note && <small className="song-note">{song.note}</small>}</span><SongLyricsButton song={song} songs={lyricSongs} songIndex={lyricSongIndex(i, j)} /></div><div className="cfa-cell cfa-center">{showVoices ? song.lead : ''}</div></div>)}
           </div>)}
           <div className="cfa-fill" />
         </div>
