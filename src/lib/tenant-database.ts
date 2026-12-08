@@ -90,6 +90,10 @@ type TenantPublic = Omit<Database['public'], 'Tables' | 'Functions'> & {
       Args: { p_church_id: string; p_date: string; p_expected_updated_at: string };
       Returns: boolean;
     };
+    hide_past_services: {
+      Args: { p_before_date: string; p_church_id: string | null };
+      Returns: number;
+    };
   };
 };
 

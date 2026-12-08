@@ -136,3 +136,15 @@ export const deleteService = createServerFn({ method: 'POST' })
     if (error || !rows?.length) throw new Error('La lista cambió. Vuelve a abrirla antes de eliminar.');
     return { deleted: true };
   });
+
+export const hidePastServices = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ beforeDate: serviceDateSchema, churchId: churchIdSchema.nullable() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: hiddenCount, error } = await withTenantSchema(context.supabase).rpc('hide_past_services', {
+      p_before_date: data.beforeDate,
+      p_church_id: data.churchId,
+    });
+    if (error) throw new Error(error.message);
+    return { hiddenCount };
+  });

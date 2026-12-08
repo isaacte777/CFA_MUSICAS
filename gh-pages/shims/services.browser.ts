@@ -82,4 +82,13 @@ export async function deleteService({ data: input }: { data: unknown }) {
   if (error || !rows?.length) throw new Error('La lista cambió. Vuelve a abrirla antes de eliminar.');
   return { deleted: true };
 }
+export async function hidePastServices({ data: input }: { data: unknown }) {
+  const data = z.object({ beforeDate: serviceDateSchema, churchId: churchIdSchema.nullable() }).parse(input);
+  const { data: hiddenCount, error } = await withTenantSchema(supabase).rpc('hide_past_services', {
+    p_before_date: data.beforeDate,
+    p_church_id: data.churchId,
+  });
+  if (error) throw new Error(error.message);
+  return { hiddenCount };
+}
 export async function listAdminAccess() { await requireAdministrator(); const { data, error } = await supabase.from('admin_access').select('email').order('email'); if (error) throw new Error('No se pudo cargar el equipo.'); return data ?? []; }

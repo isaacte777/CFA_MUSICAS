@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil, Save, Trash2, Copy, RotateCcw, Library, PlugZap, Building2, MessageSquare } from 'lucide-react';
+import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil, Save, Trash2, Copy, RotateCcw, Library, PlugZap, Building2, MessageSquare, EyeOff } from 'lucide-react';
 import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
 import { useDialog } from '@/lib/use-dialog';
 import { servicesOptions } from '@/lib/services-query';
-import { saveService, deleteService } from '@/lib/services.functions';
+import { saveService, deleteService, hidePastServices } from '@/lib/services.functions';
 import { Button } from '@/components/ui/button';
 import { ScheduleEditor } from '@/components/ScheduleEditor';
 import { SongLyricsButton } from '@/components/SongLyrics';
@@ -55,6 +55,11 @@ function Index() {
   const [dayFilter, setDayFilter] = useState<'sunday' | 'saturday'>('sunday');
   const [selected, setSelected] = useState<string | null>(null);
   const auth = useAdminAuth();
+  const queryClient = useQueryClient();
+  const hidePast = useServerFn(hidePastServices);
+  const [hidePastBusy, setHidePastBusy] = useState(false);
+  const [hidePastError, setHidePastError] = useState('');
+  const [hidePastMessage, setHidePastMessage] = useState('');
   const { data: rows } = useSuspenseQuery(servicesOptions(period.year, auth.multiTenantReady ? auth.activeChurchId : null, auth.isAdmin));
   useEffect(() => { if (auth.isAdmin && !auth.multiTenantReady) recordSavedServices(rows); }, [rows, auth.isAdmin, auth.multiTenantReady]);
   const services: Record<string, Service> = Object.fromEntries(rows.map(row => [row.date, row.content]));
@@ -74,6 +79,31 @@ function Index() {
     setPeriod(p => { const next = new Date(p.year, p.month + delta, 1); return { year: next.getFullYear(), month: next.getMonth() }; });
   }
   function today() { const now = new Date(); setPeriod({ year: now.getFullYear(), month: now.getMonth() }); }
+  async function hidePastMonths() {
+    setHidePastError('');
+    setHidePastMessage('');
+    const churchId = auth.multiTenantReady ? auth.activeChurchId : null;
+    if (auth.multiTenantReady && !churchId) {
+      setHidePastError('Selecciona una iglesia antes de ocultar sus planillas.');
+      return;
+    }
+    const now = new Date();
+    const beforeDate = dateKey(new Date(now.getFullYear(), now.getMonth(), 1));
+    const monthLabel = `${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+    if (!window.confirm(`Se ocultarán para los usuarios todas las planillas anteriores a ${monthLabel}. El contenido se conservará y podrás volver a publicar cada fecha. ¿Continuar?`)) return;
+    setHidePastBusy(true);
+    try {
+      const { hiddenCount } = await hidePast({ data: { beforeDate, churchId } });
+      await queryClient.invalidateQueries({ queryKey: ['services'] });
+      setHidePastMessage(hiddenCount === 0
+        ? 'No había planillas publicadas de meses anteriores.'
+        : `Se ocultaron ${hiddenCount} planilla${hiddenCount === 1 ? '' : 's'} de meses anteriores. El contenido se conservó.`);
+    } catch (cause) {
+      setHidePastError(cause instanceof Error ? cause.message : 'No se pudieron ocultar las planillas pasadas.');
+    } finally {
+      setHidePastBusy(false);
+    }
+  }
   const nav = [{ key: 'calendar' as const, label: 'Calendario', icon: CalendarDays }, { key: 'year' as const, label: 'Año completo', icon: Grid2X2 }, { key: 'repertorio' as const, label: 'Repertorio', icon: Library }, { key: 'playback' as const, label: 'Playback', icon: PlugZap }];
   const hasChurchSwitcher = auth.multiTenantReady && auth.churches.length > 0;
   const hasAdminHeaderMenu = auth.isAdmin && (hasChurchSwitcher || (auth.multiTenantReady && Boolean(auth.email)));
@@ -119,7 +149,19 @@ function Index() {
       <SourceButton className="arrow-btn" aria-label="Siguiente" onClick={() => move(1)}><ChevronRight className="icon" /></SourceButton><SourceButton className="today-btn" onClick={today}><Clock className="icon" />Hoy</SourceButton>
     </div><div className="legend"><span className="legend-item"><i className="dot sunday" />Domingo</span><span className="legend-item"><i className="dot saturday" />Sábado</span><span className="legend-item"><i className="dot filled" />Con lista cargada</span></div></div></div>}
     <main className="app-main">
-      {auth.isAdmin && (tab === 'calendar' || tab === 'year') && <div className="calendar-admin-bar"><div><strong>Calendario de servicios</strong><span>Administrador</span></div><SourceButton className="primary-btn" onClick={() => { const day = days.find(d => !services[dateKey(d)]) ?? new Date(period.year, period.month + 1, 1); setSelected(dateKey(day)); }}><Plus className="icon" />Nueva lista</SourceButton></div>}
+      {auth.isAdmin && (tab === 'calendar' || tab === 'year') && <>
+        <div className="calendar-admin-bar">
+          <div><strong>Calendario de servicios</strong><span>Administrador</span></div>
+          <div className="calendar-admin-actions">
+            <SourceButton className="hide-past-btn" disabled={hidePastBusy || (auth.multiTenantReady && !auth.activeChurchId)} onClick={() => void hidePastMonths()}>
+              <EyeOff className="icon" />{hidePastBusy ? 'Ocultando…' : 'Ocultar meses pasados'}
+            </SourceButton>
+            <SourceButton className="primary-btn" onClick={() => { const day = days.find(d => !services[dateKey(d)]) ?? new Date(period.year, period.month + 1, 1); setSelected(dateKey(day)); }}><Plus className="icon" />Nueva lista</SourceButton>
+          </div>
+        </div>
+        {hidePastError && <p className="form-error" role="alert">{hidePastError}</p>}
+        {hidePastMessage && <p className="form-success" role="status">{hidePastMessage}</p>}
+      </>}
       {tab === 'calendar' && <section key={`c-${period.year}-${period.month}`} id="tab-calendar" className="tab-panel active" role="tabpanel"><div className="cal-filter-bar"><div className="day-toggle" role="group" aria-label="Filtrar por día"><SourceButton className={`filter-btn primary ${dayFilter === 'sunday' ? 'active' : ''}`} aria-pressed={dayFilter === 'sunday'} onClick={() => setDayFilter('sunday')}><span className="dot sunday" />Domingos</SourceButton><SourceButton className={`filter-btn ${dayFilter === 'saturday' ? 'active' : ''}`} aria-pressed={dayFilter === 'saturday'} onClick={() => setDayFilter('saturday')}><span className="dot saturday" />Sábados</SourceButton></div></div>
         <div className="calendar-grid">{filtered.map(date => {
           const key = dateKey(date), service = services[key], songs = serviceSongs(service), dow = date.getDay() === 0 ? 'sunday' : 'saturday';
