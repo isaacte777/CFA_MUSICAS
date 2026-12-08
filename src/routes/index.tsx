@@ -204,8 +204,7 @@ function Index() {
           const showSchedule = auth.isAdmin || published;
           const leads = showSchedule ? [...new Set(songs.map(s => s.lead).filter(Boolean))] : [];
           const statusTitle = service?.publishSchedule === false ? auth.isAdmin ? 'Borrador' : 'Sin lista todavía' : 'Con lista';
-          const publicMessage = unpublishedServiceMessage(service);
-          return <SourceButton key={key} className={`cal-cell day ${dow}`} aria-label={longDate(date)} onClick={() => setSelected(key)}>{service && <span className="cal-filled-mark" title={statusTitle} />}<div className="cal-daynum">{date.getDate()}</div><span className={`cal-tag ${dow}`}>{DAYS[date.getDay()]}</span>{service ? auth.isAdmin ? <div className="cal-preview"><strong>{songs.length} canciones</strong>{leads.slice(0,3).join(' · ')}</div> : publicMessage ? <div className="cal-preview"><strong>{publicMessage}</strong></div> : null : <div className="cal-empty-note">Sin lista todavía</div>}</SourceButton>;
+          return <SourceButton key={key} className={`cal-cell day ${dow}`} aria-label={longDate(date)} onClick={() => setSelected(key)}>{service && <span className="cal-filled-mark" title={statusTitle} />}<div className="cal-daynum">{date.getDate()}</div><span className={`cal-tag ${dow}`}>{DAYS[date.getDay()]}</span>{auth.isAdmin ? service ? <div className="cal-preview"><strong>{songs.length} canciones</strong>{leads.slice(0,3).join(' · ')}</div> : <div className="cal-empty-note">Sin lista todavía</div> : null}</SourceButton>;
         })}</div>
         <div className="cal-mobile-list" aria-label="Fines de semana del mes">{filtered.map(date => {
           const key = dateKey(date), service = services[key], songs = serviceSongs(service), dow = date.getDay() === 0 ? 'sunday' : 'saturday';
@@ -213,7 +212,7 @@ function Index() {
           const showStatus = Boolean(service && (auth.isAdmin || published));
           const summary = auth.isAdmin
             ? service ? `${songs.length} canciones · ${songs.slice(0,2).map(s => s.name).join(' · ')}` : 'Sin lista todavía'
-            : unpublishedServiceMessage(service);
+            : null;
           return <SourceButton key={key} className={`m-day ${showStatus ? 'has-list' : ''}`} aria-label={longDate(date)} onClick={() => setSelected(key)}><span className="m-day-num">{date.getDate()}</span><span className="m-day-info"><span className={`m-day-dow ${dow}`}>{DAYS[date.getDay()]} · {date.getDate()} de {MONTHS[period.month]}</span>{summary && <span className="m-day-sub">{summary}</span>}</span><span className={`m-day-status ${showStatus ? 'ok' : ''}`}>{showStatus ? <Check className="icon" /> : <ChevronRight className="icon" />}</span></SourceButton>;
         })}</div>{!filtered.length && <p className="hint">No hay servicios que coincidan con los filtros seleccionados.</p>}
       </section>}
@@ -221,14 +220,13 @@ function Index() {
         const monthDays = monthDates(period.year,m), filled = monthDays.filter(d => services[dateKey(d)]).length;
         return <article className="month-card" key={month}><div className="month-card-head"><h3>{month}</h3><span>{filled}/{monthDays.length} listas</span></div><div className="month-card-body">{monthDays.map(date => {
           const key = dateKey(date), service = services[key], songs = serviceSongs(service);
-          const published = isServicePublished(service);
           const scheduleInfo = auth.isAdmin
             ? service ? songs.slice(0,3).map(s => s.name).join(' · ') || 'Lista sin canciones' : '—'
-            : service ? unpublishedServiceMessage(service) ?? '' : '—';
+            : '';
           const scheduleBadge = auth.isAdmin
             ? service ? `${songs.length} canciones` : 'vacía'
-            : service ? published ? '' : 'sin lista' : 'vacía';
-          return <SourceButton key={key} className="year-day" aria-label={longDate(date)} onClick={() => setSelected(key)}><span className={`yd-dot ${date.getDay() === 0 ? 'sunday' : 'saturday'}`} /><span className="yd-date">{DAYS[date.getDay()]?.slice(0,3)} {date.getDate()} {month.slice(0,3).toUpperCase()}</span><span className="yd-info">{scheduleInfo}</span><span className={`yd-badge ${service ? '' : 'empty'}`}>{scheduleBadge}</span></SourceButton>;
+            : '';
+          return <SourceButton key={key} className="year-day" aria-label={longDate(date)} onClick={() => setSelected(key)}><span className={`yd-dot ${date.getDay() === 0 ? 'sunday' : 'saturday'}`} /><span className="yd-date">{DAYS[date.getDay()]?.slice(0,3)} {date.getDate()} {month.slice(0,3).toUpperCase()}</span>{auth.isAdmin && <><span className="yd-info">{scheduleInfo}</span><span className={`yd-badge ${service ? '' : 'empty'}`}>{scheduleBadge}</span></>}</SourceButton>;
         })}</div></article>;
       })}</div></section>}
       {tab === 'repertorio' && <section id="tab-repertorio" className="tab-panel active" role="tabpanel"><RepertorioContent inline activeTab={repertoireTab} onActiveTabChange={setRepertoireTab} /></section>}
