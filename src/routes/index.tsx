@@ -124,18 +124,14 @@ function Index() {
         <div className="calendar-grid">{filtered.map(date => {
           const key = dateKey(date), service = services[key], songs = serviceSongs(service), dow = date.getDay() === 0 ? 'sunday' : 'saturday';
           const showSchedule = auth.isAdmin || service?.publishSchedule !== false;
-          const showMusic = showSchedule && (auth.isAdmin || service?.publishMusic === true);
-          const leads = showSchedule && (auth.isAdmin || service?.publishVoices === true)
-            ? [...new Set(songs.map(s => s.lead).filter(Boolean))]
-            : [];
+          const leads = showSchedule ? [...new Set(songs.map(s => s.lead).filter(Boolean))] : [];
           const statusTitle = service?.publishSchedule === false ? auth.isAdmin ? 'Borrador' : 'Aún no tiene publicación' : 'Con lista';
-          return <SourceButton key={key} className={`cal-cell day ${dow}`} aria-label={longDate(date)} onClick={() => setSelected(key)}>{service && <span className="cal-filled-mark" title={statusTitle} />}<div className="cal-daynum">{date.getDate()}</div><span className={`cal-tag ${dow}`}>{DAYS[date.getDay()]}</span>{service ? <div className="cal-preview">{!showSchedule ? <strong>Aún no tiene publicación</strong> : showMusic ? <><strong>{songs.length} canciones</strong>{leads.slice(0,3).join(' · ')}</> : <strong>Música pendiente de confirmar</strong>}</div> : <div className="cal-empty-note">Sin lista todavía</div>}</SourceButton>;
+          return <SourceButton key={key} className={`cal-cell day ${dow}`} aria-label={longDate(date)} onClick={() => setSelected(key)}>{service && <span className="cal-filled-mark" title={statusTitle} />}<div className="cal-daynum">{date.getDate()}</div><span className={`cal-tag ${dow}`}>{DAYS[date.getDay()]}</span>{service ? <div className="cal-preview">{!showSchedule ? <strong>Aún no tiene publicación</strong> : <><strong>{songs.length} canciones</strong>{leads.slice(0,3).join(' · ')}</>}</div> : <div className="cal-empty-note">Sin lista todavía</div>}</SourceButton>;
         })}</div>
         <div className="cal-mobile-list" aria-label="Fines de semana del mes">{filtered.map(date => {
           const key = dateKey(date), service = services[key], songs = serviceSongs(service), dow = date.getDay() === 0 ? 'sunday' : 'saturday';
           const showSchedule = auth.isAdmin || service?.publishSchedule !== false;
-          const showMusic = showSchedule && (auth.isAdmin || service?.publishMusic === true);
-          return <SourceButton key={key} className={`m-day ${service ? 'has-list' : ''}`} aria-label={longDate(date)} onClick={() => setSelected(key)}><span className="m-day-num">{date.getDate()}</span><span className="m-day-info"><span className={`m-day-dow ${dow}`}>{DAYS[date.getDay()]} · {date.getDate()} de {MONTHS[period.month]}</span><span className="m-day-sub">{service ? !showSchedule ? 'Aún no tiene publicación' : showMusic ? `${songs.length} canciones · ${songs.slice(0,2).map(s => s.name).join(' · ')}` : 'Música pendiente de confirmar' : 'Sin lista todavía'}</span></span><span className={`m-day-status ${service ? 'ok' : ''}`}>{service ? <Check className="icon" /> : <ChevronRight className="icon" />}</span></SourceButton>;
+          return <SourceButton key={key} className={`m-day ${service ? 'has-list' : ''}`} aria-label={longDate(date)} onClick={() => setSelected(key)}><span className="m-day-num">{date.getDate()}</span><span className="m-day-info"><span className={`m-day-dow ${dow}`}>{DAYS[date.getDay()]} · {date.getDate()} de {MONTHS[period.month]}</span><span className="m-day-sub">{service ? !showSchedule ? 'Aún no tiene publicación' : `${songs.length} canciones · ${songs.slice(0,2).map(s => s.name).join(' · ')}` : 'Sin lista todavía'}</span></span><span className={`m-day-status ${service ? 'ok' : ''}`}>{service ? <Check className="icon" /> : <ChevronRight className="icon" />}</span></SourceButton>;
         })}</div>{!filtered.length && <p className="hint">No hay servicios que coincidan con los filtros seleccionados.</p>}
       </section>}
       {tab === 'year' && <section key={`y-${period.year}`} id="tab-year" className="tab-panel active" role="tabpanel"><div className="year-grid">{MONTHS.map((month,m) => {
@@ -143,8 +139,7 @@ function Index() {
         return <article className="month-card" key={month}><div className="month-card-head"><h3>{month}</h3><span>{filled}/{monthDays.length} listas</span></div><div className="month-card-body">{monthDays.map(date => {
           const key = dateKey(date), service = services[key], songs = serviceSongs(service);
           const showSchedule = auth.isAdmin || service?.publishSchedule !== false;
-          const showMusic = showSchedule && (auth.isAdmin || service?.publishMusic === true);
-          return <SourceButton key={key} className="year-day" aria-label={longDate(date)} onClick={() => setSelected(key)}><span className={`yd-dot ${date.getDay() === 0 ? 'sunday' : 'saturday'}`} /><span className="yd-date">{DAYS[date.getDay()]?.slice(0,3)} {date.getDate()} {month.slice(0,3).toUpperCase()}</span><span className="yd-info">{service ? !showSchedule ? 'Aún no tiene publicación' : showMusic ? songs.slice(0,3).map(s => s.name).join(' · ') || 'Lista sin canciones' : 'Música pendiente de confirmar' : '—'}</span><span className={`yd-badge ${service ? '' : 'empty'}`}>{service ? showSchedule ? showMusic ? `${songs.length} canciones` : 'pendiente' : auth.isAdmin ? 'borrador' : 'pendiente' : 'vacía'}</span></SourceButton>;
+          return <SourceButton key={key} className="year-day" aria-label={longDate(date)} onClick={() => setSelected(key)}><span className={`yd-dot ${date.getDay() === 0 ? 'sunday' : 'saturday'}`} /><span className="yd-date">{DAYS[date.getDay()]?.slice(0,3)} {date.getDate()} {month.slice(0,3).toUpperCase()}</span><span className="yd-info">{service ? !showSchedule ? 'Aún no tiene publicación' : songs.slice(0,3).map(s => s.name).join(' · ') || 'Lista sin canciones' : '—'}</span><span className={`yd-badge ${service ? '' : 'empty'}`}>{service ? showSchedule ? `${songs.length} canciones` : auth.isAdmin ? 'borrador' : 'pendiente' : 'vacía'}</span></SourceButton>;
         })}</div></article>;
       })}</div></section>}
       {tab === 'repertorio' && <section id="tab-repertorio" className="tab-panel active" role="tabpanel"><RepertorioContent inline /></section>}
@@ -174,9 +169,6 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, l
   const [zoom, setZoom] = useState(1);
   const parsed = parseDate(targetDate);
   const [display, setDisplay] = useState<Service>(() => structuredClone(service ?? { roles: defaults.defaultRoles, voces: defaults.defaultVoces, sections: defaults.defaultSections, publishSchedule: false }));
-  const showRoles = isAdmin || display.publishRoles === true;
-  const showVoices = isAdmin || display.publishVoices === true;
-  const showMusic = isAdmin || display.publishMusic === true;
   const showSchedule = isAdmin || display.publishSchedule === true;
   const lyricSongs = display.sections.flatMap(section => section.songs).filter(song => song.name);
   function lyricSongIndex(sectionIndex: number, songIndex: number) {
@@ -259,9 +251,9 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, l
       <div className="cfa-body">
         <div className="cfa-col cfa-left">
           <div className="cfa-cell cfa-teal cfa-center cfa-bold">CONVOCADOS</div>
-          {display.roles.map((role,i) => <div className="cfa-pair" key={i}><div className="cfa-cell cfa-bold">{role.name}</div><div className={`cfa-cell ${!showRoles || !role.person || /confirmar/i.test(role.person) ? 'cfa-italic' : ''}`}>{showRoles ? role.person || 'A confirmar' : 'Pendiente de publicación'}</div></div>)}
+          {display.roles.map((role,i) => <div className="cfa-pair" key={i}><div className="cfa-cell cfa-bold">{role.name}</div><div className={`cfa-cell ${!role.person || /confirmar/i.test(role.person) ? 'cfa-italic' : ''}`}>{role.person || 'A confirmar'}</div></div>)}
           <div className="cfa-cell cfa-teal cfa-center cfa-bold cfa-tall">VOCES</div>
-          {showVoices && display.voces.length > 0
+          {display.voces.length > 0
             ? display.voces.map((voice,i) => <div className={`cfa-cell cfa-center ${!voice || /confirmar/i.test(voice) ? 'cfa-italic' : ''}`} key={i}>{voice || 'Pendiente de confirmar'}</div>)
             : <div className="cfa-cell cfa-center cfa-italic">Pendiente de confirmar</div>}
           <div className="cfa-fill" />
@@ -269,7 +261,7 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, l
         <div className="cfa-col cfa-right">
           {display.sections.map((section,i) => <div className="cfa-group" key={i}>
             <div className="cfa-row">{i === 0 ? <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell cfa-teal cfa-center cfa-bold">VOCES</div></> : <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell" /></>}</div>
-            {section.songs.map((song,j) => <div className="cfa-row" key={j}><div className="cfa-cell cfa-song"><span>{showMusic ? song.name || '—' : 'Pendiente de confirmar'}{showMusic && song.source && ` (${song.source})`}{showMusic && song.note && <small className="song-note">{song.note}</small>}</span>{showMusic && song.name && <SongLyricsButton song={song} songs={lyricSongs} songIndex={lyricSongIndex(i, j)} />}</div><div className={`cfa-cell cfa-center ${!showVoices || !song.lead || /confirmar/i.test(song.lead) ? 'cfa-italic' : ''}`}>{showVoices && song.lead ? song.lead : 'Pendiente de confirmar'}</div></div>)}
+            {section.songs.map((song,j) => <div className="cfa-row" key={j}><div className="cfa-cell cfa-song"><span>{song.name || '—'}{song.source && ` (${song.source})`}{song.note && <small className="song-note">{song.note}</small>}</span>{song.name && <SongLyricsButton song={song} songs={lyricSongs} songIndex={lyricSongIndex(i, j)} />}</div><div className={`cfa-cell cfa-center ${!song.lead || /confirmar/i.test(song.lead) ? 'cfa-italic' : ''}`}>{song.lead || 'Pendiente de confirmar'}</div></div>)}
           </div>)}
           <div className="cfa-fill" />
         </div>

@@ -90,31 +90,7 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
             />
             <span>Publicar esta planilla para los usuarios</span>
           </label>
-          <label className="ed-publish-option">
-            <input
-              type="checkbox"
-              checked={value.publishRoles === true}
-              onChange={event => set({ publishRoles: event.target.checked })}
-            />
-            <span>Mostrar convocados a quienes consultan las fechas</span>
-          </label>
-          <label className="ed-publish-option">
-            <input
-              type="checkbox"
-              checked={value.publishVoices === true}
-              onChange={event => set({ publishVoices: event.target.checked })}
-            />
-            <span>Mostrar voces y sus asignaciones a canciones</span>
-          </label>
-          <label className="ed-publish-option">
-            <input
-              type="checkbox"
-              checked={value.publishMusic === true}
-              onChange={event => set({ publishMusic: event.target.checked })}
-            />
-            <span>Mostrar música a quienes consultan las fechas</span>
-          </label>
-          <p>Guarda como borrador para ocultar toda la planilla. Publícala cuando esté lista; convocados, voces y música también se controlan por separado.</p>
+          <p>Guarda como borrador para ocultar toda la planilla. Publícala cuando esté lista para que los usuarios puedan verla.</p>
         </section>
       </div>
       <div className="ed-col">
