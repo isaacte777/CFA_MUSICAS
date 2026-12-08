@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Settings, HelpCircle, CheckCircle2, Sliders, ChevronLeft } from 'lucide-react';
+import { Sliders, ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const MIXER_BRANDS = [
@@ -31,46 +31,31 @@ export function MixinConsolePanel() {
   }
 
   return (
-    <div style={{ background: '#121212', color: '#ffffff', padding: '24px', borderRadius: '16px', border: '1px solid #333', fontFamily: 'system-ui, sans-serif' }}>
-      {/* App Header Bar resembling Mixing Station */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #262626', paddingBottom: '16px', marginBottom: '24px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          {selectedBrand && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => { setSelectedBrand(null); setSelectedSeries(null); setStatusMessage(''); }}
-              style={{ color: '#fff', padding: '6px 10px', background: '#222' }}
-            >
-              <ChevronLeft className="icon" /> Volver
-            </Button>
-          )}
-          <h2 style={{ fontSize: '20px', fontWeight: 600, margin: 0, letterSpacing: '0.5px' }}>
-            {selectedBrand ? selectedBrand.name : 'Mixing Station (CFA Edition)'}
-          </h2>
-        </div>
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-          <Button variant="ghost" size="sm" style={{ color: '#aaa', background: 'transparent' }} title="Configuración">
-            <Settings className="icon" />
-          </Button>
-          <Button variant="ghost" size="sm" style={{ color: '#aaa', background: 'transparent' }} title="Ayuda">
-            <HelpCircle className="icon" />
+    <div style={{ color: '#ffffff', fontFamily: 'system-ui, sans-serif' }}>
+      {selectedBrand && (
+        <div style={{ marginBottom: '16px' }}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => { setSelectedBrand(null); setSelectedSeries(null); setStatusMessage(''); }}
+            style={{ color: '#fff', padding: '6px 12px', background: '#222' }}
+          >
+            <ChevronLeft className="icon" /> Volver a selección
           </Button>
         </div>
-      </div>
+      )}
 
       {statusMessage && (
-        <div style={{ background: 'rgba(14, 165, 233, 0.15)', border: '1px solid #0ea5e9', color: '#38bdf8', padding: '12px 16px', borderRadius: '8px', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px' }}>
-          <CheckCircle2 className="icon" style={{ flexShrink: 0 }} />
-          <span>{statusMessage}</span>
+        <div style={{ background: 'rgba(14, 165, 233, 0.15)', border: '1px solid #0ea5e9', color: '#38bdf8', padding: '12px 16px', borderRadius: '8px', marginBottom: '20px', fontSize: '14px' }}>
+          {statusMessage}
         </div>
       )}
 
       {!selectedBrand ? (
         <>
           <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-            <h3 style={{ fontSize: '18px', fontWeight: 500, color: '#e5e7eb', margin: '0 0 6px 0' }}>Select your Mixer</h3>
-            <p style={{ fontSize: '13px', color: '#9ca3af', margin: 0 }}>Elige la marca de tu consola de audio para iniciar la mezcla</p>
+            <h3 style={{ fontSize: '20px', fontWeight: 600, color: '#ffffff', margin: '0 0 6px 0' }}>Select your Mixer</h3>
+            <p style={{ fontSize: '14px', color: '#9ca3af', margin: 0 }}>Elige la marca de tu consola de audio para iniciar la mezcla</p>
           </div>
 
           {/* Grid matching Mixing Station UI */}
@@ -83,7 +68,7 @@ export function MixinConsolePanel() {
                   background: '#1e1e1e',
                   border: '1px solid #333',
                   borderRadius: '12px',
-                  height: '90px',
+                  height: '100px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -106,9 +91,9 @@ export function MixinConsolePanel() {
         </>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <div style={{ background: '#1a1a1a', border: '1px solid #333', padding: '20px', borderRadius: '12px' }}>
-            <h4 style={{ fontSize: '16px', fontWeight: 600, margin: '0 0 12px 0', color: '#f3f4f6' }}>Series / Modelos Disponibles</h4>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
+          <div style={{ background: '#1a1a1a', border: '1px solid #333', padding: '24px', borderRadius: '12px' }}>
+            <h4 style={{ fontSize: '18px', fontWeight: 600, margin: '0 0 16px 0', color: '#f3f4f6' }}>{selectedBrand.name} - Series y Modelos</h4>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginBottom: '20px' }}>
               {selectedBrand.series.map((series) => (
                 <Button
                   key={series}
@@ -126,7 +111,7 @@ export function MixinConsolePanel() {
               ))}
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
               <Button onClick={handleConnectMixer} style={{ background: '#0284c7', color: '#fff', fontWeight: 600 }}>
                 <Sliders className="icon" /> Conectar con {selectedBrand.name} ({selectedSeries})
               </Button>
