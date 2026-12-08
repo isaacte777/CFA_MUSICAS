@@ -837,13 +837,33 @@ code {
   transform: translateY(-3px);
 }
 
+.cal-day-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-right: 14px;
+}
 .cal-daynum {
   font-family: var(--font-display);
-  font-size: 22px;
+  flex: 0 0 42px;
+  font-size: 26px;
   font-weight: 700;
   line-height: 1;
   color: var(--ink);
+  text-align: center;
 }
+.cal-day-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cal-day-title.sunday { color: var(--sunday); }
+.cal-day-title.saturday { color: var(--saturday); }
 .cal-cell.sunday {
   border-left: 5px solid var(--source-tone-46);
   background: linear-gradient(135deg, var(--source-tone-47) 0%, var(--paper) 45%);
@@ -852,21 +872,6 @@ code {
   border-left: 5px solid var(--source-tone-48);
   background: linear-gradient(135deg, var(--source-tone-49) 0%, var(--paper) 45%);
 }
-
-.cal-tag {
-  display: inline-flex;
-  align-items: center;
-  margin-top: 7px;
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0;
-  padding: 4px 10px;
-  border-radius: 999px;
-  box-shadow: 0 1px 2px var(--source-tone-50);
-}
-.cal-tag.sunday { background: var(--source-tone-46); color: var(--source-tone-32); }
-.cal-tag.saturday { background: var(--source-tone-48); color: var(--source-tone-32); }
 
 .cal-preview {
   margin-top: 10px;
@@ -2423,7 +2428,6 @@ code {
 
 /* React controls retain the imported source layout. */
 .cal-cell.day { display: block; text-align: left; white-space: normal; width: 100%; }
-.cal-cell.day .cal-tag { display: table; }
 .m-day { justify-content: flex-start; white-space: normal; }
 .month-item-head { width: 100%; border: 0; background: transparent; text-align: left; justify-content: flex-start; white-space: normal; }
 .year-day { width: 100%; background: transparent; text-align: left; justify-content: flex-start; }
