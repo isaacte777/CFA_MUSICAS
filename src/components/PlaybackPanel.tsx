@@ -1,6 +1,7 @@
 import { Download, ShieldCheck } from 'lucide-react';
 import { PlaybackAccess } from '@/components/PlaybackAccess';
 import { PlaybackControl } from '@/components/PlaybackControl';
+import { MixinConsolePanel } from '@/components/MixinConsolePanel';
 import { Button } from '@/components/ui/button';
 import bridgePackage from '@/assets/cfa-playback-bridge.zip.asset.json';
 import '@/components/playback-control.css';
@@ -19,6 +20,7 @@ export function PlaybackPanel({ inline = false }: { inline?: boolean }) {
             </div>
           )}
           <PlaybackControl mode="musician" />
+          <MixinConsolePanel />
         </>
       }
     >
@@ -35,6 +37,7 @@ export function PlaybackPanel({ inline = false }: { inline?: boolean }) {
         )}
 
         <PlaybackControl mode="admin" />
+        <MixinConsolePanel />
 
         {!inline && (
           <details className="pb-guide">

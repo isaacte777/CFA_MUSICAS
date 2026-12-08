@@ -1,0 +1,59 @@
+{
+  "items": [
+	{
+	  "modelId": 4,
+	  "name": "16T",
+	  "data": "comp-16t.bin"
+	},
+	{
+	  "modelId": 5,
+	  "name": "16VU",
+	  "data": "comp-16vu.bin"
+	},
+	{
+	  "modelId": 11,
+	  "name": "Bus",
+	  "data": "comp-bus.bin"
+	},
+	{
+	  "modelId": 7,
+	  "name": "Ducker",
+	  "data": "comp-ducker.bin"
+	},
+	{
+	  "modelId": 7,
+	  "name": "Ducker Slow",
+	  "data": "comp-ducker-slow.bin"
+	},
+	{
+	  "modelId": 0,
+	  "name": "Manual Peak",
+	  "data": "comp-manual-pk.bin"
+	},
+	{
+	  "modelId": 1,
+	  "name": "Manual RMS",
+	  "data": "comp-manual-rms.bin"
+	},
+	{
+	  "modelId": 9,
+	  "name": "Mighty",
+	  "data": "comp-mighty.bin"
+	},
+	{
+	  "modelId": 6,
+	  "name": "Opto",
+	  "data": "comp-opto.bin"
+	},
+	{
+	  "modelId": 10,
+	  "name": "OptTronik",
+	  "data": "comp-opttronik.bin"
+	},
+	{
+	  "modelId": 8,
+	  "name": "Peak Limit",
+	  "data": "comp-peaklimiter76.bin"
+	}
+  ]
+}

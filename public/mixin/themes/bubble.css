@@ -1,0 +1,96 @@
+.root {
+	--blue-50-color: #edfaff;
+	--blue-100-color: #d6f3ff;
+	--blue-200-color: #b5ecff;
+	--blue-300-color: #83e2ff;
+	--blue-400-color: #48cfff;
+	--blue-500-color: #1eb1ff;
+	--blue-600-color: #0694ff;
+	--blue-700-color: #0080ff;
+	--blue-800-color: #0861c5;
+	--blue-900-color: #0d549b;
+	--blue-950-color: #0e335d;
+
+	--highlight-border-color: var(--blue-700-color);
+	--area-bg-color: #2d323d #2d323d #1c222c #1c222c;
+	--table-bg-odd-color: #3d4352 #3d4352 #2d323d #2d323d;
+	--border-color:  #6d6d6e;
+}
+
+.button {
+	background-color: #efefef #e1e1e1 #8d8d8d #8f8f8f;
+	border-color: #4e4d5c;
+	border-radius: 9.30;
+	border-width: 1.10;
+	color: #000000;
+	ctx-indicator-color: #858585;
+}
+
+.button:hover {
+	background-color: #8f8f8f #8f8f8f #626161 #626161;
+}
+
+.button.enabled {
+	background-color: #2f2c2c #252525 #000000 #000000;
+}
+
+.button.enabled:hover {
+	border-color: var(--blue-300-color);
+}
+
+.knob {
+	slot-color: rgb(121, 121, 121);
+	color: rgb(227, 227, 227);
+	border-radius: var(--default-border-radius);
+}
+
+.knob:hover {
+	border-color: var(--white-400-color);
+	border-width: 1px;
+	slot-color: rgb(94, 94, 94);
+}
+
+.slider.enabled {
+	background-color: #e9ebf5;
+	color: var(--dark-text-color);
+}
+
+.diagram {
+	gr-line-color: var(--red-950-color);
+	gain-line-color: var(--blue-900-color);
+	gain-area-color: 0;
+	level-area-color: setAlpha(var(--blue-400-color), 0.4);
+	disabled-band-color: rgb(150, 150, 150, 0.5);
+	color: var(--white-50-color);
+}
+
+.diagram.enabled {
+	gr-line-color: var(--red-500-color);
+	gain-line-color: var(--highlight-border-color);
+	gain-area-color: rgb(0, 128, 255, 0.2);
+	level-area-color: setAlpha(var(--blue-400-color), 0.5);
+}
+
+.indicator {
+	background-color: var(--blue-950-color);
+}
+
+.indicator.enabled {
+	background-color: var(--blue-400-color);
+}
+
+.button.solo, .yellow {
+	background-color: #756100 #756100 #4d4000 #4d4000;
+}
+
+.button.solo.enabled, .yellow.enabled {
+	background-color: #fff200 #fff200 #d0aa00 #d0aa00;
+}
+
+.button.mute, .red {
+	background-color: rgb(80, 0, 0) rgb(80, 0, 0) rgb(51, 0, 0) rgb(51, 0, 0);
+}
+
+.button.mute.enabled, .red.enabled {
+	background-color: rgb(248, 0, 0) rgb(224, 0, 0) rgb(183, 0, 0) rgb(183, 0, 0);
+}

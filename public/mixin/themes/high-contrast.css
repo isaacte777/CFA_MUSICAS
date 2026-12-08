@@ -1,0 +1,230 @@
+/*
+{ "meta": {
+        "name": "Default",
+        "lastModified": 1705911787000,
+        "type": "theme",
+        "baseTheme": null
+    }
+}
+ */
+.dummy{}
+
+/*
+Global variables and main background
+ */
+.root {
+	--bright-text-color: rgb(229, 229, 229);
+	--dark-text-color: rgb(0, 0, 0);
+
+	--highlight-border-color: rgb(18, 255, 0);
+	--border-color: rgb(0, 0, 0);
+
+	--fader-bg-color: rgb(210, 210, 210);
+
+	--area-bg-color: rgb(199, 199, 199);
+	--table-bg-odd-color: rgb(157, 157, 157);
+
+	--default-border-radius: 6px;
+	--active-tab-color: rgb(0, 0, 0);
+
+	background-color: rgb(175, 175, 175);
+}
+
+.scrollbar {
+	background-color: var(--red-600-color);
+	width: 2px;
+}
+
+/*
+Main fader
+ */
+.fader {
+	tick-dark-color: rgb(89, 89, 89);
+	tick-bright-color: rgb(255, 255, 255);
+	touch-overlay-color: rgba(0, 0, 0, 0.2);
+	knob-color: rgb(82, 82, 82);
+	knob-line-color: rgb(255, 255, 255);
+	slot-color: rgb(0, 0, 0);
+	min-max-bar-color: var(--red-500-color);
+}
+
+
+/*
+Main slider
+ */
+.slider {
+	tick-dark-color: rgb(126, 126, 126);
+	tick-bright-color: rgb(77, 77, 77);
+	background-color: rgb(47, 60, 82);
+	color: rgb(100, 100, 100);
+	outer-border-color: rgb(117, 117, 117);
+	min-max-bar-color: var(--red-950-color);
+}
+
+.slider.enabled {
+	background-color: rgb(42, 42, 42);
+	color: #ffffff;
+	outer-border-color: rgb(150, 150, 150);
+	min-max-bar-color: var(--red-500-color);
+}
+
+
+/*
+Used for Gain/Trim on fader
+ */
+.fader.red {
+	knob-color: var(--red-500-color);
+	knob-line-color: rgb(255, 255, 255);
+}
+
+/*
+A regular button
+ */
+.button {
+	background-color: rgb(255, 255, 255);
+	border-color: rgb(0, 0, 0);
+	border-width: 1.2px;
+	border-radius: var(--default-border-radius);
+	color: var(--dark-text-color);
+	ctx-indicator-color: rgb(133, 133, 133);
+}
+
+.button:hover {
+	border-color: var(--highlight-border-color);
+	background-color: rgb(148, 148, 148);
+	color: var(--bright-text-color);
+}
+
+.button:disabled {
+	color: #8c8c8c;
+}
+
+.button.enabled {
+	background-color: rgb(42, 42, 42);
+	border-color: var(--highlight-border-color);
+	color: #ffffff;
+}
+
+.button.enabled:disabled {
+	color: #8c8c8c;
+}
+
+.button.enabled:hover {
+	border-color: rgb(0, 150, 0);
+	background-color: rgb(28, 28, 28);
+}
+
+.button.enabled:disabled {
+	background-color: rgb(51, 51, 58);
+}
+
+/*
+The colored bar on the left side of a button
+ */
+.button.color-bar {
+	border-width: 1.5px;
+	border-radius: 5px 0px 0px 5px;
+}
+
+/*
+Plain text style
+ */
+.label {
+	color: var(--dark-text-color);
+}
+
+.label.meter {
+	color: var(--dark-text-color);
+}
+
+/*
+Regular knob
+ */
+.knob {
+	slot-color: rgb(0, 0, 0);
+	color: rgb(255, 0, 89);
+	border-radius: var(--default-border-radius);
+}
+
+.knob:hover {
+	border-color: var(--red-500-color);
+	border-width: 1px;
+	slot-color: rgb(45, 28, 0);
+}
+
+.diagram {
+	gr-line-color: var(--white-400-color);
+	gain-line-color: var(--white-500-color);
+	gain-area-color: 0;
+	level-area-color: setAlpha(var(--blue-500-color), 0.4);
+	disabled-band-color: setAlpha(var(--white-700-color), 0.2);
+	color: var(--white-500-color); /*PEQ circle color */
+}
+
+.diagram.enabled {
+	gr-line-color: var(--red-500-color);
+	gain-line-color: var(--white-600-color);
+	gain-area-color: var(--white-600-color);
+}
+
+/*
+Diagram background and grid color.
+ */
+.area.diagram-grid {
+	color: var(--white-500-color);
+	background-color: var(--white-50-color);
+	border-color: #2a2a2a;
+	border-width: 1px;
+}
+/*
+Background for the GEQ preview
+ */
+.area.geq-preview {
+	background-color: #111111;
+	border-color: #2a2a2a;
+	border-width: 1px;
+}
+
+/*
+A text overlay (for example the PEQ info box, RTA source info, ect)
+ */
+.area.text-overlay {
+	background-color: rgb(0, 0,0, 0.6);
+	color: var(--bright-text-color);
+	border-radius: 3px;
+	border-width: 0;
+}
+.rta {
+	background-color: setAlpha(var(--blue-700-color), 0.3);
+	color: var(--blue-700-color);
+	peak-color: var(--red-500-color);
+}
+
+/*
+Routing matrix
+ */
+.selection-grid {
+	border-color: #000000;
+	border-width: 2px;
+	color: var(--red-700-color);
+	disabled-color: var(--white-800-color);
+	background-color: var(--area-bg-color);
+	background-b-color: var(--table-bg-odd-color);
+}
+
+/*
+Table header
+ */
+.table.th {
+	background-color: rgb(84, 84, 84);
+	border-radius: 5px 5px 0 0;
+	color: var(--bright-text-color);
+}
+
+.popup.menu-item {
+	color: var(--dark-text-color);
+}
+
+.popup.menu-item.enabled {
+	color: var(--dark-text-color);
+}

@@ -1,0 +1,171 @@
+/*
+{ "meta": {
+        "name": "Avantis",
+        "lastModified": 1705911787000,
+        "type": "theme",
+        "baseTheme": null
+    }
+}
+ */
+.dummy{}
+
+/*
+Global variables and main background
+ */
+.root {
+	--gradient: 0.28;
+	--highlight-border-color: rgb(0, 255, 0);
+	--border-color: rgb(49, 49, 49);
+
+	--fader-bg-color: #1c1c1c #1c1c1c #010102 #010102;
+
+	--area-bg-color: #1c1c1c #1c1c1c #000000 #000000;
+	--table-bg-odd-color: rgb(28, 28, 28);
+
+	--default-border-radius: 6px;
+	--active-tab-color: rgb(0, 255, 0);
+
+	background-color: #000000 #000000 #242121 #2c2a2a;
+}
+
+/*
+Main slider
+ */
+.slider {
+	tick-dark-color: rgb(126, 126, 126);
+	tick-bright-color: rgb(255, 255, 255);
+	background-color: rgb(0, 143, 66);
+	color: rgb(20, 20, 20);
+	outer-border-color: rgb(64, 64, 64);
+	min-max-bar-color: var(--red-950-color);
+}
+
+.slider.enabled {
+	background-color: rgb(0, 185, 83);
+	color: #ffffff;
+	outer-border-color: rgb(89, 89, 89);
+	min-max-bar-color: var(--red-500-color);
+}
+
+/*
+A regular button
+ */
+.button {
+	background-color: gradient(#393939, var(--gradient));
+	border-color: rgb(93, 93, 93);
+	border-width: 1px;
+	border-radius: var(--default-border-radius);
+	color: var(--bright-text-color);
+	ctx-indicator-color: rgb(133, 133, 133);
+}
+
+.button:hover {
+	border-color: var(--highlight-border-color);
+	color: var(--bright-text-color);
+	background-color: rgb(14, 39, 12);
+}
+
+.button:disabled {
+	color: #8c8c8c;
+}
+
+.button.enabled {
+	background-color:  gradient(rgb(9, 109, 0), var(--gradient));
+	border-color: var(--highlight-border-color);
+	color: #ffffff;
+}
+
+.button.enabled:disabled {
+	color: #8c8c8c;
+}
+
+.button.enabled:hover {
+	border-color: rgb(0, 150, 0);
+	background-color: rgb(7, 86, 0);
+}
+
+.button.enabled:disabled {
+	background-color: rgb(51, 51, 58);
+}
+
+
+/*
+Metering
+ */
+.meter {
+	red-on-color: #FA1F14;
+	red-off-color: #691717;
+	yellow-on-color: #FFDD00;
+	yellow-off-color: #58420C;
+	green-on-color: #15FF00;
+	green-off-color: #033500;
+}
+
+/*
+Regular knob
+ */
+.knob {
+	slot-color: rgb(76, 76, 76);
+	color: rgb(0, 253, 114);
+	border-radius: var(--default-border-radius);
+}
+
+.knob:hover {
+	border-color: var(--white-200-color);
+	border-width: 1px;
+	slot-color: rgb(45, 58, 51);
+}
+
+/*
+Diagrams such as PEQ / Dynamics
+ */
+.diagram {
+	gr-line-color: var(--red-950-color);
+	gain-line-color: rgb(0, 101, 73);
+	gain-area-color: 0;
+	level-area-color: setAlpha(var(--blue-400-color), 0.4);
+	disabled-band-color: rgb(150, 150, 150, 0.5);
+	color: var(--white-50-color);
+}
+
+.diagram.enabled {
+	gr-line-color: var(--red-500-color);
+	gain-line-color: rgb(0, 253, 186);
+	gain-area-color: rgb(0, 253, 186, 0.4);
+	level-area-color: setAlpha(var(--blue-400-color), 0.5);
+}
+
+/*
+Diagram background and grid color.
+ */
+.area.diagram-grid {
+	color: var(--white-300-color);
+	background-color: #2d2d2d #2d2d2d #111111 #111111;
+	border-color: #2a2a2a;
+	border-width: 1px;
+}
+/*
+Background for the GEQ preview
+ */
+.area.geq-preview {
+	background-color: #2d2d2d #2d2d2d #111111 #111111;
+	border-color: #2a2a2a;
+	border-width: 1px;
+}
+
+/*
+A text overlay (for example the PEQ info box, RTA source info, ect)
+ */
+.area.text-overlay {
+	background-color: rgb(0, 0,0, 0.6);
+	color: var(--bright-text-color);
+	border-radius: 3px;
+	border-width: 0;
+}
+
+/*
+Table header
+ */
+.table.th {
+	background-color: rgb(61, 61, 61, 0.5);
+}

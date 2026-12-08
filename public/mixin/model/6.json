@@ -1,0 +1,3728 @@
+{
+	"c": [{
+		"c": [{
+			"keys": [{
+				"k": "0"
+			},{
+				"k": "1"
+			}],
+			"*": {
+				"c": {
+					"at": 1,
+					"k": "on"
+				}
+			},
+			"k": "mixers"
+		},{
+			"fl": 8,
+			"keys": [{
+				"k": "0"
+			},{
+				"k": "1"
+			},{
+				"k": "10"
+			},{
+				"k": "11"
+			},{
+				"k": "12"
+			},{
+				"k": "13"
+			},{
+				"k": "14"
+			},{
+				"k": "15"
+			},{
+				"k": "2"
+			},{
+				"k": "3"
+			},{
+				"k": "4"
+			},{
+				"k": "5"
+			},{
+				"k": "6"
+			},{
+				"k": "7"
+			},{
+				"k": "8"
+			},{
+				"k": "9"
+			}],
+			"*": {
+				"c": {
+					"at": 2,
+					"fl": 2,
+					"k": "src"
+				}
+			},
+			"k": "slots"
+		}],
+		"k": "automix"
+	},{
+		"keys": [{
+			"k": "0"
+		},{
+			"k": "1"
+		},{
+			"k": "10"
+		},{
+			"k": "11"
+		},{
+			"k": "12"
+		},{
+			"k": "13"
+		},{
+			"k": "14"
+		},{
+			"k": "15"
+		},{
+			"k": "16"
+		},{
+			"k": "17"
+		},{
+			"k": "18"
+		},{
+			"k": "19"
+		},{
+			"k": "2"
+		},{
+			"k": "20"
+		},{
+			"k": "21"
+		},{
+			"k": "22"
+		},{
+			"k": "23"
+		},{
+			"k": "24"
+		},{
+			"k": "25"
+		},{
+			"k": "26"
+		},{
+			"k": "27"
+		},{
+			"k": "28"
+		},{
+			"k": "29"
+		},{
+			"k": "3"
+		},{
+			"k": "30"
+		},{
+			"k": "31"
+		},{
+			"k": "32"
+		},{
+			"k": "33"
+		},{
+			"k": "34"
+		},{
+			"k": "35"
+		},{
+			"k": "36"
+		},{
+			"k": "37"
+		},{
+			"k": "38"
+		},{
+			"k": "39"
+		},{
+			"k": "4"
+		},{
+			"k": "40"
+		},{
+			"k": "41"
+		},{
+			"k": "42"
+		},{
+			"k": "43"
+		},{
+			"k": "44"
+		},{
+			"k": "45"
+		},{
+			"k": "46"
+		},{
+			"k": "47"
+		},{
+			"k": "48"
+		},{
+			"k": "49"
+		},{
+			"k": "5"
+		},{
+			"k": "50"
+		},{
+			"k": "51"
+		},{
+			"k": "52"
+		},{
+			"k": "53"
+		},{
+			"k": "54"
+		},{
+			"k": "55"
+		},{
+			"k": "56"
+		},{
+			"k": "57"
+		},{
+			"k": "58"
+		},{
+			"k": "59"
+		},{
+			"k": "6"
+		},{
+			"k": "60"
+		},{
+			"k": "61"
+		},{
+			"k": "62"
+		},{
+			"k": "63"
+		},{
+			"k": "64"
+		},{
+			"k": "65"
+		},{
+			"k": "66"
+		},{
+			"k": "67"
+		},{
+			"k": "68"
+		},{
+			"k": "69"
+		},{
+			"k": "7"
+		},{
+			"k": "70"
+		},{
+			"k": "71"
+		},{
+			"k": "72"
+		},{
+			"k": "73"
+		},{
+			"k": "74"
+		},{
+			"k": "75"
+		},{
+			"k": "76"
+		},{
+			"k": "77"
+		},{
+			"k": "78"
+		},{
+			"k": "79"
+		},{
+			"k": "8"
+		},{
+			"k": "80"
+		},{
+			"k": "81"
+		},{
+			"k": "82"
+		},{
+			"k": "83"
+		},{
+			"k": "84"
+		},{
+			"k": "85"
+		},{
+			"k": "86"
+		},{
+			"k": "87"
+		},{
+			"k": "88"
+		},{
+			"k": "89"
+		},{
+			"k": "9"
+		},{
+			"k": "90"
+		},{
+			"k": "91"
+		}],
+		"*": {
+			"c": [{
+				"c": [{
+					"at": 4,
+					"k": "mode",
+					"n": "Mode"
+				},{
+					"at": 1,
+					"k": "on"
+				},{
+					"at": 2,
+					"k": "weight",
+					"n": "Weight"
+				}],
+				"cat": 23,
+				"k": "amm",
+				"n": "AMM"
+			},{
+				"c": {
+					"at": 1,
+					"k": "mono",
+					"n": "Mono"
+				},
+				"cat": 2,
+				"k": "busCfg",
+				"n": "Bus config"
+			},{
+				"c": [{
+					"at": 1,
+					"cat": 14,
+					"k": "alt.auto",
+					"n": "Alt auto"
+				},{
+					"at": 4,
+					"cat": 13,
+					"k": "color",
+					"n": "Color"
+				},{
+					"at": 4,
+					"cat": 13,
+					"k": "icon",
+					"n": "Icon"
+				},{
+					"fl": 51,
+					"keys": [{
+						"k": "0"
+					},{
+						"k": "1"
+					}],
+					"cat": 14,
+					"*": {
+						"c": {
+							"c": {
+								"c": [{
+									"at": 4,
+									"fl": 2,
+									"k": "grp",
+									"n": "Signal groups",
+									"order": 30
+								},{
+									"at": 4,
+									"fl": 2,
+									"k": "src",
+									"n": "Signal sources"
+								}],
+								"k": "0"
+							},
+							"k": "sink"
+						}
+					},
+					"k": "in"
+				},{
+					"at": 1,
+					"fl": 32,
+					"k": "linkCustToSrc"
+				},{
+					"at": 3,
+					"cat": 13,
+					"k": "name",
+					"n": "Name"
+				},{
+					"at": 4,
+					"fl": 51,
+					"cat": 14,
+					"k": "srcSel",
+					"n": "Src Sel"
+				}],
+				"cat": 2,
+				"k": "cfg",
+				"n": "Config"
+			},{
+				"c": [{
+					"at": 1,
+					"k": "on"
+				},{
+					"at": 2,
+					"k": "time",
+					"n": "Delay"
+				}],
+				"cat": 16,
+				"k": "delay",
+				"n": "Delay"
+			},{
+				"c": [{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 1,
+					"modelIds": 12,
+					"k": "antiLog"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 2,
+					"modelIds": [0,1,4,7,8,9,12,13,14,16,17],
+					"k": "attack",
+					"n": "Attack"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 1,
+					"modelIds": [4,8],
+					"k": "auto"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 1,
+					"modelIds": 12,
+					"k": "autoFast"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 1,
+					"modelIds": [0,1],
+					"k": "autoTime"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 2,
+					"modelIds": 11,
+					"k": "bias",
+					"n": "Bias"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 1,
+					"modelIds": 5,
+					"k": "compFast"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 1,
+					"modelIds": 5,
+					"k": "compOn"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 4,
+					"modelIds": 5,
+					"k": "compRecovery",
+					"n": "Recovery"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 4,
+					"modelIds": [0,1],
+					"k": "det",
+					"n": "Detection"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 1,
+					"modelIds": 3,
+					"k": "easy"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 4,
+					"modelIds": [0,1],
+					"k": "env",
+					"n": "Envelope"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 1,
+					"modelIds": 6,
+					"k": "fast"
+				},{
+					"c": [{
+						"c": {
+							"c": {
+								"c": [{
+									"at": 2,
+									"k": "freq",
+									"n": "Freq"
+								},{
+									"at": 2,
+									"k": "q",
+									"n": "Q"
+								},{
+									"at": 4,
+									"k": "type",
+									"n": "Type"
+								}],
+								"k": "0"
+							},
+							"k": "bands",
+							"n": "Bands"
+						},
+						"k": "filters",
+						"n": "Filters"
+					},{
+						"at": 2,
+						"k": "freq",
+						"n": "Freq"
+					},{
+						"at": 2,
+						"fl": 54,
+						"k": "src"
+					},{
+						"at": 4,
+						"k": "tap",
+						"n": "Tap"
+					},{
+						"at": 4,
+						"k": "type",
+						"n": "Filter"
+					}],
+					"k": "filter",
+					"n": "Sidechain"
+				},{
+					"at": 2,
+					"k": "gain",
+					"n": "Gain"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 2,
+					"modelIds": 17,
+					"k": "gr",
+					"n": "GR"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 2,
+					"modelIds": 12,
+					"k": "grLimit",
+					"n": "Gr limit"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 1,
+					"modelIds": 12,
+					"k": "grLimitOn"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 2,
+					"modelIds": [0,1,14,15],
+					"k": "hold",
+					"n": "Hold"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 2,
+					"modelIds": [10,11,13,17],
+					"k": "inGain",
+					"n": "Input"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 2,
+					"modelIds": [0,1,16],
+					"k": "knee",
+					"n": "Knee"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 1,
+					"modelIds": 5,
+					"k": "limitFast"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 1,
+					"modelIds": 5,
+					"k": "limitOn"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 2,
+					"modelIds": [4,5],
+					"k": "limitRel",
+					"n": "Release"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 2,
+					"modelIds": [4,5],
+					"k": "limitThr",
+					"n": "Thr"
+				},{
+					"at": 2,
+					"k": "mix",
+					"n": "Mix"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 4,
+					"modelIds": [10,16],
+					"k": "mode",
+					"n": "Mode"
+				},{
+					"at": 1,
+					"k": "on"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 2,
+					"modelIds": 13,
+					"k": "out",
+					"n": "Out"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 1,
+					"modelIds": [6,10],
+					"k": "peak"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 2,
+					"modelIds": 15,
+					"k": "range",
+					"n": "Range"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 2,
+					"modelIds": [0,1,2,3,4,5,6,7,8,9,12,13,15,16],
+					"k": "ratio",
+					"n": "Ratio"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 2,
+					"modelIds": [0,1,4,6,7,8,9,12,13,16,17],
+					"k": "release",
+					"n": "Release"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 2,
+					"modelIds": 15,
+					"k": "speed",
+					"n": "Speed"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 2,
+					"modelIds": 11,
+					"k": "t",
+					"n": "Time"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 2,
+					"modelIds": 15,
+					"k": "target",
+					"n": "Target"
+				},{
+					"modelRef": "ch.0.rawDyn.model",
+					"at": 2,
+					"modelIds": [0,1,2,3,4,5,6,7,8,9,11,12,15,16],
+					"k": "thr",
+					"n": "Thr",
+					"vt": 1
+				}],
+				"cat": 5,
+				"k": "dyn",
+				"n": "Dynamics"
+			},{
+				"c": [{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 2,
+					"modelIds": [0,1],
+					"k": "acc",
+					"n": "Accent"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 2,
+					"modelIds": [0,1,6,9],
+					"k": "attack",
+					"n": "Attack"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"c": [{
+						"modelRef": "ch.0.rawGate.model",
+						"at": 2,
+						"modelIds": 7,
+						"k": "attack",
+						"n": "Attack"
+					},{
+						"modelRef": "ch.0.rawGate.model",
+						"at": 2,
+						"modelIds": 7,
+						"k": "freq",
+						"n": "Freq"
+					},{
+						"modelRef": "ch.0.rawGate.model",
+						"at": 2,
+						"modelIds": 7,
+						"k": "gain",
+						"n": "Gain"
+					},{
+						"modelRef": "ch.0.rawGate.model",
+						"at": 4,
+						"modelIds": 7,
+						"k": "mode",
+						"n": "Mode"
+					},{
+						"modelRef": "ch.0.rawGate.model",
+						"at": 2,
+						"modelIds": 7,
+						"k": "q",
+						"n": "Q"
+					},{
+						"modelRef": "ch.0.rawGate.model",
+						"at": 2,
+						"modelIds": 7,
+						"k": "ratio",
+						"n": "Ratio"
+					},{
+						"modelRef": "ch.0.rawGate.model",
+						"at": 2,
+						"modelIds": 7,
+						"k": "release",
+						"n": "Release"
+					},{
+						"modelRef": "ch.0.rawGate.model",
+						"at": 2,
+						"modelIds": 7,
+						"k": "thr",
+						"n": "Thr"
+					},{
+						"modelRef": "ch.0.rawGate.model",
+						"at": 4,
+						"modelIds": 7,
+						"k": "type",
+						"n": "Type"
+					}],
+					"modelIds": 7,
+					"k": "band"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 2,
+					"modelIds": 8,
+					"k": "color",
+					"n": "Color"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 2,
+					"modelIds": 8,
+					"k": "drive",
+					"n": "Drive"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 1,
+					"modelIds": [2,3,12],
+					"k": "fast"
+				},{
+					"c": [{
+						"c": {
+							"c": {
+								"c": [{
+									"at": 2,
+									"k": "freq",
+									"n": "Freq"
+								},{
+									"at": 2,
+									"k": "q",
+									"n": "Q"
+								},{
+									"at": 4,
+									"k": "type",
+									"n": "Type"
+								}],
+								"k": "0"
+							},
+							"k": "bands",
+							"n": "Bands"
+						},
+						"k": "filters",
+						"n": "Filters"
+					},{
+						"at": 2,
+						"fl": 2,
+						"k": "freq",
+						"n": "Freq"
+					},{
+						"at": 2,
+						"fl": 54,
+						"k": "src"
+					},{
+						"at": 4,
+						"k": "tap",
+						"n": "Tap"
+					},{
+						"at": 4,
+						"fl": 2,
+						"k": "type",
+						"n": "Filter"
+					}],
+					"k": "filter",
+					"n": "Sidechain"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 2,
+					"modelIds": 5,
+					"k": "freq",
+					"n": "Freq"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 2,
+					"modelIds": [6,9],
+					"k": "gain"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 2,
+					"modelIds": 8,
+					"k": "harmonics",
+					"n": "Harmonics"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 2,
+					"modelIds": [0,1,3,6,11],
+					"k": "hold",
+					"n": "Hold"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 2,
+					"modelIds": 2,
+					"k": "hysteresis",
+					"n": "Hyst"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 2,
+					"modelIds": 10,
+					"k": "inGain",
+					"n": "Input"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 2,
+					"modelIds": 8,
+					"k": "mMix",
+					"n": "Mix"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 1,
+					"modelIds": 2,
+					"k": "minus40Thr"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 4,
+					"modelIds": [3,5,10],
+					"k": "mode",
+					"n": "Mode"
+				},{
+					"at": 1,
+					"k": "on"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 2,
+					"modelIds": [10,12],
+					"k": "peak",
+					"n": "Peak Reduction"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 2,
+					"modelIds": [0,1,2,3,5,11,12],
+					"k": "range",
+					"n": "Depth"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 2,
+					"modelIds": [0,1,9,11],
+					"k": "ratio",
+					"n": "Ratio"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 2,
+					"modelIds": [0,1,2,3,9],
+					"k": "release",
+					"n": "Release"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 1,
+					"modelIds": 4,
+					"k": "slowRelease"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 2,
+					"modelIds": 11,
+					"k": "speed",
+					"n": "Speed"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 2,
+					"modelIds": 11,
+					"k": "target",
+					"n": "Target"
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 2,
+					"modelIds": [0,1,2,3,4,9,11,12],
+					"k": "thr",
+					"n": "Thr",
+					"vt": 1
+				},{
+					"modelRef": "ch.0.rawGate.model",
+					"at": 2,
+					"modelIds": 8,
+					"k": "trim",
+					"n": "Trim"
+				}],
+				"cat": 3,
+				"k": "gate",
+				"n": "Gate"
+			},{
+				"c": [{
+					"c": [{
+						"at": 1,
+						"k": "0"
+					},{
+						"at": 1,
+						"k": "1"
+					},{
+						"at": 1,
+						"k": "10"
+					},{
+						"at": 1,
+						"k": "11"
+					},{
+						"at": 1,
+						"k": "12"
+					},{
+						"at": 1,
+						"k": "13"
+					},{
+						"at": 1,
+						"k": "14"
+					},{
+						"at": 1,
+						"k": "15"
+					},{
+						"at": 1,
+						"k": "2"
+					},{
+						"at": 1,
+						"k": "3"
+					},{
+						"at": 1,
+						"k": "4"
+					},{
+						"at": 1,
+						"k": "5"
+					},{
+						"at": 1,
+						"k": "6"
+					},{
+						"at": 1,
+						"k": "7"
+					},{
+						"at": 1,
+						"k": "8"
+					},{
+						"at": 1,
+						"k": "9"
+					}],
+					"k": "dca",
+					"n": "DCA"
+				},{
+					"c": [{
+						"at": 1,
+						"k": "0"
+					},{
+						"at": 1,
+						"k": "1"
+					},{
+						"at": 1,
+						"k": "2"
+					},{
+						"at": 1,
+						"k": "3"
+					},{
+						"at": 1,
+						"k": "4"
+					},{
+						"at": 1,
+						"k": "5"
+					},{
+						"at": 1,
+						"k": "6"
+					},{
+						"at": 1,
+						"k": "7"
+					}],
+					"k": "mute",
+					"n": "Mute"
+				}],
+				"cat": 9,
+				"k": "grp",
+				"n": "Groups"
+			},{
+				"c": [{
+					"at": 1,
+					"fl": 99,
+					"k": "+48v",
+					"n": "+48V"
+				},{
+					"at": 2,
+					"fl": 99,
+					"k": "gain",
+					"n": "Gain",
+					"vt": 2
+				},{
+					"at": 1,
+					"fl": 99,
+					"k": "pad",
+					"n": "Pad"
+				}],
+				"cat": 10,
+				"k": "headamp",
+				"n": "Headamp"
+			},{
+				"keys": [{
+					"k": "0",
+					"n": "Pre insert"
+				},{
+					"k": "1",
+					"n": "Post insert"
+				}],
+				"cat": 15,
+				"*": {
+					"c": [{
+						"at": 1,
+						"k": "on"
+					},{
+						"c": {
+							"at": 4,
+							"k": "src",
+							"n": "Insert"
+						},
+						"fl": 22,
+						"cat": 17,
+						"k": "rtn",
+						"order": 31
+					}]
+				},
+				"k": "insX",
+				"n": "Inserts"
+			},{
+				"fl": 42,
+				"keys": [{
+					"k": "-1"
+				},{
+					"k": "-2"
+				},{
+					"k": "-4"
+				},{
+					"k": "0"
+				},{
+					"k": "1"
+				},{
+					"k": "10"
+				},{
+					"k": "11"
+				},{
+					"k": "12"
+				},{
+					"k": "13"
+				},{
+					"k": "14"
+				},{
+					"k": "15"
+				},{
+					"k": "16"
+				},{
+					"k": "17"
+				},{
+					"k": "18"
+				},{
+					"k": "19"
+				},{
+					"k": "2"
+				},{
+					"k": "20"
+				},{
+					"k": "21"
+				},{
+					"k": "22"
+				},{
+					"k": "23"
+				},{
+					"k": "24"
+				},{
+					"k": "25"
+				},{
+					"k": "26"
+				},{
+					"k": "27"
+				},{
+					"k": "3"
+				},{
+					"k": "4"
+				},{
+					"k": "5"
+				},{
+					"k": "6"
+				},{
+					"k": "7"
+				},{
+					"k": "8"
+				},{
+					"k": "9"
+				}],
+				"cat": 7,
+				"*": {
+					"c": [{
+						"at": 2,
+						"fl": 99,
+						"cat": 8,
+						"k": "level"
+					},{
+						"at": 1,
+						"fl": 99,
+						"cat": 11,
+						"k": "on"
+					},{
+						"at": 2,
+						"fl": 99,
+						"cat": 12,
+						"k": "pan"
+					}],
+					"fl": 43
+				},
+				"k": "levelData"
+			},{
+				"c": [{
+					"at": 2,
+					"cat": 8,
+					"k": "lvl",
+					"n": "Fader"
+				},{
+					"keys": [{
+						"k": "0"
+					},{
+						"k": "1"
+					},{
+						"k": "2"
+					},{
+						"k": "3"
+					}],
+					"*": {
+						"c": [{
+							"at": 2,
+							"k": "lvl",
+							"n": "Level"
+						},{
+							"at": 1,
+							"k": "on",
+							"n": "On"
+						}]
+					},
+					"k": "mainSends",
+					"n": "Main Sends"
+				},{
+					"at": 1,
+					"fl": 43,
+					"cat": 11,
+					"k": "on",
+					"n": "On (mute)"
+				},{
+					"at": 2,
+					"cat": 12,
+					"k": "pan",
+					"n": "Pan"
+				},{
+					"at": 1,
+					"cat": 11,
+					"k": "rawOn",
+					"n": "On (mute, raw)"
+				},{
+					"fl": 99,
+					"keys": [{
+						"k": "0"
+					},{
+						"k": "1"
+					},{
+						"k": "10"
+					},{
+						"k": "11"
+					},{
+						"k": "12"
+					},{
+						"k": "13"
+					},{
+						"k": "14"
+					},{
+						"k": "15"
+					},{
+						"k": "16"
+					},{
+						"k": "17"
+					},{
+						"k": "18"
+					},{
+						"k": "19"
+					},{
+						"k": "2"
+					},{
+						"k": "20"
+					},{
+						"k": "21"
+					},{
+						"k": "22"
+					},{
+						"k": "23"
+					},{
+						"k": "3"
+					},{
+						"k": "4"
+					},{
+						"k": "5"
+					},{
+						"k": "6"
+					},{
+						"k": "7"
+					},{
+						"k": "8"
+					},{
+						"k": "9"
+					}],
+					"cat": 6,
+					"*": {
+						"c": [{
+							"at": 1,
+							"k": "iOn",
+							"n": "Ind. Mute"
+						},{
+							"at": 1,
+							"k": "iPan",
+							"n": "Ind. Pan"
+						},{
+							"at": 2,
+							"k": "lvl",
+							"n": "Level"
+						},{
+							"at": 1,
+							"k": "on",
+							"n": "On"
+						},{
+							"at": 2,
+							"cat": 26,
+							"k": "pan",
+							"n": "Pan"
+						},{
+							"at": 4,
+							"k": "tap",
+							"n": "Tap"
+						}]
+					},
+					"k": "sends",
+					"n": "Sends"
+				},{
+					"at": 4,
+					"fl": 51,
+					"k": "tap",
+					"n": "Tap"
+				},{
+					"at": 2,
+					"k": "width",
+					"n": "Width"
+				}],
+				"cat": 7,
+				"k": "mix",
+				"n": "Main"
+			},{
+				"c": [{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 1,
+					"modelIds": 6,
+					"k": "airAuto",
+					"n": "Air auto"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 6,
+					"k": "airGain",
+					"n": "Air Gain"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 6,
+					"k": "airMode",
+					"n": "Air Freq"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"modelIds": 0,
+					"keys": [{
+						"k": "0"
+					},{
+						"k": "1"
+					},{
+						"k": "2"
+					},{
+						"k": "3"
+					},{
+						"k": "4"
+					},{
+						"k": "5"
+					},{
+						"k": "6"
+					},{
+						"k": "7"
+					}],
+					"*": {
+						"modelRef": "ch.0.rawEq.model",
+						"c": [{
+							"modelRef": "ch.0.rawEq.model",
+							"at": 2,
+							"modelIds": 0,
+							"k": "freq",
+							"n": "Freq"
+						},{
+							"modelRef": "ch.0.rawEq.model",
+							"at": 2,
+							"modelIds": 0,
+							"k": "gain",
+							"n": "Gain"
+						},{
+							"modelRef": "ch.0.rawEq.model",
+							"at": 2,
+							"modelIds": 0,
+							"k": "q",
+							"n": "Q"
+						},{
+							"modelRef": "ch.0.rawEq.model",
+							"at": 4,
+							"modelIds": 0,
+							"k": "type",
+							"n": "Type"
+						}],
+						"modelIds": 0
+					},
+					"k": "bands",
+					"n": "Band"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 1,
+					"modelIds": 5,
+					"k": "eq1On",
+					"n": "EQ 1"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 1,
+					"modelIds": 5,
+					"k": "eq5On",
+					"n": "EQ 5"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": [3,4,7],
+					"k": "gain",
+					"n": "Gain"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 6,
+					"k": "gain160",
+					"n": "160 Hz"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 6,
+					"k": "gain2k5",
+					"n": "2.5 kHz"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 6,
+					"k": "gain40",
+					"n": "40 Hz"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 6,
+					"k": "gain650",
+					"n": "650 Hz"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 5,
+					"k": "hfAtt",
+					"n": "Hi Att"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 5,
+					"k": "hfAttFreq",
+					"n": "Hi-Att Freq"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 5,
+					"k": "hfBoost",
+					"n": "Hi Boost"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": [1,5],
+					"k": "hfFreq",
+					"n": "High"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 1,
+					"k": "hfGain",
+					"n": "High gain"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 5,
+					"k": "hfWidth",
+					"n": "Hi Width"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": [2,3,4],
+					"k": "highFreq",
+					"n": "High"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 1,
+					"modelIds": 4,
+					"k": "highFreqFactor3",
+					"n": "High x3"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": [2,3,4],
+					"k": "highGain",
+					"n": "High freq"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 4,
+					"k": "highQ",
+					"n": "High"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 1,
+					"modelIds": 2,
+					"k": "highQHigh"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 4,
+					"k": "highShelfFreq",
+					"n": "Hs"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 4,
+					"k": "highShelfGain",
+					"n": "Hs Gain"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 1,
+					"modelIds": 2,
+					"k": "highTypeShelf"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 5,
+					"k": "hmBoost",
+					"n": "Hi-Mid Boost"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": [1,2,5],
+					"k": "hmFreq",
+					"n": "Hm"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": [1,2],
+					"k": "hmGain",
+					"n": "Hm gain"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": [1,2],
+					"k": "hmQ",
+					"n": "Q"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 1,
+					"modelIds": 1,
+					"k": "hmX3",
+					"n": "Hm fx3"
+				},{
+					"modelRef": "ch.48.rawEq.model",
+					"c": [{
+						"modelRef": "ch.48.rawEq.model",
+						"at": 2,
+						"modelIds": 7,
+						"k": "0",
+						"n": "31Hz"
+					},{
+						"modelRef": "ch.48.rawEq.model",
+						"at": 2,
+						"modelIds": 7,
+						"k": "1",
+						"n": "63Hz"
+					},{
+						"modelRef": "ch.48.rawEq.model",
+						"at": 2,
+						"modelIds": 7,
+						"k": "2",
+						"n": "125Hz"
+					},{
+						"modelRef": "ch.48.rawEq.model",
+						"at": 2,
+						"modelIds": 7,
+						"k": "3",
+						"n": "250Hz"
+					},{
+						"modelRef": "ch.48.rawEq.model",
+						"at": 2,
+						"modelIds": 7,
+						"k": "4",
+						"n": "500Hz"
+					},{
+						"modelRef": "ch.48.rawEq.model",
+						"at": 2,
+						"modelIds": 7,
+						"k": "5",
+						"n": "1kHz"
+					},{
+						"modelRef": "ch.48.rawEq.model",
+						"at": 2,
+						"modelIds": 7,
+						"k": "6",
+						"n": "2kHz"
+					},{
+						"modelRef": "ch.48.rawEq.model",
+						"at": 2,
+						"modelIds": 7,
+						"k": "7",
+						"n": "4kHz"
+					},{
+						"modelRef": "ch.48.rawEq.model",
+						"at": 2,
+						"modelIds": 7,
+						"k": "8",
+						"n": "8kHz"
+					},{
+						"modelRef": "ch.48.rawEq.model",
+						"at": 2,
+						"modelIds": 7,
+						"k": "9",
+						"n": "16kHz"
+					}],
+					"modelIds": 7,
+					"k": "levels"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 5,
+					"k": "lfAtt",
+					"n": "Lo Att"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 5,
+					"k": "lfBoost",
+					"n": "Lo Boost"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 5,
+					"k": "lfFreq",
+					"n": "Lo Freq"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 5,
+					"k": "lmBoost",
+					"n": "Lo-Mid Boost"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 1,
+					"modelIds": 1,
+					"k": "lmF3",
+					"n": "Lm f/3"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": [1,2,5],
+					"k": "lmFreq",
+					"n": "Lm"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": [1,2],
+					"k": "lmGain",
+					"n": "Lm gain"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": [1,2],
+					"k": "lmQ",
+					"n": "Q"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": [1,2,3,4],
+					"k": "lowFreq",
+					"n": "Low"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 1,
+					"modelIds": 4,
+					"k": "lowFreqFactor3",
+					"n": "Low x3"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": [1,2,3,4],
+					"k": "lowGain",
+					"n": "Low gain"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 4,
+					"k": "lowQ",
+					"n": "Q"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 1,
+					"modelIds": 2,
+					"k": "lowQHigh"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 4,
+					"k": "lowShelfFreq",
+					"n": "Ls"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 4,
+					"k": "lowShelfGain",
+					"n": "Ls Gain"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 1,
+					"modelIds": 2,
+					"k": "lowTypeShelf"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 5,
+					"k": "midDip",
+					"n": "Mid Dip"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": [3,5],
+					"k": "midFreq",
+					"n": "Freq"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 3,
+					"k": "midGain",
+					"n": "Gain"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 4,
+					"modelIds": 3,
+					"k": "midQ",
+					"n": "Q"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": [1,2,3,4],
+					"k": "mix",
+					"n": "Mix"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 1,
+					"modelIds": [0,1,2,3,4,5,6,7],
+					"k": "on"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 1,
+					"modelIds": 4,
+					"k": "peqOn"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"c": [{
+						"modelRef": "ch.0.rawEq.model",
+						"at": 2,
+						"modelIds": 0,
+						"k": "freq",
+						"n": "Freq"
+					},{
+						"modelRef": "ch.0.rawEq.model",
+						"at": 2,
+						"modelIds": 0,
+						"k": "gain",
+						"n": "Gain"
+					},{
+						"modelRef": "ch.0.rawEq.model",
+						"at": 2,
+						"modelIds": 0,
+						"k": "q",
+						"n": "Q"
+					},{
+						"modelRef": "ch.0.rawEq.model",
+						"at": 4,
+						"modelIds": 0,
+						"k": "type",
+						"n": "Type"
+					}],
+					"fl": 43,
+					"modelIds": 0,
+					"k": "selBand",
+					"n": "Selected band"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 1,
+					"modelIds": 4,
+					"k": "shelfOn",
+					"n": "Shelf"
+				},{
+					"modelRef": "ch.0.rawEq.model",
+					"at": 2,
+					"modelIds": 6,
+					"k": "sub",
+					"n": "Sub"
+				}],
+				"cat": 4,
+				"k": "peq",
+				"n": "EQ 1"
+			},{
+				"c": [{
+					"keys": [{
+						"k": "0"
+					},{
+						"k": "1"
+					},{
+						"k": "2"
+					}],
+					"*": {
+						"c": [{
+							"at": 2,
+							"k": "freq",
+							"n": "Freq"
+						},{
+							"at": 2,
+							"k": "gain",
+							"n": "Gain"
+						},{
+							"at": 2,
+							"k": "q",
+							"n": "Q"
+						}]
+					},
+					"k": "bands",
+					"n": "Band"
+				},{
+					"at": 1,
+					"k": "on"
+				},{
+					"c": [{
+						"at": 2,
+						"k": "freq",
+						"n": "Freq"
+					},{
+						"at": 2,
+						"k": "gain",
+						"n": "Gain"
+					},{
+						"at": 2,
+						"k": "q",
+						"n": "Q"
+					}],
+					"fl": 43,
+					"k": "selBand",
+					"n": "Selected band"
+				}],
+				"fl": 51,
+				"cat": 4,
+				"k": "preSndEq"
+			},{
+				"c": [{
+					"at": 2,
+					"k": "bal",
+					"n": "Balance"
+				},{
+					"keys": [{
+						"k": "0"
+					},{
+						"k": "1"
+					},{
+						"k": "2"
+					}],
+					"cat": 4,
+					"*": {
+						"c": [{
+							"at": 2,
+							"k": "freq",
+							"n": "Freq"
+						},{
+							"at": 2,
+							"k": "gain",
+							"n": "Gain"
+						},{
+							"at": 1,
+							"k": "on",
+							"n": "On"
+						},{
+							"at": 4,
+							"k": "type",
+							"n": "Type"
+						}]
+					},
+					"k": "filter",
+					"n": "Filter (HPF/LPF)"
+				},{
+					"at": 1,
+					"k": "inv",
+					"n": "Invert"
+				},{
+					"at": 2,
+					"k": "trim",
+					"n": "Trim"
+				}],
+				"cat": 2,
+				"k": "preamp",
+				"n": "Preamp"
+			},{
+				"at": 3,
+				"fl": 38,
+				"cat": 2,
+				"k": "proc"
+			},{
+				"c": [{
+					"c": [{
+						"c": {
+							"c": {
+								"c": [{
+									"at": 2,
+									"k": "freq",
+									"n": "Freq"
+								},{
+									"at": 2,
+									"k": "q",
+									"n": "Q"
+								},{
+									"at": 4,
+									"k": "type",
+									"n": "Type"
+								}],
+								"k": "0"
+							},
+							"k": "bands",
+							"n": "Bands"
+						},
+						"k": "filters",
+						"n": "Filters"
+					},{
+						"at": 2,
+						"k": "freq",
+						"n": "Freq"
+					},{
+						"at": 2,
+						"fl": 54,
+						"k": "src"
+					},{
+						"at": 4,
+						"k": "tap",
+						"n": "Tap"
+					},{
+						"at": 4,
+						"k": "type",
+						"n": "Filter"
+					}],
+					"k": "filter",
+					"n": "Sidechain"
+				},{
+					"at": 4,
+					"k": "model",
+					"n": "Model",
+					"order": 29
+				},{
+					"at": 1,
+					"k": "on"
+				}],
+				"replaces": "dyn",
+				"fl": 50,
+				"cat": 5,
+				"k": "rawDyn"
+			},{
+				"c": [{
+					"at": 4,
+					"k": "model",
+					"n": "Model",
+					"order": 29
+				},{
+					"at": 1,
+					"k": "on"
+				}],
+				"replaces": "peq",
+				"fl": 50,
+				"cat": 4,
+				"k": "rawEq"
+			},{
+				"c": [{
+					"c": [{
+						"c": {
+							"c": {
+								"c": [{
+									"at": 2,
+									"k": "freq",
+									"n": "Freq"
+								},{
+									"at": 2,
+									"k": "q",
+									"n": "Q"
+								},{
+									"at": 4,
+									"k": "type",
+									"n": "Type"
+								}],
+								"k": "0"
+							},
+							"k": "bands",
+							"n": "Bands"
+						},
+						"k": "filters",
+						"n": "Filters"
+					},{
+						"at": 2,
+						"fl": 2,
+						"k": "freq",
+						"n": "Freq"
+					},{
+						"at": 2,
+						"fl": 54,
+						"k": "src"
+					},{
+						"at": 4,
+						"k": "tap",
+						"n": "Tap"
+					},{
+						"at": 4,
+						"fl": 2,
+						"k": "type",
+						"n": "Filter"
+					}],
+					"k": "filter",
+					"n": "Sidechain"
+				},{
+					"at": 4,
+					"k": "model",
+					"n": "Model",
+					"order": 29
+				},{
+					"at": 1,
+					"k": "on"
+				}],
+				"replaces": "gate",
+				"fl": 50,
+				"cat": 3,
+				"k": "rawGate"
+			},{
+				"at": 1,
+				"fl": 33,
+				"cat": 2,
+				"k": "solo"
+			}]
+		},
+		"k": "ch"
+	},{
+		"c": {
+			"keys": [{
+				"k": "0"
+			},{
+				"k": "1"
+			},{
+				"k": "10"
+			},{
+				"k": "11"
+			},{
+				"k": "12"
+			},{
+				"k": "13"
+			},{
+				"k": "14"
+			},{
+				"k": "15"
+			},{
+				"k": "2"
+			},{
+				"k": "3"
+			},{
+				"k": "4"
+			},{
+				"k": "5"
+			},{
+				"k": "6"
+			},{
+				"k": "7"
+			},{
+				"k": "8"
+			},{
+				"k": "9"
+			}],
+			"*": {
+				"c": [{
+					"at": 2,
+					"k": "bassMult",
+					"n": "Bass Mult."
+				},{
+					"at": 2,
+					"k": "damping",
+					"n": "Damping"
+				},{
+					"at": 2,
+					"k": "decay",
+					"n": "Decay"
+				},{
+					"at": 2,
+					"k": "diff",
+					"n": "Diffusion"
+				},{
+					"at": 2,
+					"k": "hi",
+					"n": "Hi-Cut"
+				},{
+					"at": 2,
+					"k": "lc",
+					"n": "Lo-Cut"
+				},{
+					"at": 2,
+					"k": "mix",
+					"n": "Mix"
+				},{
+					"at": 2,
+					"k": "modSpd",
+					"n": "Mod speed"
+				},{
+					"at": 2,
+					"k": "pDly",
+					"n": "Predelay"
+				},{
+					"at": 2,
+					"k": "shape",
+					"n": "Shape"
+				},{
+					"at": 2,
+					"k": "size",
+					"n": "Size"
+				},{
+					"at": 2,
+					"k": "spread",
+					"n": "Spread"
+				}]
+			},
+			"k": "rack"
+		},
+		"cat": 22,
+		"k": "fx",
+		"order": 60
+	},{
+		"c": [],
+		"cat": 21,
+		"k": "headamp",
+		"order": 20
+	},{
+		"c": [{
+			"keys": [{
+				"k": "0",
+				"n": "Phones"
+			},{
+				"k": "1",
+				"n": "Speakers"
+			}],
+			"*": {
+				"c": [{
+					"c": [{
+						"at": 1,
+						"k": "on"
+					},{
+						"at": 2,
+						"k": "time"
+					}],
+					"k": "delay"
+				},{
+					"c": [{
+						"at": 2,
+						"k": "eq",
+						"n": "Band Solo"
+					},{
+						"at": 2,
+						"k": "lvl",
+						"n": "Dim"
+					},{
+						"at": 2,
+						"k": "pfl",
+						"n": "PFL Dim"
+					}],
+					"k": "dim"
+				},{
+					"c": [{
+						"at": 1,
+						"k": "inv"
+					},{
+						"at": 2,
+						"k": "limit",
+						"n": "Limiter"
+					},{
+						"at": 2,
+						"k": "pan",
+						"n": "Pan"
+					},{
+						"at": 2,
+						"k": "width",
+						"n": "Width"
+					}],
+					"k": "out",
+					"n": "Output"
+				},{
+					"c": [{
+						"at": 2,
+						"k": "mix",
+						"n": "Src Mix"
+					},{
+						"at": 4,
+						"fl": 51,
+						"k": "src",
+						"n": "Source"
+					},{
+						"at": 2,
+						"k": "trim",
+						"n": "Level"
+					}],
+					"k": "src",
+					"n": "Source"
+				}]
+			},
+			"k": "ch"
+		},{
+			"at": 1,
+			"fl": 33,
+			"k": "dim"
+		},{
+			"at": 1,
+			"fl": 33,
+			"k": "lrSwap",
+			"n": "LR Swap"
+		},{
+			"at": 1,
+			"fl": 33,
+			"k": "mono"
+		},{
+			"at": 1,
+			"k": "mute"
+		}],
+		"cat": 27,
+		"k": "monitor"
+	},{
+		"keys": [{
+			"k": "0"
+		},{
+			"k": "1"
+		},{
+			"k": "2"
+		},{
+			"k": "3"
+		},{
+			"k": "4"
+		},{
+			"k": "5"
+		},{
+			"k": "6"
+		},{
+			"k": "7"
+		}],
+		"cat": 23,
+		"*": {
+			"c": [{
+				"at": 1,
+				"k": "mute"
+			},{
+				"at": 3,
+				"k": "name"
+			}]
+		},
+		"k": "mutegrp",
+		"n": "MuteGroups",
+		"order": 70
+	},{
+		"c": [{
+			"c": [{
+				"at": 1,
+				"fl": 33,
+				"k": "aesCs",
+				"n": "Cust Sync"
+			},{
+				"at": 1,
+				"fl": 33,
+				"k": "aesHa",
+				"n": "HA Remote"
+			}],
+			"k": "a",
+			"n": "AES50 A"
+		},{
+			"c": [{
+				"at": 1,
+				"fl": 33,
+				"k": "aesCs",
+				"n": "Cust Sync"
+			},{
+				"at": 1,
+				"fl": 33,
+				"k": "aesHa",
+				"n": "HA Remote"
+			}],
+			"k": "b",
+			"n": "AES50 B"
+		},{
+			"at": 1,
+			"k": "busAfl",
+			"n": "Bus AFL"
+		},{
+			"c": [{
+				"at": 1,
+				"fl": 33,
+				"k": "aesCs",
+				"n": "Cust Sync"
+			},{
+				"at": 1,
+				"fl": 33,
+				"k": "aesHa",
+				"n": "HA Remote"
+			}],
+			"k": "c",
+			"n": "AES50 C"
+		},{
+			"at": 1,
+			"k": "chAfl",
+			"n": "CH AFL"
+		},{
+			"at": 4,
+			"fl": 33,
+			"k": "clock",
+			"n": "Audio clock"
+		},{
+			"at": 4,
+			"fl": 33,
+			"k": "clockSrc",
+			"n": "Clock source"
+		},{
+			"at": 1,
+			"k": "dcaMg",
+			"n": "DCA Mute"
+		},{
+			"at": 1,
+			"k": "exclSolo"
+		},{
+			"at": 1,
+			"k": "mainAfl",
+			"n": "Main AFL"
+		},{
+			"at": 4,
+			"k": "mainLink",
+			"n": "Main Link"
+		},{
+			"at": 1,
+			"k": "mainMute",
+			"n": "Startup Main Mute"
+		},{
+			"at": 1,
+			"k": "mgOver",
+			"n": "MuteGrp / SIP Override"
+		},{
+			"at": 1,
+			"k": "mtxAfl",
+			"n": "Matrix AFL"
+		},{
+			"at": 4,
+			"k": "soloMode",
+			"n": "Solo Mode"
+		},{
+			"at": 4,
+			"k": "usbIo",
+			"n": "USB I/O"
+		}],
+		"cat": 27,
+		"k": "preferences"
+	},{
+		"c": [{
+			"keys": [{
+				"k": "0"
+			},{
+				"k": "1"
+			}],
+			"*": {
+				"c": [{
+					"at": 4,
+					"k": "color",
+					"n": "Color"
+				},{
+					"at": 4,
+					"k": "icon",
+					"n": "Color"
+				},{
+					"at": 1,
+					"k": "inv"
+				},{
+					"at": 4,
+					"fl": 34,
+					"k": "mode",
+					"n": "Mode"
+				},{
+					"at": 1,
+					"k": "mute"
+				},{
+					"at": 3,
+					"k": "name"
+				}]
+			},
+			"k": "aes"
+		},{
+			"keys": [{
+				"k": "0"
+			},{
+				"k": "1"
+			},{
+				"k": "10"
+			},{
+				"k": "11"
+			},{
+				"k": "12"
+			},{
+				"k": "13"
+			},{
+				"k": "14"
+			},{
+				"k": "15"
+			},{
+				"k": "16"
+			},{
+				"k": "17"
+			},{
+				"k": "18"
+			},{
+				"k": "19"
+			},{
+				"k": "2"
+			},{
+				"k": "20"
+			},{
+				"k": "21"
+			},{
+				"k": "22"
+			},{
+				"k": "23"
+			},{
+				"k": "24"
+			},{
+				"k": "25"
+			},{
+				"k": "26"
+			},{
+				"k": "27"
+			},{
+				"k": "28"
+			},{
+				"k": "29"
+			},{
+				"k": "3"
+			},{
+				"k": "30"
+			},{
+				"k": "31"
+			},{
+				"k": "32"
+			},{
+				"k": "33"
+			},{
+				"k": "34"
+			},{
+				"k": "35"
+			},{
+				"k": "36"
+			},{
+				"k": "37"
+			},{
+				"k": "38"
+			},{
+				"k": "39"
+			},{
+				"k": "4"
+			},{
+				"k": "40"
+			},{
+				"k": "41"
+			},{
+				"k": "42"
+			},{
+				"k": "43"
+			},{
+				"k": "44"
+			},{
+				"k": "45"
+			},{
+				"k": "46"
+			},{
+				"k": "47"
+			},{
+				"k": "5"
+			},{
+				"k": "6"
+			},{
+				"k": "7"
+			},{
+				"k": "8"
+			},{
+				"k": "9"
+			}],
+			"*": {
+				"c": [{
+					"at": 1,
+					"k": "+48v",
+					"n": "+48V"
+				},{
+					"at": 2,
+					"k": "gain",
+					"n": "Gain"
+				},{
+					"at": 1,
+					"k": "rcvc"
+				},{
+					"at": 4,
+					"k": "rmt",
+					"n": "Remote"
+				},{
+					"c": [{
+						"at": 4,
+						"k": "color",
+						"n": "Color"
+					},{
+						"at": 4,
+						"k": "icon",
+						"n": "Color"
+					},{
+						"at": 1,
+						"k": "inv"
+					},{
+						"at": 4,
+						"fl": 34,
+						"k": "mode",
+						"n": "Mode"
+					},{
+						"at": 1,
+						"k": "mute"
+					},{
+						"at": 3,
+						"k": "name"
+					}],
+					"k": "source"
+				}]
+			},
+			"k": "aesA"
+		},{
+			"keys": [{
+				"k": "0"
+			},{
+				"k": "1"
+			},{
+				"k": "10"
+			},{
+				"k": "11"
+			},{
+				"k": "12"
+			},{
+				"k": "13"
+			},{
+				"k": "14"
+			},{
+				"k": "15"
+			},{
+				"k": "16"
+			},{
+				"k": "17"
+			},{
+				"k": "18"
+			},{
+				"k": "19"
+			},{
+				"k": "2"
+			},{
+				"k": "20"
+			},{
+				"k": "21"
+			},{
+				"k": "22"
+			},{
+				"k": "23"
+			},{
+				"k": "24"
+			},{
+				"k": "25"
+			},{
+				"k": "26"
+			},{
+				"k": "27"
+			},{
+				"k": "28"
+			},{
+				"k": "29"
+			},{
+				"k": "3"
+			},{
+				"k": "30"
+			},{
+				"k": "31"
+			},{
+				"k": "32"
+			},{
+				"k": "33"
+			},{
+				"k": "34"
+			},{
+				"k": "35"
+			},{
+				"k": "36"
+			},{
+				"k": "37"
+			},{
+				"k": "38"
+			},{
+				"k": "39"
+			},{
+				"k": "4"
+			},{
+				"k": "40"
+			},{
+				"k": "41"
+			},{
+				"k": "42"
+			},{
+				"k": "43"
+			},{
+				"k": "44"
+			},{
+				"k": "45"
+			},{
+				"k": "46"
+			},{
+				"k": "47"
+			},{
+				"k": "5"
+			},{
+				"k": "6"
+			},{
+				"k": "7"
+			},{
+				"k": "8"
+			},{
+				"k": "9"
+			}],
+			"*": {
+				"c": [{
+					"at": 1,
+					"k": "+48v",
+					"n": "+48V"
+				},{
+					"at": 2,
+					"k": "gain",
+					"n": "Gain"
+				},{
+					"at": 1,
+					"k": "rcvc"
+				},{
+					"at": 4,
+					"k": "rmt",
+					"n": "Remote"
+				},{
+					"c": [{
+						"at": 4,
+						"k": "color",
+						"n": "Color"
+					},{
+						"at": 4,
+						"k": "icon",
+						"n": "Color"
+					},{
+						"at": 1,
+						"k": "inv"
+					},{
+						"at": 4,
+						"fl": 34,
+						"k": "mode",
+						"n": "Mode"
+					},{
+						"at": 1,
+						"k": "mute"
+					},{
+						"at": 3,
+						"k": "name"
+					}],
+					"k": "source"
+				}]
+			},
+			"k": "aesB"
+		},{
+			"keys": [{
+				"k": "0"
+			},{
+				"k": "1"
+			},{
+				"k": "10"
+			},{
+				"k": "11"
+			},{
+				"k": "12"
+			},{
+				"k": "13"
+			},{
+				"k": "14"
+			},{
+				"k": "15"
+			},{
+				"k": "16"
+			},{
+				"k": "17"
+			},{
+				"k": "18"
+			},{
+				"k": "19"
+			},{
+				"k": "2"
+			},{
+				"k": "20"
+			},{
+				"k": "21"
+			},{
+				"k": "22"
+			},{
+				"k": "23"
+			},{
+				"k": "24"
+			},{
+				"k": "25"
+			},{
+				"k": "26"
+			},{
+				"k": "27"
+			},{
+				"k": "28"
+			},{
+				"k": "29"
+			},{
+				"k": "3"
+			},{
+				"k": "30"
+			},{
+				"k": "31"
+			},{
+				"k": "32"
+			},{
+				"k": "33"
+			},{
+				"k": "34"
+			},{
+				"k": "35"
+			},{
+				"k": "36"
+			},{
+				"k": "37"
+			},{
+				"k": "38"
+			},{
+				"k": "39"
+			},{
+				"k": "4"
+			},{
+				"k": "40"
+			},{
+				"k": "41"
+			},{
+				"k": "42"
+			},{
+				"k": "43"
+			},{
+				"k": "44"
+			},{
+				"k": "45"
+			},{
+				"k": "46"
+			},{
+				"k": "47"
+			},{
+				"k": "5"
+			},{
+				"k": "6"
+			},{
+				"k": "7"
+			},{
+				"k": "8"
+			},{
+				"k": "9"
+			}],
+			"*": {
+				"c": [{
+					"at": 1,
+					"k": "+48v",
+					"n": "+48V"
+				},{
+					"at": 2,
+					"k": "gain",
+					"n": "Gain"
+				},{
+					"at": 1,
+					"k": "rcvc"
+				},{
+					"at": 4,
+					"k": "rmt",
+					"n": "Remote"
+				},{
+					"c": [{
+						"at": 4,
+						"k": "color",
+						"n": "Color"
+					},{
+						"at": 4,
+						"k": "icon",
+						"n": "Color"
+					},{
+						"at": 1,
+						"k": "inv"
+					},{
+						"at": 4,
+						"fl": 34,
+						"k": "mode",
+						"n": "Mode"
+					},{
+						"at": 1,
+						"k": "mute"
+					},{
+						"at": 3,
+						"k": "name"
+					}],
+					"k": "source"
+				}]
+			},
+			"k": "aesC"
+		},{
+			"keys": [{
+				"k": "0"
+			},{
+				"k": "1"
+			},{
+				"k": "2"
+			},{
+				"k": "3"
+			},{
+				"k": "4"
+			},{
+				"k": "5"
+			},{
+				"k": "6"
+			},{
+				"k": "7"
+			}],
+			"*": {
+				"c": [{
+					"at": 4,
+					"k": "color",
+					"n": "Color"
+				},{
+					"at": 4,
+					"k": "icon",
+					"n": "Color"
+				},{
+					"at": 1,
+					"k": "inv"
+				},{
+					"at": 4,
+					"fl": 34,
+					"k": "mode",
+					"n": "Mode"
+				},{
+					"at": 1,
+					"k": "mute"
+				},{
+					"at": 3,
+					"k": "name"
+				}]
+			},
+			"k": "aux"
+		},{
+			"keys": [{
+				"k": "0"
+			},{
+				"k": "1"
+			},{
+				"k": "10"
+			},{
+				"k": "11"
+			},{
+				"k": "12"
+			},{
+				"k": "13"
+			},{
+				"k": "14"
+			},{
+				"k": "15"
+			},{
+				"k": "16"
+			},{
+				"k": "17"
+			},{
+				"k": "18"
+			},{
+				"k": "19"
+			},{
+				"k": "2"
+			},{
+				"k": "20"
+			},{
+				"k": "21"
+			},{
+				"k": "22"
+			},{
+				"k": "23"
+			},{
+				"k": "24"
+			},{
+				"k": "25"
+			},{
+				"k": "26"
+			},{
+				"k": "27"
+			},{
+				"k": "28"
+			},{
+				"k": "29"
+			},{
+				"k": "3"
+			},{
+				"k": "30"
+			},{
+				"k": "31"
+			},{
+				"k": "32"
+			},{
+				"k": "33"
+			},{
+				"k": "34"
+			},{
+				"k": "35"
+			},{
+				"k": "36"
+			},{
+				"k": "37"
+			},{
+				"k": "38"
+			},{
+				"k": "39"
+			},{
+				"k": "4"
+			},{
+				"k": "40"
+			},{
+				"k": "41"
+			},{
+				"k": "42"
+			},{
+				"k": "43"
+			},{
+				"k": "44"
+			},{
+				"k": "45"
+			},{
+				"k": "46"
+			},{
+				"k": "47"
+			},{
+				"k": "48"
+			},{
+				"k": "49"
+			},{
+				"k": "5"
+			},{
+				"k": "50"
+			},{
+				"k": "51"
+			},{
+				"k": "52"
+			},{
+				"k": "53"
+			},{
+				"k": "54"
+			},{
+				"k": "55"
+			},{
+				"k": "56"
+			},{
+				"k": "57"
+			},{
+				"k": "58"
+			},{
+				"k": "59"
+			},{
+				"k": "6"
+			},{
+				"k": "60"
+			},{
+				"k": "61"
+			},{
+				"k": "62"
+			},{
+				"k": "63"
+			},{
+				"k": "7"
+			},{
+				"k": "8"
+			},{
+				"k": "9"
+			}],
+			"*": {
+				"c": [{
+					"at": 4,
+					"k": "color",
+					"n": "Color"
+				},{
+					"at": 4,
+					"k": "icon",
+					"n": "Color"
+				},{
+					"at": 1,
+					"k": "inv"
+				},{
+					"at": 4,
+					"fl": 34,
+					"k": "mode",
+					"n": "Mode"
+				},{
+					"at": 1,
+					"k": "mute"
+				},{
+					"at": 3,
+					"k": "name"
+				}]
+			},
+			"k": "card"
+		},{
+			"at": 1,
+			"k": "gAlt"
+		},{
+			"keys": [{
+				"k": "0"
+			},{
+				"k": "1"
+			},{
+				"k": "10"
+			},{
+				"k": "11"
+			},{
+				"k": "12"
+			},{
+				"k": "13"
+			},{
+				"k": "14"
+			},{
+				"k": "15"
+			},{
+				"k": "16"
+			},{
+				"k": "17"
+			},{
+				"k": "18"
+			},{
+				"k": "19"
+			},{
+				"k": "2"
+			},{
+				"k": "20"
+			},{
+				"k": "21"
+			},{
+				"k": "22"
+			},{
+				"k": "23"
+			},{
+				"k": "3"
+			},{
+				"k": "4"
+			},{
+				"k": "5"
+			},{
+				"k": "6"
+			},{
+				"k": "7"
+			},{
+				"k": "8"
+			},{
+				"k": "9"
+			}],
+			"*": {
+				"c": [{
+					"at": 1,
+					"k": "+48v",
+					"n": "+48V"
+				},{
+					"at": 2,
+					"k": "gain",
+					"n": "Gain"
+				},{
+					"at": 1,
+					"k": "rcvc"
+				},{
+					"at": 4,
+					"k": "rmt",
+					"n": "Remote"
+				},{
+					"c": [{
+						"at": 4,
+						"k": "color",
+						"n": "Color"
+					},{
+						"at": 4,
+						"k": "icon",
+						"n": "Color"
+					},{
+						"at": 1,
+						"k": "inv"
+					},{
+						"at": 4,
+						"fl": 34,
+						"k": "mode",
+						"n": "Mode"
+					},{
+						"at": 1,
+						"k": "mute"
+					},{
+						"at": 3,
+						"k": "name"
+					}],
+					"k": "source"
+				}]
+			},
+			"k": "local"
+		},{
+			"keys": [{
+				"k": "0"
+			},{
+				"k": "1"
+			},{
+				"k": "10"
+			},{
+				"k": "11"
+			},{
+				"k": "12"
+			},{
+				"k": "13"
+			},{
+				"k": "14"
+			},{
+				"k": "15"
+			},{
+				"k": "16"
+			},{
+				"k": "17"
+			},{
+				"k": "18"
+			},{
+				"k": "19"
+			},{
+				"k": "2"
+			},{
+				"k": "20"
+			},{
+				"k": "21"
+			},{
+				"k": "22"
+			},{
+				"k": "23"
+			},{
+				"k": "24"
+			},{
+				"k": "25"
+			},{
+				"k": "26"
+			},{
+				"k": "27"
+			},{
+				"k": "28"
+			},{
+				"k": "29"
+			},{
+				"k": "3"
+			},{
+				"k": "30"
+			},{
+				"k": "31"
+			},{
+				"k": "32"
+			},{
+				"k": "33"
+			},{
+				"k": "34"
+			},{
+				"k": "35"
+			},{
+				"k": "36"
+			},{
+				"k": "37"
+			},{
+				"k": "38"
+			},{
+				"k": "39"
+			},{
+				"k": "4"
+			},{
+				"k": "40"
+			},{
+				"k": "41"
+			},{
+				"k": "42"
+			},{
+				"k": "43"
+			},{
+				"k": "44"
+			},{
+				"k": "45"
+			},{
+				"k": "46"
+			},{
+				"k": "47"
+			},{
+				"k": "48"
+			},{
+				"k": "49"
+			},{
+				"k": "5"
+			},{
+				"k": "50"
+			},{
+				"k": "51"
+			},{
+				"k": "52"
+			},{
+				"k": "53"
+			},{
+				"k": "54"
+			},{
+				"k": "55"
+			},{
+				"k": "56"
+			},{
+				"k": "57"
+			},{
+				"k": "58"
+			},{
+				"k": "59"
+			},{
+				"k": "6"
+			},{
+				"k": "60"
+			},{
+				"k": "61"
+			},{
+				"k": "62"
+			},{
+				"k": "63"
+			},{
+				"k": "7"
+			},{
+				"k": "8"
+			},{
+				"k": "9"
+			}],
+			"*": {
+				"c": [{
+					"at": 4,
+					"k": "color",
+					"n": "Color"
+				},{
+					"at": 4,
+					"k": "icon",
+					"n": "Color"
+				},{
+					"at": 1,
+					"k": "inv"
+				},{
+					"at": 4,
+					"fl": 34,
+					"k": "mode",
+					"n": "Mode"
+				},{
+					"at": 1,
+					"k": "mute"
+				},{
+					"at": 3,
+					"k": "name"
+				}]
+			},
+			"k": "module"
+		},{
+			"keys": [{
+				"k": "0"
+			},{
+				"k": "1"
+			}],
+			"*": {
+				"c": [{
+					"at": 4,
+					"k": "color",
+					"n": "Color"
+				},{
+					"at": 4,
+					"k": "icon",
+					"n": "Color"
+				},{
+					"at": 1,
+					"k": "inv"
+				},{
+					"at": 1,
+					"k": "mute"
+				},{
+					"at": 3,
+					"k": "name"
+				}]
+			},
+			"k": "osc"
+		},{
+			"keys": [{
+				"k": "0"
+			},{
+				"k": "1"
+			},{
+				"k": "10"
+			},{
+				"k": "11"
+			},{
+				"k": "12"
+			},{
+				"k": "13"
+			},{
+				"k": "14"
+			},{
+				"k": "15"
+			},{
+				"k": "16"
+			},{
+				"k": "17"
+			},{
+				"k": "18"
+			},{
+				"k": "19"
+			},{
+				"k": "2"
+			},{
+				"k": "20"
+			},{
+				"k": "21"
+			},{
+				"k": "22"
+			},{
+				"k": "23"
+			},{
+				"k": "24"
+			},{
+				"k": "25"
+			},{
+				"k": "26"
+			},{
+				"k": "27"
+			},{
+				"k": "28"
+			},{
+				"k": "29"
+			},{
+				"k": "3"
+			},{
+				"k": "30"
+			},{
+				"k": "31"
+			},{
+				"k": "4"
+			},{
+				"k": "5"
+			},{
+				"k": "6"
+			},{
+				"k": "7"
+			},{
+				"k": "8"
+			},{
+				"k": "9"
+			}],
+			"*": {
+				"c": [{
+					"at": 1,
+					"k": "+48v",
+					"n": "+48V"
+				},{
+					"at": 2,
+					"k": "gain",
+					"n": "Gain"
+				},{
+					"at": 1,
+					"k": "rcvc"
+				},{
+					"at": 4,
+					"k": "rmt",
+					"n": "Remote"
+				},{
+					"c": [{
+						"at": 4,
+						"k": "color",
+						"n": "Color"
+					},{
+						"at": 4,
+						"k": "icon",
+						"n": "Color"
+					},{
+						"at": 1,
+						"k": "inv"
+					},{
+						"at": 4,
+						"fl": 34,
+						"k": "mode",
+						"n": "Mode"
+					},{
+						"at": 1,
+						"k": "mute"
+					},{
+						"at": 3,
+						"k": "name"
+					}],
+					"k": "source"
+				}]
+			},
+			"k": "stageConnect"
+		},{
+			"keys": [{
+				"k": "0"
+			},{
+				"k": "1"
+			},{
+				"k": "10"
+			},{
+				"k": "11"
+			},{
+				"k": "12"
+			},{
+				"k": "13"
+			},{
+				"k": "14"
+			},{
+				"k": "15"
+			},{
+				"k": "16"
+			},{
+				"k": "17"
+			},{
+				"k": "18"
+			},{
+				"k": "19"
+			},{
+				"k": "2"
+			},{
+				"k": "20"
+			},{
+				"k": "21"
+			},{
+				"k": "22"
+			},{
+				"k": "23"
+			},{
+				"k": "24"
+			},{
+				"k": "25"
+			},{
+				"k": "26"
+			},{
+				"k": "27"
+			},{
+				"k": "28"
+			},{
+				"k": "29"
+			},{
+				"k": "3"
+			},{
+				"k": "30"
+			},{
+				"k": "31"
+			},{
+				"k": "32"
+			},{
+				"k": "33"
+			},{
+				"k": "34"
+			},{
+				"k": "35"
+			},{
+				"k": "36"
+			},{
+				"k": "37"
+			},{
+				"k": "38"
+			},{
+				"k": "39"
+			},{
+				"k": "4"
+			},{
+				"k": "40"
+			},{
+				"k": "41"
+			},{
+				"k": "42"
+			},{
+				"k": "43"
+			},{
+				"k": "44"
+			},{
+				"k": "45"
+			},{
+				"k": "46"
+			},{
+				"k": "47"
+			},{
+				"k": "5"
+			},{
+				"k": "6"
+			},{
+				"k": "7"
+			},{
+				"k": "8"
+			},{
+				"k": "9"
+			}],
+			"*": {
+				"c": [{
+					"at": 4,
+					"k": "color",
+					"n": "Color"
+				},{
+					"at": 4,
+					"k": "icon",
+					"n": "Color"
+				},{
+					"at": 1,
+					"k": "inv"
+				},{
+					"at": 4,
+					"fl": 34,
+					"k": "mode",
+					"n": "Mode"
+				},{
+					"at": 1,
+					"k": "mute"
+				},{
+					"at": 3,
+					"k": "name"
+				}]
+			},
+			"k": "usb"
+		},{
+			"keys": [{
+				"k": "0"
+			},{
+				"k": "1"
+			},{
+				"k": "2"
+			},{
+				"k": "3"
+			}],
+			"*": {
+				"c": [{
+					"at": 4,
+					"k": "color",
+					"n": "Color"
+				},{
+					"at": 4,
+					"k": "icon",
+					"n": "Color"
+				},{
+					"at": 1,
+					"k": "inv"
+				},{
+					"at": 4,
+					"fl": 34,
+					"k": "mode",
+					"n": "Mode"
+				},{
+					"at": 1,
+					"k": "mute"
+				},{
+					"at": 3,
+					"k": "name"
+				}]
+			},
+			"k": "usbPlayer"
+		},{
+			"keys": [{
+				"k": "0"
+			},{
+				"k": "1"
+			},{
+				"k": "10"
+			},{
+				"k": "11"
+			},{
+				"k": "12"
+			},{
+				"k": "13"
+			},{
+				"k": "14"
+			},{
+				"k": "15"
+			},{
+				"k": "16"
+			},{
+				"k": "17"
+			},{
+				"k": "18"
+			},{
+				"k": "19"
+			},{
+				"k": "2"
+			},{
+				"k": "20"
+			},{
+				"k": "21"
+			},{
+				"k": "22"
+			},{
+				"k": "23"
+			},{
+				"k": "24"
+			},{
+				"k": "25"
+			},{
+				"k": "26"
+			},{
+				"k": "27"
+			},{
+				"k": "28"
+			},{
+				"k": "29"
+			},{
+				"k": "3"
+			},{
+				"k": "30"
+			},{
+				"k": "31"
+			},{
+				"k": "32"
+			},{
+				"k": "33"
+			},{
+				"k": "34"
+			},{
+				"k": "35"
+			},{
+				"k": "36"
+			},{
+				"k": "37"
+			},{
+				"k": "38"
+			},{
+				"k": "39"
+			},{
+				"k": "4"
+			},{
+				"k": "40"
+			},{
+				"k": "41"
+			},{
+				"k": "42"
+			},{
+				"k": "43"
+			},{
+				"k": "44"
+			},{
+				"k": "45"
+			},{
+				"k": "46"
+			},{
+				"k": "47"
+			},{
+				"k": "5"
+			},{
+				"k": "6"
+			},{
+				"k": "7"
+			},{
+				"k": "8"
+			},{
+				"k": "9"
+			}],
+			"*": {
+				"c": [{
+					"at": 4,
+					"k": "color",
+					"n": "Color"
+				},{
+					"at": 4,
+					"k": "icon",
+					"n": "Color"
+				},{
+					"at": 1,
+					"k": "inv"
+				},{
+					"at": 4,
+					"fl": 34,
+					"k": "mode",
+					"n": "Mode"
+				},{
+					"at": 1,
+					"k": "mute"
+				},{
+					"at": 3,
+					"k": "name"
+				},{
+					"c": [{
+						"at": 2,
+						"fl": 39,
+						"k": "grp"
+					},{
+						"at": 4,
+						"k": "lrMode",
+						"n": "LR Mode"
+					},{
+						"at": 2,
+						"fl": 39,
+						"k": "src"
+					},{
+						"at": 4,
+						"k": "tap",
+						"n": "Tap"
+					}],
+					"fl": 34,
+					"k": "usr"
+				}]
+			},
+			"k": "user"
+		}],
+		"fl": 50,
+		"cat": 24,
+		"k": "routing"
+	},{
+		"c": {
+			"at": 4,
+			"fl": 33,
+			"k": "src",
+			"n": "Source"
+		},
+		"k": "rta"
+	},{
+		"c": {
+			"keys": [{
+				"k": "0",
+				"n": "A"
+			},{
+				"k": "1",
+				"n": "B"
+			}],
+			"*": {
+				"c": [{
+					"c": [{
+						"at": 1,
+						"k": "0"
+					},{
+						"at": 1,
+						"k": "1"
+					},{
+						"at": 1,
+						"k": "10"
+					},{
+						"at": 1,
+						"k": "11"
+					},{
+						"at": 1,
+						"k": "12"
+					},{
+						"at": 1,
+						"k": "13"
+					},{
+						"at": 1,
+						"k": "14"
+					},{
+						"at": 1,
+						"k": "15"
+					},{
+						"at": 1,
+						"k": "16"
+					},{
+						"at": 1,
+						"k": "17"
+					},{
+						"at": 1,
+						"k": "18"
+					},{
+						"at": 1,
+						"k": "19"
+					},{
+						"at": 1,
+						"k": "2"
+					},{
+						"at": 1,
+						"k": "20"
+					},{
+						"at": 1,
+						"k": "21"
+					},{
+						"at": 1,
+						"k": "22"
+					},{
+						"at": 1,
+						"k": "23"
+					},{
+						"at": 1,
+						"k": "24"
+					},{
+						"at": 1,
+						"k": "25"
+					},{
+						"at": 1,
+						"k": "26"
+					},{
+						"at": 1,
+						"k": "27"
+					},{
+						"at": 1,
+						"k": "3"
+					},{
+						"at": 1,
+						"k": "4"
+					},{
+						"at": 1,
+						"k": "5"
+					},{
+						"at": 1,
+						"k": "6"
+					},{
+						"at": 1,
+						"k": "7"
+					},{
+						"at": 1,
+						"k": "8"
+					},{
+						"at": 1,
+						"k": "9"
+					}],
+					"k": "dest"
+				},{
+					"c": [{
+						"at": 2,
+						"k": "busDim",
+						"n": "Bus Dim"
+					},{
+						"at": 2,
+						"k": "monDim",
+						"n": "Mon Dim"
+					}],
+					"k": "dim",
+					"n": "Auto Dim"
+				},{
+					"c": [{
+						"at": 4,
+						"k": "mode",
+						"n": "Mode"
+					},{
+						"at": 1,
+						"k": "sLvl",
+						"n": "Use Send Levels"
+					}],
+					"k": "sw",
+					"n": "Mode"
+				},{
+					"at": 1,
+					"fl": 33,
+					"k": "talk"
+				}]
+			},
+			"k": "ch"
+		},
+		"cat": 27,
+		"k": "tb",
+		"n": "Talkback"
+	}],
+	"k": null
+}

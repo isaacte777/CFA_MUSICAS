@@ -1,0 +1,367 @@
+{
+	"items": [{
+		"data": "ufx-ampcab-drums.bin",
+		"modelId": 42,
+		"name": "AmpCab Drums"
+	},{
+		"data": "ufx-ampcab-heavy-gtr.bin",
+		"modelId": 42,
+		"name": "AmpCab Heavy Gtr"
+	},{
+		"data": "ufx-ampcab-light-gtr.bin",
+		"modelId": 42,
+		"name": "AmpCab Light Gtr"
+	},{
+		"data": "ufx-ampcab-percussion.bin",
+		"modelId": 42,
+		"name": "AmpCab Percussion"
+	},{
+		"data": "ufx-ampcab-shout-vox.bin",
+		"modelId": 42,
+		"name": "AmpCab Shout Vox"
+	},{
+		"data": "ufx-dual-harmony-above.bin",
+		"modelId": 35,
+		"name": "Dual Harmony Above"
+	},{
+		"data": "ufx-dual-harmony-below.bin",
+		"modelId": 35,
+		"name": "Dual Harmony Below"
+	},{
+		"data": "ufx-dual-thicken.bin",
+		"modelId": 35,
+		"name": "Dual Thicken"
+	},{
+		"data": "ufx-dual-thirds.bin",
+		"modelId": 35,
+		"name": "Dual Thirds"
+	},{
+		"data": "ufx-gridder-fast.bin",
+		"modelId": 40,
+		"name": "Gridder Fast"
+	},{
+		"data": "ufx-gridder-soft.bin",
+		"modelId": 40,
+		"name": "Gridder Soft"
+	},{
+		"data": "ufx-midi-mono-fast.bin",
+		"modelId": 37,
+		"name": "Midi Mono Fast"
+	},{
+		"data": "ufx-midi-mono-slow.bin",
+		"modelId": 37,
+		"name": "Midi Mono Slow"
+	},{
+		"data": "ufx-midi-poly-narrow.bin",
+		"modelId": 37,
+		"name": "Midi Poly Narrow"
+	},{
+		"data": "ufx-midi-poly-wide.bin",
+		"modelId": 37,
+		"name": "Midi Poly Wide"
+	},{
+		"data": "ufx-plate-acguitar.bin",
+		"modelId": 29,
+		"name": "Plate AcGuitar"
+	},{
+		"data": "ufx-plate-big-kit.bin",
+		"modelId": 29,
+		"name": "Plate Big Kit"
+	},{
+		"data": "ufx-plate-brass.bin",
+		"modelId": 29,
+		"name": "Plate Brass"
+	},{
+		"data": "ufx-plate-dark-glue.bin",
+		"modelId": 29,
+		"name": "Plate Dark Glue"
+	},{
+		"data": "ufx-plate-dark-strings.bin",
+		"modelId": 29,
+		"name": "Plate Dark Strings"
+	},{
+		"data": "ufx-plate-dark-vox.bin",
+		"modelId": 29,
+		"name": "Plate Dark Vox"
+	},{
+		"data": "ufx-plate-drum-chrome.bin",
+		"modelId": 29,
+		"name": "Plate Drum Chrome"
+	},{
+		"data": "ufx-plate-drums.bin",
+		"modelId": 29,
+		"name": "Plate Drums"
+	},{
+		"data": "ufx-plate-echo.bin",
+		"modelId": 29,
+		"name": "Plate Echo"
+	},{
+		"data": "ufx-plate-gold.bin",
+		"modelId": 29,
+		"name": "Plate Gold"
+	},{
+		"data": "ufx-plate-penryn-plate.bin",
+		"modelId": 29,
+		"name": "Plate Penryn Plate"
+	},{
+		"data": "ufx-plate-percussion.bin",
+		"modelId": 29,
+		"name": "Plate Percussion"
+	},{
+		"data": "ufx-plate-snare-chrome.bin",
+		"modelId": 29,
+		"name": "Plate Snare Chrome"
+	},{
+		"data": "ufx-plate-tight-amb.bin",
+		"modelId": 29,
+		"name": "Plate Tight Amb"
+	},{
+		"data": "ufx-plate-vocal-plate.bin",
+		"modelId": 29,
+		"name": "Plate Vocal Plate"
+	},{
+		"data": "ufx-plate-vox-grit.bin",
+		"modelId": 29,
+		"name": "Plate Vox Grit"
+	},{
+		"data": "ufx-plate-vox-intimate.bin",
+		"modelId": 29,
+		"name": "Plate Vox Intimate"
+	},{
+		"data": "ufx-saturator-bass.bin",
+		"modelId": 43,
+		"name": "Saturator Bass"
+	},{
+		"data": "ufx-saturator-bus.bin",
+		"modelId": 43,
+		"name": "Saturator Bus"
+	},{
+		"data": "ufx-saturator-drums.bin",
+		"modelId": 43,
+		"name": "Saturator Drums"
+	},{
+		"data": "ufx-saturator-vocals.bin",
+		"modelId": 43,
+		"name": "Saturator Vocals"
+	},{
+		"data": "ufx-saturator-perc.bin",
+		"modelId": 43,
+		"name": "Saturator Perc"
+	},{
+		"data": "ufx-shifter-12down-5up.bin",
+		"modelId": 36,
+		"name": "Shifter 12Down 5Up"
+	},{
+		"data": "ufx-shifter-5down-3up.bin",
+		"modelId": 36,
+		"name": "Shifter 5Down 3Up"
+	},{
+		"data": "ufx-shifter-doubler-1.bin",
+		"modelId": 36,
+		"name": "Shifter Doubler 1"
+	},{
+		"data": "ufx-shifter-doubler-2.bin",
+		"modelId": 36,
+		"name": "Shifter Doubler 2"
+	},{
+		"data": "ufx-shifter-older.bin",
+		"modelId": 36,
+		"name": "Shifter Older"
+	},{
+		"data": "ufx-shifter-younger.bin",
+		"modelId": 36,
+		"name": "Shifter Younger"
+	},{
+		"data": "ufx-tuner-chromatic.bin",
+		"modelId": 30,
+		"name": "Tuner Chromatic"
+	},{
+		"data": "ufx-tuner-fast.bin",
+		"modelId": 30,
+		"name": "Tuner Fast"
+	},{
+		"data": "ufx-tuner-soft.bin",
+		"modelId": 30,
+		"name": "Tuner Soft"
+	},{
+		"data": "ufx-quad-thicken.bin",
+		"modelId": 34,
+		"name": "Quad Thicken"
+	},{
+		"data": "ufx-quad-full-harmony.bin",
+		"modelId": 34,
+		"name": "Quad Full Harmony"
+	},{
+		"data": "ufx-480-large.bin",
+		"modelId": 28,
+		"name": "480 Large"
+	},{
+		"data": "ufx-480-medium.bin",
+		"modelId": 28,
+		"name": "480 Medium"
+	},{
+		"data": "ufx-brass-hall.bin",
+		"modelId": 28,
+		"name": "Brass Hall"
+	},{
+		"data": "ufx-cathedral.bin",
+		"modelId": 28,
+		"name": "Cathedral"
+	},{
+		"data": "ufx-choral-hf-hall.bin",
+		"modelId": 28,
+		"name": "Choral HF Hall"
+	},{
+		"data": "ufx-drum-hall.bin",
+		"modelId": 28,
+		"name": "Drum Hall"
+	},{
+		"data": "ufx-large-bright-hall.bin",
+		"modelId": 28,
+		"name": "Large Bright Hall"
+	},{
+		"data": "ufx-large-drum-room.bin",
+		"modelId": 28,
+		"name": "Large Drum Room"
+	},{
+		"data": "ufx-medium-bright-hall.bin",
+		"modelId": 28,
+		"name": "Medium Bright Hall"
+	},{
+		"data": "ufx-medium-club.bin",
+		"modelId": 28,
+		"name": "Medium Club"
+	},{
+		"data": "ufx-medium-dark-hall.bin",
+		"modelId": 28,
+		"name": "Medium Dark Hall"
+	},{
+		"data": "ufx-medium-dense-hall.bin",
+		"modelId": 28,
+		"name": "Medium Dense Hall"
+	},{
+		"data": "ufx-musical-theatre.bin",
+		"modelId": 28,
+		"name": "Musical Theatre"
+	},{
+		"data": "ufx-perc-room.bin",
+		"modelId": 28,
+		"name": "Perc Room"
+	},{
+		"data": "ufx-piano-hall.bin",
+		"modelId": 28,
+		"name": "Piano Hall"
+	},{
+		"data": "ufx-piano-room.bin",
+		"modelId": 28,
+		"name": "Piano Room"
+	},{
+		"data": "ufx-room-mic.bin",
+		"modelId": 28,
+		"name": "Room Mic"
+	},{
+		"data": "ufx-small-bright-hall.bin",
+		"modelId": 28,
+		"name": "Small Bright Hall"
+	},{
+		"data": "ufx-small-club.bin",
+		"modelId": 28,
+		"name": "Small Club"
+	},{
+		"data": "ufx-small-dark-hall.bin",
+		"modelId": 28,
+		"name": "Small Dark Hall"
+	},{
+		"data": "ufx-small-dense-hall.bin",
+		"modelId": 28,
+		"name": "Small Dense Hall"
+	},{
+		"data": "ufx-small-natural-hall.bin",
+		"modelId": 28,
+		"name": "Small Natural Hall"
+	},{
+		"data": "ufx-small-wide-hall.bin",
+		"modelId": 28,
+		"name": "Small Wide Hall"
+	},{
+		"data": "ufx-strings-.bin",
+		"modelId": 28,
+		"name": "Strings "
+	},{
+		"data": "ufx-vox-bright-hall.bin",
+		"modelId": 28,
+		"name": "Vox Bright Hall"
+	},{
+		"data": "ufx-vox-intimate.bin",
+		"modelId": 28,
+		"name": "Vox Intimate"
+	},{
+		"data": "ufx-vox-small-hall.bin",
+		"modelId": 28,
+		"name": "Vox Small Hall"
+	},{
+		"data": "ufx-vox-small-theatre-.bin",
+		"modelId": 28,
+		"name": "Vox Small Theatre "
+	},{
+		"data": "ufx-warm-room.bin",
+		"modelId": 28,
+		"name": "Warm Room"
+	},{
+		"data": "ufx-plate-140.bin",
+		"modelId": 29,
+		"name": "Plate 140"
+	},{
+		"data": "ufx-plate-snare-impact.bin",
+		"modelId": 29,
+		"name": "Plate Snare Impact"
+	},{
+		"data": "ufx-plate-vox-large.bin",
+		"modelId": 29,
+		"name": "Plate Vox Large"
+	},{
+		"data": "ufx-ampcab-bass.bin",
+		"modelId": 42,
+		"name": "AmpCab Bass"
+	},{
+		"data": "ufx-empty-rack.bin",
+		"modelId": 0,
+		"name": "Empty Rack"
+	},{
+		"data": "ufx-wood-room.bin",
+		"modelId": 28,
+		"name": "Wood Room"
+	},{
+		"data": "ufx-wood-hall.bin",
+		"modelId": 28,
+		"name": "Wood Hall"
+	},{
+		"data": "ufx-vintage-hall.bin",
+		"modelId": 28,
+		"name": "Vintage Hall"
+	},{
+		"data": "ufx-small-church.bin",
+		"modelId": 28,
+		"name": "Small Church"
+	},{
+		"data": "ufx-gated-snare-hall.bin",
+		"modelId": 28,
+		"name": "Gated Snare Hall"
+	},{
+		"data": "ufx-bright-chamber.bin",
+		"modelId": 28,
+		"name": "Bright Chamber"
+	},{
+		"data": "ufx-vox-studio.bin",
+		"modelId": 28,
+		"name": "Vox Studio"
+	},{
+		"data": "ufx-large-dark-hall.bin",
+		"modelId": 28,
+		"name": "Large Dark Hall"
+	},{
+		"data": "ufx-large-natural-hall.bin",
+		"modelId": 28,
+		"name": "Large Natural Hall"
+	}]
+}

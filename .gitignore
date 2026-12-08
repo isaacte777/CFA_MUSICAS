@@ -37,3 +37,10 @@ backup_supabase_*.json
 backup_*.sql
 backup_*.json
 
+# APK and Decompiled Mobile App Binaries
+*.apk
+decompiled_apk/
+extracted_apk/
+tools/
+debug.keystore
+test-results/
