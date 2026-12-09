@@ -2308,7 +2308,8 @@ code {
     to { opacity: 1; transform: none; }
   }
 
-  .app-footer { padding: 22px 16px calc(20px + env(safe-area-inset-bottom)); }
+  /* Deja espacio abajo para que el botón flotante del asistente no tape el texto */
+  .app-footer { padding: 22px 16px calc(88px + env(safe-area-inset-bottom)); }
 }
 
 /* ── Teléfonos chicos (≤400px) ── */
