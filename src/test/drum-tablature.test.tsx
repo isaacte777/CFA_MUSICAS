@@ -6,6 +6,12 @@ import {
   combineSongLyricsAndDrumTab,
   splitSongLyricsAndDrumTab,
 } from '@/lib/drum-tablature';
+import {
+  buildDrumTabPrompt,
+  cleanSuggestedDrumTab,
+  DRUM_TAB_ASSISTANT_URL,
+  suggestDrumTab,
+} from '@/lib/drum-tablature-ai';
 
 beforeEach(() => {
   localStorage.clear();
@@ -108,5 +114,45 @@ describe('SongLyrics drum mode', () => {
     expect(screen.getByText('Cuan grande es Dios')).toBeInTheDocument();
     expect(screen.getByText(/HH \|x-x-x-x-/)).toBeInTheDocument();
     expect(screen.getByText('Letra y tablatura')).toBeInTheDocument();
+  });
+});
+
+describe('AI drum tablature suggestion', () => {
+  it('cleans markdown fences and builds compact prompt under size limits', () => {
+    const cleaned = cleanSuggestedDrumTab('```txt\nVERSO\nHH |x-x-x-x-|\nSD |----o---|\n```');
+    expect(cleaned).toBe('VERSO\nHH |x-x-x-x-|\nSD |----o---|');
+
+    const prompt = buildDrumTabPrompt({
+      name: 'Admirable',
+      source: "Julio Melgar ft Cristine D'Clario",
+      note: 'C (Do)',
+      lyrics: 'Tono: C\nAm\nNo era nadie\nC  G\nMe hizo uno de su pueblo',
+    });
+    expect(prompt).toContain('Canción: Admirable');
+    expect(prompt).toContain('No era nadie');
+    expect(prompt).not.toContain('Tono: C');
+    expect(prompt.length).toBeLessThanOrEqual(2800);
+  });
+
+  it('requires a song name and sends suggestion request to the assistant worker', async () => {
+    await expect(suggestDrumTab({ name: '   ' })).rejects.toThrow(
+      'Escribe primero el nombre de la canción para sugerir la tablatura.',
+    );
+
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        JSON.stringify({ reply: '```\nVERSO\nHH |x-x-x-x-|\nSD |----o---|\nBD |o---o---|\n```' }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const tab = await suggestDrumTab({ name: 'Admirable', source: 'Julio Melgar' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      DRUM_TAB_ASSISTANT_URL,
+      expect.objectContaining({ method: 'POST' }),
+    );
+    expect(tab).toBe('VERSO\nHH |x-x-x-x-|\nSD |----o---|\nBD |o---o---|');
   });
 });

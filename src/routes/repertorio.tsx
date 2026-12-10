@@ -14,7 +14,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { songLink, type Service } from '@/lib/cfa-data';
-import { ArrowLeft, Download, Library, LockKeyhole, Music2, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, Download, Library, LockKeyhole, Music2, Pencil, Plus, Search, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import {
   recordSavedServices,
   songKey,
@@ -27,6 +27,7 @@ import { useAdminAuth } from '@/components/AdminAuthProvider';
 import { cfaLogoUrl } from '@/lib/brand';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
 import { combineSongLyricsAndDrumTab, MAX_SONG_LYRICS_LENGTH, splitSongLyricsAndDrumTab } from '@/lib/drum-tablature';
+import { suggestDrumTab } from '@/lib/drum-tablature-ai';
 
 export const Route = createFileRoute('/repertorio')({
   head: () => ({
@@ -414,6 +415,21 @@ function SongForm({ song, onCancel, onSave }: { song: LibrarySong | null; onCanc
   const [drumTab, setDrumTab] = useState(initialParts.drumTab);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [suggestingDrumTab, setSuggestingDrumTab] = useState(false);
+
+  async function handleSuggestDrumTab() {
+    if (suggestingDrumTab || busy) return;
+    setError('');
+    setSuggestingDrumTab(true);
+    try {
+      const suggested = await suggestDrumTab({ name, source, note, lyrics });
+      setDrumTab(suggested);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No se pudo sugerir la tablatura.');
+    } finally {
+      setSuggestingDrumTab(false);
+    }
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -444,11 +460,35 @@ function SongForm({ song, onCancel, onSave }: { song: LibrarySong | null; onCanc
         <label>Tonalidad / Nota<input value={note} onChange={e => setNote(e.target.value)} placeholder="Ej. Do Mayor" /></label>
         <label className="song-form-wide">Link (YouTube, Spotify…)<input type="url" value={link} onChange={e => setLink(e.target.value)} placeholder="https://…" /></label>
         <label className="song-form-wide">Letra y acordes<textarea value={lyrics} rows={8} maxLength={MAX_SONG_LYRICS_LENGTH} onChange={e => setLyrics(e.target.value)} placeholder="Pega aquí la letra con sus acordes" /></label>
-        <label className="song-form-wide">Tablatura de batería (opcional)<textarea className="drum-tab-input" value={drumTab} rows={6} maxLength={MAX_SONG_LYRICS_LENGTH} onChange={e => setDrumTab(e.target.value)} placeholder={'Ej.\nVerso\nHH |x-x-x-x-x-x-x-x-|\nSD |----o-------o---|\nBD |o-------o-------|'} /></label>
+        <div className="song-form-wide song-drum-field">
+          <div className="drum-tab-field-head">
+            <label htmlFor="song-drum-tab">Tablatura de batería (opcional)</label>
+            <Button
+              variant="source"
+              size="source"
+              type="button"
+              className="today-btn drum-ai-btn"
+              disabled={suggestingDrumTab || busy}
+              onClick={() => void handleSuggestDrumTab()}
+            >
+              <Sparkles className="icon" />
+              {suggestingDrumTab ? 'Generando…' : 'Sugerir tablatura (IA)'}
+            </Button>
+          </div>
+          <textarea
+            id="song-drum-tab"
+            className="drum-tab-input"
+            value={drumTab}
+            rows={6}
+            maxLength={MAX_SONG_LYRICS_LENGTH}
+            onChange={e => setDrumTab(e.target.value)}
+            placeholder={'Ej.\nVerso\nHH |x-x-x-x-x-x-x-x-|\nSD |----o-------o---|\nBD |o-------o-------|'}
+          />
+        </div>
       </div>
       <div className="song-form-actions">
-        <Button variant="source" size="source" type="button" className="today-btn" disabled={busy} onClick={onCancel}>Cancelar</Button>
-        <Button variant="source" size="source" type="submit" className="primary-btn" disabled={busy}>{busy ? 'Guardando…' : song ? 'Guardar cambios' : 'Agregar al repertorio'}</Button>
+        <Button variant="source" size="source" type="button" className="today-btn" disabled={busy || suggestingDrumTab} onClick={onCancel}>Cancelar</Button>
+        <Button variant="source" size="source" type="submit" className="primary-btn" disabled={busy || suggestingDrumTab}>{busy ? 'Guardando…' : song ? 'Guardar cambios' : 'Agregar al repertorio'}</Button>
       </div>
     </form>
   );
