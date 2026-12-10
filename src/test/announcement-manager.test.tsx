@@ -36,6 +36,6 @@ describe('Announcement manager save errors', () => {
 
     await submitNotice();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Verifica en Lovable que tu cuenta tenga el rol Super Admin');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Verifica en Supabase que tu cuenta tenga el rol Super Admin');
   });
 });

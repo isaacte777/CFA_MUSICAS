@@ -75,7 +75,7 @@ export async function uploadDrumPdfToStorage(file: File): Promise<string> {
 
   if (error) {
     throw new Error(
-      `No se pudo subir al bucket '${DRUM_PDF_BUCKET}' (${error.message}). Crea el bucket público '${DRUM_PDF_BUCKET}' en Lovable/Supabase o pega directamente el enlace del PDF desde Google Drive.`,
+      `No se pudo subir al bucket '${DRUM_PDF_BUCKET}' (${error.message}). Crea el bucket público '${DRUM_PDF_BUCKET}' en Supabase Storage o pega directamente el enlace del PDF desde Google Drive.`,
     );
   }
 
