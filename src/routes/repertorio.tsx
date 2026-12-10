@@ -354,7 +354,7 @@ function SongsTab({
               <div className="song-card-meta">
                 {song.lead && <span><strong>Voces:</strong> {song.lead}</span>}
                 {song.note && <span><strong>Tonalidad:</strong> {song.note}</span>}
-                {(drumTab.trim() || drumPdf.trim()) && <span><strong>Batería:</strong> {drumPdf.trim() && drumTab.trim() ? 'Tablatura + PDF' : drumPdf.trim() ? 'PDF' : 'Tablatura'}</span>}
+                {(drumTab.trim() || drumPdf.trim()) && <span><strong>Batería:</strong> {drumPdf.trim() && drumTab.trim() ? 'Tablatura + Partitura' : drumPdf.trim() ? 'Partitura' : 'Tablatura'}</span>}
                 {songLink(song) && <a className="song-card-link" href={songLink(song) ?? undefined} target="_blank" rel="noopener noreferrer">{song.link}</a>}
               </div>
               {previewText.trim() && (

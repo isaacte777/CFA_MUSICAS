@@ -1,5 +1,24 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('pdfjs-dist', () => ({
+  GlobalWorkerOptions: { workerSrc: '' },
+  getDocument: vi.fn(() => ({
+    promise: Promise.resolve({
+      numPages: 3,
+      getPage: async () => ({
+        getViewport: ({ scale }: { scale: number }) => ({ width: 600 * scale, height: 800 * scale }),
+        render: () => ({ promise: Promise.resolve(), cancel: vi.fn() }),
+      }),
+      destroy: async () => {},
+    }),
+  })),
+}));
+
+vi.mock('pdfjs-dist/build/pdf.worker.min.mjs?url', () => ({
+  default: '/assets/pdf.worker.min.mjs',
+}));
+
 import { SongLyricsButton } from '@/components/SongLyrics';
 import { DrumTabEditor } from '@/components/DrumTabEditor';
 import {
@@ -365,23 +384,38 @@ describe('Drum PDF sheet support', () => {
     });
   });
 
-  it('renders the embedded PDF sheet alongside clean lyrics in Batería mode only', () => {
+  it('renders the custom view-only CFA canvas sheet viewer without PDF chrome or download/edit controls', async () => {
     const packed = combineSongLyricsAndDrumTab(
       'Tono: E\nE     B\nHosanna en las alturas',
       '',
-      'https://drive.google.com/file/d/1AbC_xyz99/view',
+      'https://wsdsbvenudpgfibgyteb.supabase.co/storage/v1/object/public/drum-sheets/hosanna.pdf',
     );
     render(<SongLyricsButton song={{ name: 'Hosanna', source: 'Marco Barrientos', lead: '', note: '', lyrics: packed }} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Ver letra de Hosanna' }));
-    expect(screen.queryByTitle('Partitura PDF de Hosanna')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Partitura de Hosanna' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Herramientas' }));
     fireEvent.click(screen.getByRole('combobox', { name: 'Instrumento' }));
     fireEvent.click(screen.getByRole('option', { name: 'Batería' }));
 
-    const iframe = screen.getByTitle('Partitura PDF de Hosanna');
-    expect(iframe).toHaveAttribute('src', 'https://drive.google.com/file/d/1AbC_xyz99/preview');
+    expect(await screen.findByText('3 páginas')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Partitura de Hosanna' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Página 1 de la partitura')).toBeInTheDocument();
+    expect(screen.queryByText(/PDF/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Abrir PDF/i })).not.toBeInTheDocument();
+    expect(document.querySelector('iframe')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Por página' }));
+    expect(
+      screen.getByText((_, node) => Boolean(node?.classList.contains('cfa-sheet-pager-text')) && node?.textContent === 'Página 1 de 3'),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
+    await waitFor(() =>
+      expect(
+        screen.getByText((_, node) => Boolean(node?.classList.contains('cfa-sheet-pager-text')) && node?.textContent === 'Página 2 de 3'),
+      ).toBeInTheDocument(),
+    );
     expect(screen.getByText('Hosanna en las alturas')).toBeInTheDocument();
   });
 });

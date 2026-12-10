@@ -205,7 +205,7 @@ export function DrumTabEditor({
             }}
           >
             <FileText className="icon" />
-            {pdfValue.trim() ? 'PDF adjunto' : 'Partitura PDF'}
+            {pdfValue.trim() ? 'Partitura adjunta' : 'Adjuntar partitura'}
           </Button>
         </div>
       </div>
@@ -292,19 +292,19 @@ export function DrumTabEditor({
       {(pdfOpen || Boolean(pdfValue.trim())) && (
         <div className="drum-audio-panel">
           <p className="drum-audio-hint">
-            Adjunta la partitura en PDF (por ejemplo de Songsterr o MuseScore) para verla junto con la letra en <strong>Batería</strong>: sube el archivo o pega el enlace público de Google Drive / PDF.
+            Adjunta la partitura de batería (archivo <code>.pdf</code>) para verla integrada en <strong>Batería</strong> junto con la letra, en modo solo lectura.
           </p>
           <div className="drum-pdf-row">
             <label className="drum-audio-input-group drum-pdf-input-wrap">
-              <span>Enlace del PDF (Google Drive, Dropbox o URL directa)</span>
+              <span>Enlace de la partitura (opcional)</span>
               <div className="drum-pdf-input-clear">
                 <input
                   type="url"
                   value={pdfValue}
                   disabled={uploadingPdf}
                   onChange={e => onPdfChange(e.target.value)}
-                  placeholder="https://drive.google.com/file/d/.../view o https://.../partitura.pdf"
-                  aria-label="Enlace del PDF de batería"
+                  placeholder="Se completa automáticamente al subir el archivo"
+                  aria-label="Enlace de la partitura de batería"
                 />
                 {pdfValue.trim() && (
                   <Button
@@ -336,7 +336,7 @@ export function DrumTabEditor({
               onClick={() => pdfFileInputRef.current?.click()}
             >
               <Upload className="icon" />
-              {uploadingPdf ? 'Subiendo PDF…' : 'Subir PDF'}
+              {uploadingPdf ? 'Subiendo partitura…' : 'Subir archivo (.pdf)'}
             </Button>
             <input
               ref={pdfFileInputRef}

@@ -209,7 +209,8 @@
 .drum-tab-empty-note { margin: 0 0 10px; padding: 8px 12px; border: 1px dashed var(--line-strong); border-radius: 10px; background: var(--canvas); color: var(--ink-3); font-size: 13px; line-height: 1.45; }
 .drum-view-bar { display: flex; justify-content: flex-end; margin-bottom: 4px; }
 .drum-view-switch { display: inline-flex; padding: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--canvas); gap: 2px; }
-.drum-view-switch button { border: 0; background: transparent; color: var(--ink-3); font-size: 11px; font-weight: 650; padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+.drum-view-switch button { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--ink-3); font-size: 11px; font-weight: 650; padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+.drum-view-switch button .icon { width: 12px; height: 12px; }
 .drum-view-switch button.is-active { background: var(--song-go); color: var(--paper); }
 .drum-staff-wrap { margin: 4px 0 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); overflow-x: auto; max-width: 100%; }
 .drum-staff-svg { display: block; width: 100%; min-width: 440px; height: auto; }
@@ -227,8 +228,22 @@
 .drum-staff-beam { stroke: var(--ink); stroke-width: 2.8; stroke-linecap: square; }
 .drum-staff-flag { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; }
 .drum-staff-measure-num { fill: var(--ink-3); font-family: var(--font); font-size: 9px; font-weight: 700; }
-.drum-pdf-card { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--paper); margin: 2px 0 10px; }
-.drum-pdf-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--canvas); font-size: 12px; font-weight: 700; color: var(--ink-2); }
-.drum-pdf-head a { display: inline-flex; align-items: center; gap: 5px; color: var(--song-go); text-decoration: none; font-weight: 650; }
-.drum-pdf-head a .icon { width: 13px; height: 13px; }
-.drum-pdf-frame { width: 100%; height: min(56dvh, 520px); border: 0; background: var(--canvas); }
+
+/* Native CFA Músicas view-only canvas sheet viewer (no PDF chrome, no download/edit tools). */
+.cfa-sheet-viewer { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--canvas); margin: 2px 0 12px; user-select: none; -webkit-user-select: none; }
+.cfa-sheet-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.cfa-sheet-info { display: flex; align-items: center; gap: 8px; }
+.cfa-sheet-title { font-size: 12px; font-weight: 750; color: var(--ink); }
+.cfa-sheet-count { font-size: 11px; font-weight: 600; color: var(--ink-3); padding: 2px 8px; border-radius: 999px; background: var(--canvas); border: 1px solid var(--line); }
+.cfa-sheet-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cfa-sheet-zoom { display: inline-flex; align-items: center; gap: 5px; }
+.cfa-sheet-btn { width: 28px !important; height: 28px !important; border-radius: 7px !important; }
+.cfa-sheet-zoom-val { min-width: 40px; text-align: center; font-size: 11px; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.cfa-sheet-pager { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.cfa-sheet-pager-text { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.cfa-sheet-pages { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px; overflow-x: auto; }
+.cfa-sheet-page { position: relative; display: flex; justify-content: center; background: #ffffff; border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-xs); overflow: hidden; max-width: 100%; }
+.cfa-sheet-canvas { display: block; pointer-events: none; }
+.cfa-sheet-page-tag { position: absolute; right: 10px; bottom: 8px; padding: 2px 7px; border-radius: 999px; background: color-mix(in oklab, var(--paper) 90%, transparent); border: 1px solid var(--line); color: var(--ink-3); font-size: 10px; font-weight: 700; pointer-events: none; }
+.cfa-sheet-loading { margin: 18px 0; font-size: 13px; color: var(--ink-3); }
+.cfa-sheet-embed { width: 100%; height: min(60dvh, 560px); border: 0; background: #ffffff; }
