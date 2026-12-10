@@ -6,6 +6,7 @@ import {
   combineSongLyricsAndDrumTab,
   splitSongLyricsAndDrumTab,
 } from '@/lib/drum-tablature';
+import { BASIC_DRUM_PRESETS, parseDrumTabToMeasures } from '@/lib/drum-notation';
 import {
   buildDrumTabPrompt,
   cleanSuggestedDrumTab,
@@ -112,8 +113,27 @@ describe('SongLyrics drum mode', () => {
     expect(screen.queryByRole('combobox', { name: 'Posición del capo' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ver cifra de guitarra de D' })).not.toBeInTheDocument();
     expect(screen.getByText('Cuan grande es Dios')).toBeInTheDocument();
-    expect(screen.getByText(/HH \|x-x-x-x-/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Partitura de batería en compás 4/4' })).toBeInTheDocument();
     expect(screen.getByText('Letra y tablatura')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tablatura' }));
+    expect(screen.getByText(/HH \|x-x-x-x-/)).toBeInTheDocument();
+  });
+
+  it('parses basic drum presets into staff measures with time signatures and beams', () => {
+    for (const preset of BASIC_DRUM_PRESETS) {
+      const measures = parseDrumTabToMeasures(preset.tab.split('\n'));
+      expect(measures).not.toBeNull();
+      expect(measures?.[0]?.timeSignature).toBe(preset.timeSignature);
+    }
+
+    const balada2 = BASIC_DRUM_PRESETS.find(p => p.id === 'balada-2')!;
+    const balada2Measures = parseDrumTabToMeasures(balada2.tab.split('\n'));
+    expect(balada2Measures?.[0]?.lower.some(ev => ev.doubleBeamWithNext || ev.doubleBeamWithPrev)).toBe(true);
+
+    const pop = BASIC_DRUM_PRESETS.find(p => p.id === 'pop')!;
+    const popMeasures = parseDrumTabToMeasures(pop.tab.split('\n'));
+    expect(popMeasures?.[0]?.lower.some(ev => ev.beamedWithNext)).toBe(true);
   });
 });
 

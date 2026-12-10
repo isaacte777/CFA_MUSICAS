@@ -54,7 +54,7 @@ export function buildDrumTabPrompt(input: SuggestDrumTabInput): string {
     'Eres un baterista y director musical de alabanza.',
     'Genera una tablatura ASCII de batería práctica y clara para esta canción.',
     'Usa encabezados de sección (por ejemplo: INTRO, VERSO 1, CORO, PUENTE, FINAL) que coincidan con la estructura de la letra cuando esté disponible.',
-    'Usa notación estándar alineada con líneas como CC |...|, HH |...|, RC |...|, SD |...|, BD |...| (y T1/T2/FT si hay fills).',
+    'Incluye el compás en su propia línea (4/4, 3/4 o 6/8) antes de cada bloque y usa compases alineados de 16 pasos (o 12 para 6/8 o 3/4) con CC |...|, HH |...|, RC |...|, SD |...|, BD |...| (y T1/T2/FT si hay fills).',
     'Responde ÚNICAMENTE con la tablatura y sus encabezados de sección, sin explicaciones, sin introducción ni bloques ```.',
   ].join(' ');
 

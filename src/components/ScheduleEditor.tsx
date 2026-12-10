@@ -6,6 +6,7 @@ import { useAdminAuth } from '@/components/AdminAuthProvider';
 import { normalizeSongSearch, toLibraryInput, toSong, type LibrarySong } from '@/lib/library-data';
 import { useChurchLibrary } from '@/lib/church-library';
 import { combineSongLyricsAndDrumTab, MAX_SONG_LYRICS_LENGTH, splitSongLyricsAndDrumTab } from '@/lib/drum-tablature';
+import { BASIC_DRUM_PRESETS } from '@/lib/drum-notation';
 import { suggestDrumTab } from '@/lib/drum-tablature-ai';
 import type { Service, Song } from '@/lib/cfa-data';
 
@@ -188,33 +189,52 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
                     <div className="ed-drum-tab-field">
                       <div className="drum-tab-field-head">
                         <label className="ed-drum-tab-label" htmlFor={drumInputId}>Tablatura de batería (opcional)</label>
-                        <Button
-                          variant="source"
-                          size="source"
-                          type="button"
-                          className="today-btn drum-ai-btn"
-                          disabled={suggestingRow !== null}
-                          onClick={async () => {
-                            setLibraryError('');
-                            setSuggestingRow(rowKey);
-                            try {
-                              const suggested = await suggestDrumTab({
-                                name: song.name,
-                                source: song.source,
-                                note: song.note,
-                                lyrics: chordLyrics,
-                              });
-                              setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, suggested) });
-                            } catch (cause) {
-                              setLibraryError(cause instanceof Error ? cause.message : 'No se pudo sugerir la tablatura.');
-                            } finally {
-                              setSuggestingRow(null);
-                            }
-                          }}
-                        >
-                          <Sparkles className="icon" />
-                          {isSuggesting ? 'Generando…' : 'Sugerir tablatura (IA)'}
-                        </Button>
+                        <div className="drum-tab-field-actions">
+                          <select
+                            aria-label="Insertar ritmo básico"
+                            className="drum-preset-select"
+                            value=""
+                            disabled={suggestingRow !== null}
+                            onChange={e => {
+                              const preset = BASIC_DRUM_PRESETS.find(item => item.id === e.target.value);
+                              if (!preset) return;
+                              const nextTab = drumTab.trim() ? `${drumTab.replace(/\n+$/, '')}\n\n${preset.tab}` : preset.tab;
+                              setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, nextTab) });
+                            }}
+                          >
+                            <option value="">Ritmos básicos…</option>
+                            {BASIC_DRUM_PRESETS.map(preset => (
+                              <option key={preset.id} value={preset.id}>{preset.label}</option>
+                            ))}
+                          </select>
+                          <Button
+                            variant="source"
+                            size="source"
+                            type="button"
+                            className="today-btn drum-ai-btn"
+                            disabled={suggestingRow !== null}
+                            onClick={async () => {
+                              setLibraryError('');
+                              setSuggestingRow(rowKey);
+                              try {
+                                const suggested = await suggestDrumTab({
+                                  name: song.name,
+                                  source: song.source,
+                                  note: song.note,
+                                  lyrics: chordLyrics,
+                                });
+                                setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, suggested) });
+                              } catch (cause) {
+                                setLibraryError(cause instanceof Error ? cause.message : 'No se pudo sugerir la tablatura.');
+                              } finally {
+                                setSuggestingRow(null);
+                              }
+                            }}
+                          >
+                            <Sparkles className="icon" />
+                            {isSuggesting ? 'Generando…' : 'Sugerir tablatura (IA)'}
+                          </Button>
+                        </div>
                       </div>
                       <textarea id={drumInputId} className="drum-tab-input" aria-label="Tablatura de batería" rows={5} maxLength={MAX_SONG_LYRICS_LENGTH} value={drumTab} placeholder={'Ej.\nVerso\nHH |x-x-x-x-x-x-x-x-|\nSD |----o-------o---|\nBD |o-------o-------|'} onChange={e => setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, e.target.value) })} />
                     </div>

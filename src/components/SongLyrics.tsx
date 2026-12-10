@@ -29,6 +29,8 @@ import { GuitarChordButton } from '@/components/GuitarChordButton';
 import { SongVideoPanel } from '@/components/SongVideoPanel';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { instruments, isInstrument, type Instrument } from '@/lib/instrument-chords';
+import { DrumStaffNotation } from '@/components/DrumStaffNotation';
+import { parseDrumTabToMeasures } from '@/lib/drum-notation';
 import { buildDrumLyricsView, splitSongLyricsAndDrumTab } from '@/lib/drum-tablature';
 import '@/song-transposition.css';
 import '@/components/musician-tools.css';
@@ -114,6 +116,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
   }));
   const [settingsError, setSettingsError] = useState(initialSettings.error);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [drumStyle, setDrumStyle] = useState<'staff' | 'tab'>('staff');
   const [playing, setPlaying] = useState(false);
   const [selectedChord, setSelectedChord] = useState<string | null>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -342,13 +345,24 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
           {isDrums ? (
             drumView && drumView.blocks.length > 0 ? (
               <div className="drum-sheet">
-                {!drumView.hasDrumTab && (
+                {drumView.hasDrumTab ? (
+                  <div className="drum-view-bar">
+                    <div className="drum-view-switch" role="group" aria-label="Formato de batería">
+                      <button type="button" className={drumStyle === 'staff' ? 'is-active' : ''} aria-pressed={drumStyle === 'staff'} onClick={() => setDrumStyle('staff')}>Partitura</button>
+                      <button type="button" className={drumStyle === 'tab' ? 'is-active' : ''} aria-pressed={drumStyle === 'tab'} onClick={() => setDrumStyle('tab')}>Tablatura</button>
+                    </div>
+                  </div>
+                ) : (
                   <p className="drum-tab-empty-note">Aún no se cargó tablatura de batería para esta canción; se muestra la letra sin acordes.</p>
                 )}
                 {drumView.blocks.map((block, index) => {
                   if (block.kind === 'heading') return <h3 className="drum-section-heading" key={index}>{block.text}</h3>;
                   if (block.kind === 'lyric') return <p className="drum-lyric-line" key={index}>{block.text}</p>;
-                  if (block.kind === 'tab') return <pre className="drum-tab-block" key={index}>{block.lines.join('\n')}</pre>;
+                  if (block.kind === 'tab') {
+                    const measures = drumStyle === 'staff' ? parseDrumTabToMeasures(block.lines) : null;
+                    if (measures) return <DrumStaffNotation key={index} measures={measures} />;
+                    return <pre className="drum-tab-block" key={index}>{block.lines.join('\n')}</pre>;
+                  }
                   return <div className="drum-section-spacer" key={index} aria-hidden="true" />;
                 })}
               </div>

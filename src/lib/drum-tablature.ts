@@ -1,3 +1,4 @@
+import { isTimeSignatureLine } from '@/lib/drum-notation';
 import { parseLyrics } from '@/lib/song-transposition';
 
 export const MAX_SONG_LYRICS_LENGTH = 20000;
@@ -88,8 +89,9 @@ function groupDrumContentLines(lines: string[]): DrumViewBlock[] {
     const line = lines[i] ?? '';
     const next = lines[i + 1] ?? '';
     const isCountBeforeTab = DRUM_COUNT_LINE_PATTERN.test(line) && isDrumTabLine(next);
+    const isTimeBeforeTab = Boolean(isTimeSignatureLine(line)) && (isDrumTabLine(next) || (DRUM_COUNT_LINE_PATTERN.test(next) && isDrumTabLine(lines[i + 2] ?? '')));
     const isCountAfterTab = tabBuffer.length > 0 && DRUM_COUNT_LINE_PATTERN.test(line);
-    if (isDrumTabLine(line) || isCountBeforeTab || isCountAfterTab) {
+    if (isDrumTabLine(line) || isCountBeforeTab || isTimeBeforeTab || isCountAfterTab) {
       tabBuffer.push(line);
       continue;
     }

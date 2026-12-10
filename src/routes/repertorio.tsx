@@ -27,6 +27,7 @@ import { useAdminAuth } from '@/components/AdminAuthProvider';
 import { cfaLogoUrl } from '@/lib/brand';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
 import { combineSongLyricsAndDrumTab, MAX_SONG_LYRICS_LENGTH, splitSongLyricsAndDrumTab } from '@/lib/drum-tablature';
+import { BASIC_DRUM_PRESETS } from '@/lib/drum-notation';
 import { suggestDrumTab } from '@/lib/drum-tablature-ai';
 
 export const Route = createFileRoute('/repertorio')({
@@ -463,17 +464,35 @@ function SongForm({ song, onCancel, onSave }: { song: LibrarySong | null; onCanc
         <div className="song-form-wide song-drum-field">
           <div className="drum-tab-field-head">
             <label htmlFor="song-drum-tab">Tablatura de batería (opcional)</label>
-            <Button
-              variant="source"
-              size="source"
-              type="button"
-              className="today-btn drum-ai-btn"
-              disabled={suggestingDrumTab || busy}
-              onClick={() => void handleSuggestDrumTab()}
-            >
-              <Sparkles className="icon" />
-              {suggestingDrumTab ? 'Generando…' : 'Sugerir tablatura (IA)'}
-            </Button>
+            <div className="drum-tab-field-actions">
+              <select
+                aria-label="Insertar ritmo básico"
+                className="drum-preset-select"
+                value=""
+                disabled={suggestingDrumTab || busy}
+                onChange={e => {
+                  const preset = BASIC_DRUM_PRESETS.find(item => item.id === e.target.value);
+                  if (!preset) return;
+                  setDrumTab(current => (current.trim() ? `${current.replace(/\n+$/, '')}\n\n${preset.tab}` : preset.tab));
+                }}
+              >
+                <option value="">Ritmos básicos…</option>
+                {BASIC_DRUM_PRESETS.map(preset => (
+                  <option key={preset.id} value={preset.id}>{preset.label}</option>
+                ))}
+              </select>
+              <Button
+                variant="source"
+                size="source"
+                type="button"
+                className="today-btn drum-ai-btn"
+                disabled={suggestingDrumTab || busy}
+                onClick={() => void handleSuggestDrumTab()}
+              >
+                <Sparkles className="icon" />
+                {suggestingDrumTab ? 'Generando…' : 'Sugerir tablatura (IA)'}
+              </Button>
+            </div>
           </div>
           <textarea
             id="song-drum-tab"
