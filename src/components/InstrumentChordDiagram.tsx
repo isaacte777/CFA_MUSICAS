@@ -3,6 +3,9 @@ import { bassPositions, chordNotes, instrumentLabel, type Instrument } from '@/l
 
 export function InstrumentChordDiagram({ name, instrument }: { name: string; instrument: Instrument }) {
   if (instrument === 'guitar' || instrument === 'electric') return <ChordDiagram name={name} instrumentLabel={instrumentLabel(instrument)} />;
+  if (instrument === 'drums') {
+    return <div className="chord-diagram"><div className="chord-diagram-name">{name}</div><p className="chord-diagram-unavailable">La batería usa tablatura rítmica en lugar de acordes.</p></div>;
+  }
   const chord = chordNotes(name);
   if (!chord) return <div className="chord-diagram"><div className="chord-diagram-name">{name}</div><p className="chord-diagram-unavailable">Sin diagrama disponible para este acorde.</p></div>;
   return <div className="chord-diagram">

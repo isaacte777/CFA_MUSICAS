@@ -29,6 +29,7 @@ import { GuitarChordButton } from '@/components/GuitarChordButton';
 import { SongVideoPanel } from '@/components/SongVideoPanel';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { instruments, isInstrument, type Instrument } from '@/lib/instrument-chords';
+import { buildDrumLyricsView, splitSongLyricsAndDrumTab } from '@/lib/drum-tablature';
 import '@/song-transposition.css';
 import '@/components/musician-tools.css';
 import '@/components/chord-diagram.css';
@@ -147,8 +148,13 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
   const activeSettingsKey = songKey(song);
   const settings = settingsBySong[activeSettingsKey] ?? DEFAULT_SONG_SETTINGS;
   const { semitones, capo, fontSize, speed, instrument } = settings;
-  const video = youtubeId(song), link = songLink(song), lyrics = (song.lyrics ?? '').replace(/^\n+|\n+$/g, '');
+  const video = youtubeId(song), link = songLink(song);
+  const { chordLyrics, drumTab } = splitSongLyricsAndDrumTab(song.lyrics ?? '');
+  const lyrics = chordLyrics.replace(/^\n+|\n+$/g, '');
+  const isDrums = instrument === 'drums';
   const lines = parseLyrics(lyrics), hasChords = lines.some(line => line.chords.length > 0);
+  const drumView = isDrums ? buildDrumLyricsView(lyrics, drumTab) : null;
+  const hasReadingContent = isDrums ? Boolean(drumView?.blocks.length) : Boolean(lyrics);
   const key = originalKey(lyrics), preferFlats = key?.includes('b') ?? lyrics.includes('b');
   const guitarInstrument = instrument === 'guitar' || instrument === 'electric';
   const activeCapo = guitarInstrument ? capo : 0;
@@ -239,7 +245,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
     <div ref={ref} className={`lyrics-modal musician-viewer ${link ? '' : 'no-video'}`} role="dialog" aria-modal="true" aria-labelledby="lyrics-title">
       <header className="lyrics-head">
         <div className="lyrics-heading">
-          <span className="lyrics-eyebrow"><Music2 className="icon" />Letra y acordes</span>
+          <span className="lyrics-eyebrow"><Music2 className="icon" />{isDrums ? 'Letra y tablatura' : 'Letra y acordes'}</span>
           <div className="lyrics-title-row">
             {songs.length > 1 && <Button variant="source" size="source" type="button" className="lyrics-nav-button" aria-label="Canción anterior" title="Canción anterior" disabled={songIndex === 0} onClick={() => selectSong(songIndex - 1)}><ChevronLeft className="icon" /></Button>}
             <div className="lyrics-title-copy">
@@ -269,7 +275,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
               <SelectContent data-musician-instrument-menu className="musician-instrument-menu">{instruments.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          {hasChords && <>
+          {!isDrums && hasChords && <>
             <div className="musician-control-group musician-key-control">
               <span className="musician-control-label"><Music2 className="icon" />Tonalidad</span>
               <div className="musician-control-row">
@@ -302,13 +308,13 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
           </div>
         </div>
 
-        {hasChords && <output className="musician-tone" aria-live="polite">
+        {!isDrums && hasChords && <output className="musician-tone" aria-live="polite">
           <span>Tono original <strong>{key ?? '—'}</strong></span>
           <span><Volume2 className="icon" />Suena en <strong>{currentKey || '—'}</strong></span>
           <span className={activeCapo ? 'has-capo' : ''}><Music2 className="icon" />{activeCapo ? `Capo ${activeCapo} · ` : ''}Acordes en <strong>{playingKey || '—'}</strong></span>
         </output>}
       </section>
-      {lyrics && <div className="musician-scrollbar">
+      {hasReadingContent && <div className="musician-scrollbar">
         <Button variant="source" size="source" type="button" className={`musician-scroll-toggle ${playing ? 'is-playing' : ''}`} aria-label={playing ? 'Pausar desplazamiento' : 'Iniciar desplazamiento'} aria-pressed={playing} onClick={() => { const area = scrollArea(); if (!playing && area && area.scrollTop >= area.scrollHeight - area.clientHeight - 1) area.scrollTop = 0; setPlaying(p => !p); }}>
           {playing ? <Pause /> : <Play />}<span>{playing ? 'Pausar' : 'Auto-scroll'}</span>
         </Button>
@@ -333,7 +339,23 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
           </div>
         </div>}
         <div className="lyrics-text-wrap" ref={textRef} data-font-size={fontSize} onScroll={() => setSelectedChord(null)}>
-          {lyrics
+          {isDrums ? (
+            drumView && drumView.blocks.length > 0 ? (
+              <div className="drum-sheet">
+                {!drumView.hasDrumTab && (
+                  <p className="drum-tab-empty-note">Aún no se cargó tablatura de batería para esta canción; se muestra la letra sin acordes.</p>
+                )}
+                {drumView.blocks.map((block, index) => {
+                  if (block.kind === 'heading') return <h3 className="drum-section-heading" key={index}>{block.text}</h3>;
+                  if (block.kind === 'lyric') return <p className="drum-lyric-line" key={index}>{block.text}</p>;
+                  if (block.kind === 'tab') return <pre className="drum-tab-block" key={index}>{block.lines.join('\n')}</pre>;
+                  return <div className="drum-section-spacer" key={index} aria-hidden="true" />;
+                })}
+              </div>
+            ) : (
+              <div className="lyrics-empty"><span className="lyrics-empty-icon"><ScrollText className="icon" /></span><strong>Aún no se agregó letra ni tablatura de esta canción</strong><span>Cuando un administrador la cargue, va a aparecer aquí.</span></div>
+            )
+          ) : lyrics
             ? hasChords ? <div className="chord-sheet">{lines.map((line, i) => line.chords.length ? <div className="chord-line" key={i}>
               {line.chords[0] && line.chords[0].column > 0 && <span className="chord-segment"><span className="chord-symbol">{line.text.slice(0, line.chords[0].column)}</span><span>{(line.verse ?? '').slice(0, line.chords[0].column)}</span></span>}
               {chordSegments(line).map((segment, j) => { const label = transposeChord(segment.text, chordShift, preferFlats); const id = `${i}-${j}`; return <span className="chord-segment" key={j} style={{ minWidth: `${segment.width}ch` }}><span className="chord-symbol"><GuitarChordButton name={label} instrument={instrument} boundary={textRef.current} open={selectedChord === id} onOpenChange={open => setSelectedChord(c => open ? id : c === id ? null : c)} />{segment.suffix}</span><span>{segment.verse || '\u00a0'}</span></span>; })}

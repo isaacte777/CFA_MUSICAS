@@ -1,0 +1,112 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SongLyricsButton } from '@/components/SongLyrics';
+import {
+  buildDrumLyricsView,
+  combineSongLyricsAndDrumTab,
+  splitSongLyricsAndDrumTab,
+} from '@/lib/drum-tablature';
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  Element.prototype.scrollIntoView = vi.fn();
+  Element.prototype.hasPointerCapture = vi.fn(() => false);
+  Element.prototype.setPointerCapture = vi.fn();
+  Element.prototype.releasePointerCapture = vi.fn();
+});
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  vi.unstubAllGlobals();
+});
+
+describe('Drum tablature helpers', () => {
+  it('round-trips chord lyrics and drum tab through the stored lyrics field', () => {
+    const chordLyrics = 'Tono: E\nVERSO\nE     A\nEres fiel';
+    const drumTab = 'VERSO\nHH |x-x-x-x-|\nSD |----o---|\nBD |o---o---|';
+    const combined = combineSongLyricsAndDrumTab(chordLyrics, drumTab);
+    expect(splitSongLyricsAndDrumTab(combined)).toEqual({ chordLyrics, drumTab });
+  });
+
+  it('leaves chord lyrics untouched when drum tab is empty', () => {
+    const chordLyrics = 'Tono: G\nG  D\nCantamos hoy';
+    expect(combineSongLyricsAndDrumTab(chordLyrics, '   \n  ')).toBe(chordLyrics);
+    expect(splitSongLyricsAndDrumTab(chordLyrics)).toEqual({ chordLyrics, drumTab: '' });
+  });
+
+  it('matches drum tab sections with lyrics and strips chord lines', () => {
+    const chordLyrics = [
+      'Tono: E',
+      'INTRO E F#m',
+      'VERSO 1',
+      'E       F#m',
+      'Eres fiel Señor',
+      'CORO',
+      'A       E',
+      'Cantamos hoy',
+    ].join('\n');
+    const drumTab = [
+      'VERSO 1',
+      'HH |x-x-x-x-|',
+      'SD |----o---|',
+      'BD |o---o---|',
+      '',
+      'CORO',
+      'CC |X-------|',
+      'RC |--x-x-x-|',
+    ].join('\n');
+
+    const view = buildDrumLyricsView(chordLyrics, drumTab);
+    expect(view.hasDrumTab).toBe(true);
+    expect(view.hasLyrics).toBe(true);
+    expect(view.blocks).toEqual([
+      { kind: 'lyric', text: 'Tono: E' },
+      { kind: 'heading', text: 'INTRO' },
+      { kind: 'heading', text: 'VERSO 1' },
+      { kind: 'tab', lines: ['HH |x-x-x-x-|', 'SD |----o---|', 'BD |o---o---|'] },
+      { kind: 'lyric', text: 'Eres fiel Señor' },
+      { kind: 'heading', text: 'CORO' },
+      { kind: 'tab', lines: ['CC |X-------|', 'RC |--x-x-x-|'] },
+      { kind: 'lyric', text: 'Cantamos hoy' },
+    ]);
+  });
+});
+
+describe('SongLyrics drum mode', () => {
+  it('hides drum tab in guitar mode and shows lyrics + drum tab when Batería is selected', () => {
+    const combinedLyrics = combineSongLyricsAndDrumTab(
+      'Tono: D\nVERSO\nD    A\nCuan grande es Dios',
+      'VERSO\nHH |x-x-x-x-x-x-x-x-|\nSD |----o-------o---|\nBD |o-------o-------|',
+    );
+    render(
+      <SongLyricsButton
+        song={{
+          name: 'Cuan grande',
+          source: 'CFA',
+          lead: '',
+          note: '',
+          lyrics: combinedLyrics,
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver letra de Cuan grande' }));
+    expect(screen.queryByText(/HH \|x-x-x-x-/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ver cifra de guitarra de D' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Herramientas' }));
+    expect(screen.getByRole('button', { name: 'Subir medio tono' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Instrumento' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Batería' }));
+
+    expect(screen.queryByRole('button', { name: 'Subir medio tono' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Posición del capo' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ver cifra de guitarra de D' })).not.toBeInTheDocument();
+    expect(screen.getByText('Cuan grande es Dios')).toBeInTheDocument();
+    expect(screen.getByText(/HH \|x-x-x-x-/)).toBeInTheDocument();
+    expect(screen.getByText('Letra y tablatura')).toBeInTheDocument();
+  });
+});

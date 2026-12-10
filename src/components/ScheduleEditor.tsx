@@ -5,6 +5,7 @@ import { SongPicker } from '@/components/SongPicker';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
 import { normalizeSongSearch, toLibraryInput, toSong, type LibrarySong } from '@/lib/library-data';
 import { useChurchLibrary } from '@/lib/church-library';
+import { combineSongLyricsAndDrumTab, MAX_SONG_LYRICS_LENGTH, splitSongLyricsAndDrumTab } from '@/lib/drum-tablature';
 import type { Service, Song } from '@/lib/cfa-data';
 
 type Props = { value: Service; onChange: (next: Service) => void; serviceYear?: number };
@@ -173,10 +174,19 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
               <input className="ed-link" type="url" inputMode="url" aria-label="Link de la canción" value={song.link ?? ''} placeholder="Link (YouTube, Spotify…)" onChange={e => setSong(s, j, { link: e.target.value })} />
               <input className="ed-song-note" aria-label="Nota de la canción" value={song.note} placeholder="Nota / tonalidad" onChange={e => setSong(s, j, { note: e.target.value })} />
               {canSaveGlobalSong && <IconBtn label="Guardar en repertorio global" onClick={() => { setLibraryError(''); void library.saveSong(toLibraryInput(song)).catch(cause => setLibraryError(cause instanceof Error ? cause.message : 'No se pudo guardar en el repertorio.')); }}><Bookmark /></IconBtn>}
-              <details className="ed-lyrics" open={Boolean(song.lyrics) || undefined}>
-                <summary>Letra{song.lyrics?.trim() ? ' · cargada' : ' · sin cargar'}</summary>
-                <textarea aria-label="Letra de la canción" rows={6} maxLength={20000} value={song.lyrics ?? ''} placeholder="Pega aquí la letra de la canción" onChange={e => setSong(s, j, { lyrics: e.target.value })} />
-              </details>
+              {(() => {
+                const { chordLyrics, drumTab } = splitSongLyricsAndDrumTab(song.lyrics ?? '');
+                return (
+                  <details className="ed-lyrics" open={Boolean(song.lyrics) || undefined}>
+                    <summary>Letra{chordLyrics.trim() ? ' · cargada' : ' · sin cargar'}{drumTab.trim() ? ' · batería' : ''}</summary>
+                    <textarea aria-label="Letra de la canción" rows={6} maxLength={MAX_SONG_LYRICS_LENGTH} value={chordLyrics} placeholder="Pega aquí la letra de la canción" onChange={e => setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(e.target.value, drumTab) })} />
+                    <label className="ed-drum-tab-label">
+                      Tablatura de batería (opcional)
+                      <textarea className="drum-tab-input" aria-label="Tablatura de batería" rows={5} maxLength={MAX_SONG_LYRICS_LENGTH} value={drumTab} placeholder={'Ej.\nVerso\nHH |x-x-x-x-x-x-x-x-|\nSD |----o-------o---|\nBD |o-------o-------|'} onChange={e => setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, e.target.value) })} />
+                    </label>
+                  </details>
+                );
+              })()}
               <div className="ed-song-actions">
                 <IconBtn label="Subir" onClick={() => set({ sections: value.sections.map((x, k) => k === s ? { ...x, songs: move(x.songs, j, -1) } : x) })}><ArrowUp /></IconBtn>
                 <IconBtn label="Bajar" onClick={() => set({ sections: value.sections.map((x, k) => k === s ? { ...x, songs: move(x.songs, j, 1) } : x) })}><ArrowDown /></IconBtn>

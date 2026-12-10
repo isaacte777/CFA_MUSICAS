@@ -5,6 +5,7 @@ export const instruments = [
   { value: 'guitar', label: 'Guitarra' },
   { value: 'bass', label: 'Bajo' },
   { value: 'piano', label: 'Piano' },
+  { value: 'drums', label: 'Batería' },
 ] as const;
 export type Instrument = typeof instruments[number]['value'] | 'electric';
 export function isInstrument(value: string): value is Instrument {
