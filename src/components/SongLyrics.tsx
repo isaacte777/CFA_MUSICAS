@@ -26,7 +26,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { chordSegments, originalKey, parseLyrics, transposeChord, transposeKeyLine } from '@/lib/song-transposition';
 import { capoFrets, capoLabel, capoTransposition, musicianKeys, scrollPosition } from '@/lib/musician-viewer';
 import { GuitarChordButton } from '@/components/GuitarChordButton';
-import { SongVideoPanel } from '@/components/SongVideoPanel';
+import { SongVideoPanel, type YouTubePlaybackState } from '@/components/SongVideoPanel';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { instruments, isInstrument, type Instrument } from '@/lib/instrument-chords';
 import { DrumStaffNotation } from '@/components/DrumStaffNotation';
@@ -119,6 +119,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
   const [settingsError, setSettingsError] = useState(initialSettings.error);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [drumStyle, setDrumStyle] = useState<'staff' | 'tab'>('staff');
+  const [youtubePlayback, setYoutubePlayback] = useState<YouTubePlaybackState>({ playing: false, currentTime: 0 });
   const [playing, setPlaying] = useState(false);
   const [selectedChord, setSelectedChord] = useState<string | null>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -173,6 +174,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
   useEffect(() => {
     setPlaying(false);
     setSelectedChord(null);
+    setYoutubePlayback({ playing: false, currentTime: 0 });
     if (textRef.current) textRef.current.scrollTop = 0;
   }, [songIndex]);
 
@@ -336,7 +338,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
       <div className="lyrics-body" ref={bodyRef} onWheel={() => setPlaying(false)} onTouchStart={onLyricsTouchStart} onTouchEnd={onLyricsTouchEnd} onTouchCancel={() => { swipeStart.current = null; }}>
         {link && <div className="lyrics-media">
           {video
-            ? <SongVideoPanel video={video} name={song.name} />
+            ? <SongVideoPanel video={video} name={song.name} onPlaybackChange={setYoutubePlayback} />
             : <p className="lyrics-novideo">El enlace de esta canción no es de YouTube, así que no se puede reproducir aquí.</p>}
           <div className="lyrics-meta">
             {song.lead && <span className="lyrics-chip"><strong>Voces</strong>{song.lead}</span>}
@@ -349,7 +351,11 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
             (drumView && drumView.blocks.length > 0) || drumPdfLinks ? (
               <div className="drum-sheet">
                 {drumPdfLinks && (
-                  <DrumSheetPagesViewer links={drumPdfLinks} songName={song.name} />
+                  <DrumSheetPagesViewer
+                    links={drumPdfLinks}
+                    songName={song.name}
+                    youtubePlayback={video ? youtubePlayback : undefined}
+                  />
                 )}
                 {drumView?.hasDrumTab ? (
                   <div className="drum-view-bar">

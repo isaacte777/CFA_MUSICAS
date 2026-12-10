@@ -6,8 +6,23 @@ vi.mock('pdfjs-dist', () => ({
   getDocument: vi.fn(() => ({
     promise: Promise.resolve({
       numPages: 3,
-      getPage: async () => ({
+      getPage: async (pageNumber: number) => ({
         getViewport: ({ scale }: { scale: number }) => ({ width: 600 * scale, height: 800 * scale }),
+        getTextContent: async () => ({
+          items:
+            pageNumber === 1
+              ? [
+                  { str: '= 146', transform: [1, 0, 0, 1, 70, 740], width: 30, height: 10 },
+                  { str: '1', transform: [1, 0, 0, 1, 40, 700], width: 6, height: 8 },
+                  { str: '1', transform: [1, 0, 0, 1, 52, 680], width: 10, height: 18 },
+                  { str: '8', transform: [1, 0, 0, 1, 52, 660], width: 10, height: 18 },
+                  { str: '2', transform: [1, 0, 0, 1, 140, 700], width: 6, height: 8 },
+                  { str: '4', transform: [1, 0, 0, 1, 160, 680], width: 10, height: 18 },
+                  { str: '4', transform: [1, 0, 0, 1, 160, 660], width: 10, height: 18 },
+                  { str: '3', transform: [1, 0, 0, 1, 300, 700], width: 6, height: 8 },
+                ]
+              : [],
+        }),
         render: () => ({ promise: Promise.resolve(), cancel: vi.fn() }),
       }),
       destroy: async () => {},
@@ -28,6 +43,7 @@ import {
   splitSongLyricsAndDrumTab,
 } from '@/lib/drum-tablature';
 import { resolveDrumPdfLinks } from '@/lib/drum-pdf';
+import { computePlayheadAtTime, extractSheetMeasuresFromPages } from '@/lib/drum-playhead';
 import { BASIC_DRUM_PRESETS, parseDrumTabToMeasures } from '@/lib/drum-notation';
 import {
   buildDrumTabPrompt,
@@ -417,5 +433,55 @@ describe('Drum PDF sheet support', () => {
       ).toBeInTheDocument(),
     );
     expect(screen.getByText('Hosanna en las alturas')).toBeInTheDocument();
+  });
+
+  it('extracts Songsterr BPM, 1/8 + 4/4 measures, and moves the green playhead cursor', async () => {
+    const extracted = extractSheetMeasuresFromPages([
+      {
+        pageIndex: 0,
+        width: 600,
+        height: 800,
+        items: [
+          { str: '= 146', x: 70, yTop: 60, width: 30, height: 10 },
+          { str: '1', x: 40, yTop: 100, width: 6, height: 8 },
+          { str: '1', x: 52, yTop: 112, width: 10, height: 18 },
+          { str: '8', x: 52, yTop: 128, width: 10, height: 18 },
+          { str: '2', x: 140, yTop: 100, width: 6, height: 8 },
+          { str: '4', x: 160, yTop: 112, width: 10, height: 18 },
+          { str: '4', x: 160, yTop: 128, width: 10, height: 18 },
+          { str: '3', x: 300, yTop: 100, width: 6, height: 8 },
+        ],
+      },
+    ]);
+
+    expect(extracted.bpm).toBe(146);
+    expect(extracted.measures).toHaveLength(3);
+    expect(extracted.measures[0]?.beats).toBe(0.5);
+    expect(extracted.measures[1]?.beats).toBe(4);
+    expect(extracted.measures[2]?.startBeat).toBe(4.5);
+
+    const pos1 = computePlayheadAtTime(extracted.measures, 146, 0.1);
+    expect(pos1?.measureNumber).toBe(1);
+
+    // At 146 BPM, 0.5 beat pickup = ~0.205s, so at 0.5s we are inside measure 2.
+    const pos2 = computePlayheadAtTime(extracted.measures, 146, 0.5);
+    expect(pos2?.measureNumber).toBe(2);
+    expect(pos2!.xNorm).toBeGreaterThan(extracted.measures[1]!.xStartNorm);
+    expect(pos2!.xNorm).toBeLessThan(extracted.measures[1]!.xEndNorm);
+
+    const packed = combineSongLyricsAndDrumTab(
+      'Tono: E\nE     B\nHosanna en las alturas',
+      '',
+      'https://wsdsbvenudpgfibgyteb.supabase.co/storage/v1/object/public/drum-sheets/hosanna.pdf',
+    );
+    render(<SongLyricsButton song={{ name: 'Hosanna playhead', source: 'Marco Barrientos', lead: '', note: '', lyrics: packed }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver letra de Hosanna playhead' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Herramientas' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Instrumento' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Batería' }));
+
+    await screen.findByText('146');
+    fireEvent.click(screen.getByRole('button', { name: 'Iniciar cursor' }));
+    expect(await screen.findByLabelText(/Cursor en compás/)).toBeInTheDocument();
   });
 });

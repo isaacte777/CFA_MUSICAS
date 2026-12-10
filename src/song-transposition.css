@@ -244,6 +244,16 @@
 .cfa-sheet-pages { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px; overflow-x: auto; }
 .cfa-sheet-page { position: relative; display: flex; justify-content: center; background: #ffffff; border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-xs); overflow: hidden; max-width: 100%; }
 .cfa-sheet-canvas { display: block; pointer-events: none; }
+.cfa-sheet-playhead { position: absolute; width: 10px; border: 2px solid #16a34a; border-radius: 999px; background: color-mix(in oklab, #22c55e 18%, transparent); box-shadow: 0 0 10px color-mix(in oklab, #22c55e 35%, transparent); transform: translateX(-50%); pointer-events: none; z-index: 2; }
+.cfa-sheet-playhead-dot { position: absolute; top: -4px; left: 50%; width: 7px; height: 7px; border-radius: 50%; background: #16a34a; transform: translateX(-50%); }
+.cfa-sheet-measure-badge { font-size: 11px; font-weight: 700; color: #15803d; padding: 2px 8px; border-radius: 999px; background: color-mix(in oklab, #22c55e 14%, var(--paper)); border: 1px solid color-mix(in oklab, #16a34a 35%, var(--line)); font-variant-numeric: tabular-nums; }
+.cfa-sheet-sync-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 7px 14px; border-bottom: 1px solid var(--line); background: var(--canvas); }
+.cfa-sync-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.cfa-sync-play { min-width: 120px; height: 30px !important; padding: 0 10px !important; font-size: 12px !important; border-radius: 8px !important; }
+.cfa-sync-label { font-size: 10px; font-weight: 750; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.04em; margin-right: 2px; }
+.cfa-sync-val { min-width: 30px; text-align: center; font-size: 12.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cfa-sync-tap { height: 28px !important; padding: 0 9px !important; font-size: 11.5px !important; gap: 5px; border-radius: 7px !important; }
+.cfa-sheet-btn.is-active { border-color: var(--accent) !important; background: var(--accent-soft) !important; color: var(--song-go) !important; }
 .cfa-sheet-page-tag { position: absolute; right: 10px; bottom: 8px; padding: 2px 7px; border-radius: 999px; background: color-mix(in oklab, var(--paper) 90%, transparent); border: 1px solid var(--line); color: var(--ink-3); font-size: 10px; font-weight: 700; pointer-events: none; }
 .cfa-sheet-loading { margin: 18px 0; font-size: 13px; color: var(--ink-3); }
 .cfa-sheet-embed { width: 100%; height: min(60dvh, 560px); border: 0; background: #ffffff; }
