@@ -52,10 +52,10 @@ export function buildDrumTabPrompt(input: SuggestDrumTabInput): string {
 
   const instructions = [
     'Eres un baterista y director musical de alabanza.',
-    'Genera una tablatura ASCII de batería práctica y clara para esta canción.',
-    'Usa encabezados de sección (por ejemplo: INTRO, VERSO 1, CORO, PUENTE, FINAL) que coincidan con la estructura de la letra cuando esté disponible.',
-    'Incluye el compás en su propia línea (4/4, 3/4 o 6/8) antes de cada bloque y usa compases alineados de 16 pasos (o 12 para 6/8 o 3/4) con CC |...|, HH |...|, RC |...|, SD |...|, BD |...| (y T1/T2/FT si hay fills).',
-    'Responde ÚNICAMENTE con la tablatura y sus encabezados de sección, sin explicaciones, sin introducción ni bloques ```.',
+    'Genera una guía de batería ordenada que muestre la partitura de cada sección Y exactamente dónde cae cada golpe, redoble o cambio sobre la letra (igual que un cifrado de acordes).',
+    'Para cada sección (INTRO, VERSO 1, CORO, PUENTE, FINAL): 1) escribe el compás en su línea (4/4, 3/4 o 6/8) seguido de un patrón completo de 16 pasos (o 12 para 6/8 o 3/4) con CC |...|, HH |...|, RC |...|, SD |...|, BD |...| (evita compases casi vacíos).',
+    '2) Si hay letra debajo de esa sección, incluye las líneas de la letra marcando entre corchetes justo antes de la palabra/sílaba exacta dónde entra un golpe o cambio, por ejemplo: [Crash]Fue por amor / Que te entre[Redoble]gaste / [Ride]Contigo estoy crucificado.',
+    'Responde ÚNICAMENTE con la guía ordenada (secciones, compases y letra con marcas entre corchetes), sin explicaciones, sin saludo ni bloques ```.',
   ].join(' ');
 
   let prompt = `${instructions}\n\n${header}${outline ? `\n\nEstructura y letra:\n${outline}` : ''}`;

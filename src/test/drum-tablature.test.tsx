@@ -79,6 +79,52 @@ describe('Drum tablature helpers', () => {
       { kind: 'lyric', text: 'Cantamos hoy' },
     ]);
   });
+
+  it('aligns inline drum cues with syllables and maps unmatched sections to stanzas', () => {
+    const cuedChart = [
+      'VERSO',
+      '4/4',
+      'HH |x-x-x-x-x-x-x-x-|',
+      'SD |----o-------o---|',
+      'BD |o-------o-------|',
+      '[Crash]Fue por amor',
+      'Que te entre[Redoble]gaste',
+    ].join('\n');
+
+    const cuedView = buildDrumLyricsView('Tono: Db\nFue por amor', cuedChart);
+    expect(cuedView.blocks).toEqual([
+      { kind: 'heading', text: 'VERSO' },
+      { kind: 'tab', lines: ['4/4', 'HH |x-x-x-x-x-x-x-x-|', 'SD |----o-------o---|', 'BD |o-------o-------|'] },
+      { kind: 'cued-lyric', segments: [{ cue: 'Crash', text: 'Fue por amor' }] },
+      { kind: 'cued-lyric', segments: [{ cue: '', text: 'Que te entre' }, { cue: 'Redoble', text: 'gaste' }] },
+    ]);
+
+    const stanzaLyrics = [
+      'Tono: Db',
+      'Fue por amor',
+      'Que te entregaste',
+      '',
+      'Contigo estoy crucificado',
+    ].join('\n');
+    const sectionOnlyTab = [
+      'VERSO',
+      'HH |x-x-x-x-|',
+      'CORO',
+      'RC |x-x-x-x-|',
+    ].join('\n');
+    const stanzaView = buildDrumLyricsView(stanzaLyrics, sectionOnlyTab);
+    expect(stanzaView.blocks.map(b => (b.kind === 'heading' ? `H:${b.text}` : b.kind))).toEqual([
+      'lyric',
+      'H:VERSO',
+      'tab',
+      'lyric',
+      'lyric',
+      'spacer',
+      'H:CORO',
+      'tab',
+      'lyric',
+    ]);
+  });
 });
 
 describe('SongLyrics drum mode', () => {

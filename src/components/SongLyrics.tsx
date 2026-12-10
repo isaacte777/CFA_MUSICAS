@@ -357,6 +357,20 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
                 )}
                 {drumView.blocks.map((block, index) => {
                   if (block.kind === 'heading') return <h3 className="drum-section-heading" key={index}>{block.text}</h3>;
+                  if (block.kind === 'cued-lyric') {
+                    return (
+                      <div className="drum-cued-line" key={index}>
+                        {block.segments.map((segment, segIdx) => (
+                          <span className="drum-cue-segment" key={segIdx}>
+                            <span className="drum-cue-label">
+                              {segment.cue ? <span className="drum-cue-badge">{segment.cue}</span> : '\u00a0'}
+                            </span>
+                            <span className="drum-cue-lyric">{segment.text || '\u00a0'}</span>
+                          </span>
+                        ))}
+                      </div>
+                    );
+                  }
                   if (block.kind === 'lyric') return <p className="drum-lyric-line" key={index}>{block.text}</p>;
                   if (block.kind === 'tab') {
                     const measures = drumStyle === 'staff' ? parseDrumTabToMeasures(block.lines) : null;

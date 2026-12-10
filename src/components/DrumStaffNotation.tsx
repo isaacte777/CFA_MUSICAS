@@ -1,23 +1,23 @@
 import type { DrumHit, DrumMeasure, DrumStepEvent, DrumTimeSignature, DrumVoiceId } from '@/lib/drum-notation';
 
-const STAFF_TOP = 20;
+const STAFF_TOP = 32;
 const LINE_GAP = 8;
-const ROW_HEIGHT = 78;
+const ROW_HEIGHT = 96;
 const VIEW_WIDTH = 640;
 const MEASURES_PER_ROW = 2;
-const UPPER_BEAM_Y = 5;
-const LOWER_BEAM_Y = 67;
+const UPPER_BEAM_Y = 6;
+const LOWER_BEAM_Y = 82;
 
 const VOICE_Y: Record<DrumVoiceId, number> = {
-  CC: 12,
-  HH: 16,
-  RC: 20,
-  T1: 24,
-  T2: 28,
-  SD: 32,
-  FT: 40,
-  BD: 48,
-  HF: 56,
+  CC: 24,
+  HH: 28,
+  RC: 32,
+  T1: 36,
+  T2: 40,
+  SD: 44,
+  FT: 52,
+  BD: 60,
+  HF: 68,
 };
 
 function isCymbalVoice(voice: DrumVoiceId): boolean {
@@ -65,6 +65,7 @@ function renderVoiceLayer(
   measureX: number,
   measureWidth: number,
   totalSteps: number,
+  timeSignature: DrumTimeSignature,
   direction: 'up' | 'down',
 ) {
   if (!events.length) return null;
@@ -74,9 +75,12 @@ function renderVoiceLayer(
   const stepX = (step: number) => measureX + padLeft + (step / Math.max(1, totalSteps)) * usableWidth;
 
   const elements: React.ReactNode[] = [];
-  const stemOffset = direction === 'up' ? 3.7 : -3.7;
+  const stemOffset = direction === 'up' ? 3.8 : -3.8;
   const beamY = direction === 'up' ? UPPER_BEAM_Y : LOWER_BEAM_Y;
   const secondBeamY = direction === 'up' ? UPPER_BEAM_Y + 4.5 : LOWER_BEAM_Y - 4.5;
+  const beatsPerBar = timeSignature === '3/4' ? 3 : timeSignature === '2/4' || timeSignature === '6/8' ? 2 : 4;
+  const beatSize = Math.max(1, totalSteps / beatsPerBar);
+  const sixteenthLimit = beatSize / 2;
 
   for (let i = 0; i < events.length; i++) {
     const ev = events[i]!;
@@ -84,11 +88,32 @@ function renderVoiceLayer(
     const stemX = x + stemOffset;
     const ys = ev.hits.map(hit => VOICE_Y[hit.voice]);
     const anchorY = direction === 'up' ? Math.max(...ys) : Math.min(...ys);
+    const isIsolatedShort = !ev.beamedWithPrev && !ev.beamedWithNext && ev.durationSteps < beatSize && beatSize > 1;
+    const needsPartialDouble = (ev.beamedWithPrev || ev.beamedWithNext) && !ev.doubleBeamWithPrev && !ev.doubleBeamWithNext && ev.durationSteps < sixteenthLimit;
 
     elements.push(
       <g key={`ev-${direction}-${ev.step}`}>
         {ev.hits.map((hit, hitIdx) => renderHitNotehead(hit, x, `hit-${direction}-${ev.step}-${hitIdx}`))}
         <line className="drum-staff-stem" x1={stemX} x2={stemX} y1={anchorY} y2={beamY} />
+        {isIsolatedShort && (
+          <path
+            className="drum-staff-flag"
+            d={
+              direction === 'up'
+                ? `M ${stemX} ${beamY} q 6 4 4 11`
+                : `M ${stemX} ${beamY} q 6 -4 4 -11`
+            }
+          />
+        )}
+        {needsPartialDouble && (
+          <line
+            className="drum-staff-beam"
+            x1={ev.beamedWithPrev && !ev.beamedWithNext ? stemX - 7 : stemX}
+            x2={ev.beamedWithPrev && !ev.beamedWithNext ? stemX : stemX + 7}
+            y1={secondBeamY}
+            y2={secondBeamY}
+          />
+        )}
       </g>,
     );
 
@@ -154,8 +179,8 @@ export function DrumStaffNotation({ measures }: { measures: DrumMeasure[] }) {
 
                 return (
                   <g key={`m-${rowIdx}-${mIdx}`}>
-                    {renderVoiceLayer(measure.upper, mX, measureWidth, measure.totalSteps, 'up')}
-                    {renderVoiceLayer(measure.lower, mX, measureWidth, measure.totalSteps, 'down')}
+                    {renderVoiceLayer(measure.upper, mX, measureWidth, measure.totalSteps, measure.timeSignature, 'up')}
+                    {renderVoiceLayer(measure.lower, mX, measureWidth, measure.totalSteps, measure.timeSignature, 'down')}
                     {isFinalMeasure ? (
                       <>
                         <line className="drum-staff-bar" x1={endX - 4.5} x2={endX - 4.5} y1={STAFF_TOP} y2={STAFF_TOP + 4 * LINE_GAP} />
