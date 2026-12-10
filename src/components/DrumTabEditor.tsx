@@ -1,7 +1,8 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { AudioLines, Sparkles, Upload } from 'lucide-react';
+import { AudioLines, FileText, Sparkles, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BASIC_DRUM_PRESETS } from '@/lib/drum-notation';
+import { uploadDrumPdfToStorage } from '@/lib/drum-pdf';
 import { MAX_SONG_LYRICS_LENGTH } from '@/lib/drum-tablature';
 import { suggestDrumTab } from '@/lib/drum-tablature-ai';
 import {
@@ -13,6 +14,7 @@ type Props = {
   id: string;
   labelClassName?: string | undefined;
   value: string;
+  pdfValue: string;
   chordLyrics: string;
   songName: string;
   songSource?: string | undefined;
@@ -20,6 +22,7 @@ type Props = {
   songLink?: string | undefined;
   disabled?: boolean;
   onChange: (nextDrumTab: string) => void;
+  onPdfChange: (nextPdfUrl: string) => void;
   onBusyChange?: ((busy: boolean) => void) | undefined;
   onError?: ((message: string) => void) | undefined;
 };
@@ -28,6 +31,7 @@ export function DrumTabEditor({
   id,
   labelClassName,
   value,
+  pdfValue,
   chordLyrics,
   songName,
   songSource,
@@ -35,28 +39,35 @@ export function DrumTabEditor({
   songLink,
   disabled = false,
   onChange,
+  onPdfChange,
   onBusyChange,
   onError,
 }: Props) {
   const [suggesting, setSuggesting] = useState(false);
   const [audioOpen, setAudioOpen] = useState(false);
+  const [pdfOpen, setPdfOpen] = useState(() => Boolean(pdfValue.trim()));
   const [transcribing, setTranscribing] = useState(false);
+  const [uploadingPdf, setUploadingPdf] = useState(false);
   const [serverUrl, setServerUrl] = useState(() => defaultTranscriberUrl());
   const [apiKey, setApiKey] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
+  const [pdfStatus, setPdfStatus] = useState('');
   const [localError, setLocalError] = useState('');
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [pdfError, setPdfError] = useState('');
+  const audioFileInputRef = useRef<HTMLInputElement>(null);
+  const pdfFileInputRef = useRef<HTMLInputElement>(null);
 
-  const busy = disabled || suggesting || transcribing;
+  const busy = disabled || suggesting || transcribing || uploadingPdf;
 
-  function reportError(message: string) {
+  function reportAudioError(message: string) {
     setLocalError(message);
     onError?.(message);
   }
 
-  function setWorking(kind: 'ai' | 'audio', active: boolean) {
+  function setWorking(kind: 'ai' | 'audio' | 'pdf', active: boolean) {
     if (kind === 'ai') setSuggesting(active);
-    else setTranscribing(active);
+    else if (kind === 'audio') setTranscribing(active);
+    else setUploadingPdf(active);
     onBusyChange?.(active);
   }
 
@@ -75,7 +86,7 @@ export function DrumTabEditor({
       });
       onChange(suggested);
     } catch (cause) {
-      reportError(cause instanceof Error ? cause.message : 'No se pudo sugerir la tablatura.');
+      reportAudioError(cause instanceof Error ? cause.message : 'No se pudo sugerir la tablatura.');
     } finally {
       setWorking('ai', false);
     }
@@ -100,16 +111,34 @@ export function DrumTabEditor({
         `Listo: ${result.bpm} BPM · ${result.timeSignature}${result.barsAnalyzed ? ` · ${result.barsAnalyzed} compases analizados` : ''}`,
       );
     } catch (cause) {
-      reportError(cause instanceof Error ? cause.message : 'No se pudo transcribir el audio.');
+      reportAudioError(cause instanceof Error ? cause.message : 'No se pudo transcribir el audio.');
     } finally {
       setWorking('audio', false);
     }
   }
 
-  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+  function handleAudioFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (file) void runTranscription(file);
+  }
+
+  async function handlePdfFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || busy) return;
+    setPdfError('');
+    setPdfStatus('');
+    setWorking('pdf', true);
+    try {
+      const url = await uploadDrumPdfToStorage(file);
+      onPdfChange(url);
+      setPdfStatus(`PDF subido: ${file.name}`);
+    } catch (cause) {
+      setPdfError(cause instanceof Error ? cause.message : 'No se pudo subir el archivo PDF.');
+    } finally {
+      setWorking('pdf', false);
+    }
   }
 
   return (
@@ -154,7 +183,7 @@ export function DrumTabEditor({
             type="button"
             className={`today-btn drum-ai-btn ${audioOpen ? 'is-active' : ''}`}
             aria-expanded={audioOpen}
-            disabled={disabled || suggesting}
+            disabled={disabled || suggesting || uploadingPdf}
             onClick={() => {
               setAudioOpen(open => !open);
               setLocalError('');
@@ -163,17 +192,32 @@ export function DrumTabEditor({
             <AudioLines className="icon" />
             Sacar del audio
           </Button>
+          <Button
+            variant="source"
+            size="source"
+            type="button"
+            className={`today-btn drum-ai-btn ${pdfOpen || pdfValue.trim() ? 'is-active' : ''}`}
+            aria-expanded={pdfOpen}
+            disabled={disabled || suggesting || transcribing}
+            onClick={() => {
+              setPdfOpen(open => !open);
+              setPdfError('');
+            }}
+          >
+            <FileText className="icon" />
+            {pdfValue.trim() ? 'PDF adjunto' : 'Partitura PDF'}
+          </Button>
         </div>
       </div>
 
       {audioOpen && (
         <div className="drum-audio-panel">
           <p className="drum-audio-hint">
-            Conecta tu servidor Python (<code>drum-transcriber</code> en Hugging Face / Docker) para aislar la batería con Demucs desde YouTube o un MP3/WAV.
+            Requiere desplegar <code>drum-transcriber</code> (Hugging Face / Docker). Pega aquí la <strong>URL de ese servidor</strong> (no el link de YouTube; el link de YouTube va en el campo Link de la canción).
           </p>
           <div className="drum-audio-config">
             <label className="drum-audio-input-group">
-              <span>URL del analizador</span>
+              <span>URL del analizador Python</span>
               <input
                 type="url"
                 value={serverUrl}
@@ -201,8 +245,7 @@ export function DrumTabEditor({
               size="source"
               type="button"
               className="primary-btn drum-ai-btn"
-              disabled={busy || !songLink?.trim()}
-              title={!songLink?.trim() ? 'Pega primero un enlace de YouTube en Link' : 'Analizar audio del enlace de YouTube'}
+              disabled={busy}
               onClick={() => void runTranscription()}
             >
               <AudioLines className="icon" />
@@ -214,18 +257,18 @@ export function DrumTabEditor({
               type="button"
               className="today-btn drum-ai-btn"
               disabled={busy}
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => audioFileInputRef.current?.click()}
             >
               <Upload className="icon" />
               Subir MP3 / WAV
             </Button>
             <input
-              ref={fileInputRef}
+              ref={audioFileInputRef}
               type="file"
               accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac"
               hidden
               aria-label="Seleccionar audio para transcribir batería"
-              onChange={handleFileChange}
+              onChange={handleAudioFileChange}
             />
           </div>
           {transcribing && (
@@ -238,12 +281,89 @@ export function DrumTabEditor({
               {statusMessage}
             </p>
           )}
-          {!onError && localError && (
+          {localError && (
             <p className="form-error" role="alert">
               {localError}
             </p>
           )}
         </div>
+      )}
+
+      {(pdfOpen || Boolean(pdfValue.trim())) && (
+        <div className="drum-audio-panel">
+          <p className="drum-audio-hint">
+            Adjunta la partitura en PDF (por ejemplo de Songsterr o MuseScore) para verla junto con la letra en <strong>Batería</strong>: sube el archivo o pega el enlace público de Google Drive / PDF.
+          </p>
+          <div className="drum-pdf-row">
+            <label className="drum-audio-input-group drum-pdf-input-wrap">
+              <span>Enlace del PDF (Google Drive, Dropbox o URL directa)</span>
+              <div className="drum-pdf-input-clear">
+                <input
+                  type="url"
+                  value={pdfValue}
+                  disabled={uploadingPdf}
+                  onChange={e => onPdfChange(e.target.value)}
+                  placeholder="https://drive.google.com/file/d/.../view o https://.../partitura.pdf"
+                  aria-label="Enlace del PDF de batería"
+                />
+                {pdfValue.trim() && (
+                  <Button
+                    variant="source"
+                    size="source"
+                    type="button"
+                    className="today-btn drum-pdf-clear-btn"
+                    aria-label="Quitar PDF"
+                    title="Quitar PDF"
+                    onClick={() => {
+                      onPdfChange('');
+                      setPdfStatus('');
+                      setPdfError('');
+                    }}
+                  >
+                    <X className="icon" />
+                  </Button>
+                )}
+              </div>
+            </label>
+          </div>
+          <div className="drum-audio-actions">
+            <Button
+              variant="source"
+              size="source"
+              type="button"
+              className="today-btn drum-ai-btn"
+              disabled={busy}
+              onClick={() => pdfFileInputRef.current?.click()}
+            >
+              <Upload className="icon" />
+              {uploadingPdf ? 'Subiendo PDF…' : 'Subir PDF'}
+            </Button>
+            <input
+              ref={pdfFileInputRef}
+              type="file"
+              accept="application/pdf,.pdf"
+              hidden
+              aria-label="Seleccionar archivo PDF de batería"
+              onChange={e => void handlePdfFileChange(e)}
+            />
+          </div>
+          {pdfStatus && (
+            <p className="drum-audio-status is-success" role="status">
+              {pdfStatus}
+            </p>
+          )}
+          {pdfError && (
+            <p className="form-error" role="alert">
+              {pdfError}
+            </p>
+          )}
+        </div>
+      )}
+
+      {!audioOpen && localError && (
+        <p className="form-error" role="alert">
+          {localError}
+        </p>
       )}
 
       <textarea

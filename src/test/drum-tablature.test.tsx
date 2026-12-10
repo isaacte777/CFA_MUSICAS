@@ -5,8 +5,10 @@ import { DrumTabEditor } from '@/components/DrumTabEditor';
 import {
   buildDrumLyricsView,
   combineSongLyricsAndDrumTab,
+  splitSongDrumDetails,
   splitSongLyricsAndDrumTab,
 } from '@/lib/drum-tablature';
+import { resolveDrumPdfLinks } from '@/lib/drum-pdf';
 import { BASIC_DRUM_PRESETS, parseDrumTabToMeasures } from '@/lib/drum-notation';
 import {
   buildDrumTabPrompt,
@@ -286,10 +288,12 @@ describe('Audio drum transcriber client & editor', () => {
       <DrumTabEditor
         id="test-drum-tab"
         value=""
+        pdfValue=""
         chordLyrics="CORO\nCantamos hoy"
         songName="Admirable"
         songLink="https://www.youtube.com/watch?v=tkNx2UfAfIU"
         onChange={onChange}
+        onPdfChange={vi.fn()}
       />,
     );
 
@@ -308,5 +312,76 @@ describe('Audio drum transcriber client & editor', () => {
       ),
     );
     expect(screen.getByText(/124 BPM/)).toBeInTheDocument();
+  });
+
+  it('explains inline when a YouTube link is pasted into the analyzer server URL', async () => {
+    render(
+      <DrumTabEditor
+        id="test-drum-tab-err"
+        value=""
+        pdfValue=""
+        chordLyrics=""
+        songName="Hosanna"
+        songLink="https://www.youtube.com/watch?v=bhPdS_Z"
+        onChange={vi.fn()}
+        onPdfChange={vi.fn()}
+        onError={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sacar del audio' }));
+    fireEvent.change(screen.getByLabelText('URL del analizador de batería'), {
+      target: { value: 'https://www.youtube.com/watch?v=bhPdS_Z' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Transcribir desde YouTube' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(/Pegaste un enlace de YouTube en "URL del analizador"/),
+    );
+  });
+});
+
+describe('Drum PDF sheet support', () => {
+  it('resolves Google Drive and direct PDF links and round-trips PDF in song.lyrics', () => {
+    expect(resolveDrumPdfLinks('https://drive.google.com/file/d/1AbC_xyz99/view?usp=sharing')).toEqual({
+      openUrl: 'https://drive.google.com/file/d/1AbC_xyz99/view',
+      embedUrl: 'https://drive.google.com/file/d/1AbC_xyz99/preview',
+    });
+    expect(resolveDrumPdfLinks('javascript:alert(1)')).toBeNull();
+
+    const packed = combineSongLyricsAndDrumTab(
+      'Tono: E\nE   B\nHosanna',
+      '',
+      'https://drive.google.com/file/d/1AbC_xyz99/view',
+    );
+    expect(splitSongDrumDetails(packed)).toEqual({
+      chordLyrics: 'Tono: E\nE   B\nHosanna',
+      drumTab: '',
+      drumPdf: 'https://drive.google.com/file/d/1AbC_xyz99/view',
+    });
+    expect(splitSongLyricsAndDrumTab(packed)).toEqual({
+      chordLyrics: 'Tono: E\nE   B\nHosanna',
+      drumTab: '',
+    });
+  });
+
+  it('renders the embedded PDF sheet alongside clean lyrics in Batería mode only', () => {
+    const packed = combineSongLyricsAndDrumTab(
+      'Tono: E\nE     B\nHosanna en las alturas',
+      '',
+      'https://drive.google.com/file/d/1AbC_xyz99/view',
+    );
+    render(<SongLyricsButton song={{ name: 'Hosanna', source: 'Marco Barrientos', lead: '', note: '', lyrics: packed }} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver letra de Hosanna' }));
+    expect(screen.queryByTitle('Partitura PDF de Hosanna')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Herramientas' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Instrumento' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Batería' }));
+
+    const iframe = screen.getByTitle('Partitura PDF de Hosanna');
+    expect(iframe).toHaveAttribute('src', 'https://drive.google.com/file/d/1AbC_xyz99/preview');
+    expect(screen.getByText('Hosanna en las alturas')).toBeInTheDocument();
   });
 });

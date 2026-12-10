@@ -2988,6 +2988,10 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .drum-audio-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .drum-audio-status { margin: 0; font-size: 12px; color: var(--ink-3); }
 .drum-audio-status.is-success { color: var(--song-go); font-weight: 600; }
+.drum-pdf-row { display: flex; flex-direction: column; gap: 6px; }
+.drum-pdf-input-clear { display: flex; align-items: center; gap: 6px; }
+.drum-pdf-input-clear input { flex: 1; min-width: 0; }
+.drum-pdf-clear-btn { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 @media (max-width: 640px) { .drum-audio-config { grid-template-columns: 1fr; } }
 .song-form input:focus, .song-form textarea:focus { border-color: var(--accent); background: var(--paper); box-shadow: 0 0 0 3px var(--source-tone-85); }
 .song-form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }

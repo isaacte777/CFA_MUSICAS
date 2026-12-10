@@ -50,7 +50,13 @@ export function normalizeTranscriberUrl(rawUrl: string): string {
   } catch {
     throw new Error('La URL del servidor analizador no es válida.');
   }
-  const isLoopback = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+  const host = parsed.hostname.toLowerCase();
+  if (host === 'youtube.com' || host.endsWith('.youtube.com') || host === 'youtu.be') {
+    throw new Error(
+      'Pegaste un enlace de YouTube en "URL del analizador". Aquí va la URL de tu servidor Python desplegado (ej. https://usuario-cfa-drums.hf.space); el enlace de YouTube va en el campo Link de la canción.',
+    );
+  }
+  const isLoopback = host === 'localhost' || host === '127.0.0.1';
   if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLoopback)) {
     throw new Error('El servidor analizador debe usar https:// (o http://localhost en pruebas locales).');
   }

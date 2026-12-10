@@ -26,7 +26,7 @@ import { SongLyricsButton } from '@/components/SongLyrics';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
 import { cfaLogoUrl } from '@/lib/brand';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
-import { combineSongLyricsAndDrumTab, MAX_SONG_LYRICS_LENGTH, splitSongLyricsAndDrumTab } from '@/lib/drum-tablature';
+import { combineSongLyricsAndDrumTab, MAX_SONG_LYRICS_LENGTH, splitSongDrumDetails } from '@/lib/drum-tablature';
 import { DrumTabEditor } from '@/components/DrumTabEditor';
 
 export const Route = createFileRoute('/repertorio')({
@@ -331,7 +331,7 @@ function SongsTab({
       ) : (
         <div className={`song-grid ${songs.length >= 12 ? 'is-scroll' : ''}`}>
           {songs.map((song, index) => {
-            const { chordLyrics, drumTab } = splitSongLyricsAndDrumTab(song.lyrics ?? '');
+            const { chordLyrics, drumTab, drumPdf } = splitSongDrumDetails(song.lyrics ?? '');
             const previewText = chordLyrics.trim() ? chordLyrics : drumTab;
             const previewLines = previewText.split('\n');
             return (
@@ -354,7 +354,7 @@ function SongsTab({
               <div className="song-card-meta">
                 {song.lead && <span><strong>Voces:</strong> {song.lead}</span>}
                 {song.note && <span><strong>Tonalidad:</strong> {song.note}</span>}
-                {drumTab.trim() && <span><strong>Batería:</strong> Tablatura</span>}
+                {(drumTab.trim() || drumPdf.trim()) && <span><strong>Batería:</strong> {drumPdf.trim() && drumTab.trim() ? 'Tablatura + PDF' : drumPdf.trim() ? 'PDF' : 'Tablatura'}</span>}
                 {songLink(song) && <a className="song-card-link" href={songLink(song) ?? undefined} target="_blank" rel="noopener noreferrer">{song.link}</a>}
               </div>
               {previewText.trim() && (
@@ -405,7 +405,7 @@ function SongsTab({
 }
 
 function SongForm({ song, onCancel, onSave }: { song: LibrarySong | null; onCancel: () => void; onSave: (input: Omit<LibrarySong, 'id' | 'updatedAt'>) => void | Promise<void> }) {
-  const initialParts = splitSongLyricsAndDrumTab(song?.lyrics ?? '');
+  const initialParts = splitSongDrumDetails(song?.lyrics ?? '');
   const [name, setName] = useState(song?.name ?? '');
   const [source, setSource] = useState(song?.source ?? '');
   const [lead, setLead] = useState(song?.lead ?? '');
@@ -413,6 +413,7 @@ function SongForm({ song, onCancel, onSave }: { song: LibrarySong | null; onCanc
   const [link, setLink] = useState(song?.link ?? '');
   const [lyrics, setLyrics] = useState(initialParts.chordLyrics);
   const [drumTab, setDrumTab] = useState(initialParts.drumTab);
+  const [drumPdf, setDrumPdf] = useState(initialParts.drumPdf);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [drumEditorBusy, setDrumEditorBusy] = useState(false);
@@ -420,7 +421,7 @@ function SongForm({ song, onCancel, onSave }: { song: LibrarySong | null; onCanc
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!name.trim()) return;
-    const combinedLyrics = combineSongLyricsAndDrumTab(lyrics, drumTab);
+    const combinedLyrics = combineSongLyricsAndDrumTab(lyrics, drumTab, drumPdf);
     if (combinedLyrics.length > MAX_SONG_LYRICS_LENGTH) {
       setError(`La letra y la tablatura juntas superan el límite de ${MAX_SONG_LYRICS_LENGTH} caracteres.`);
       return;
@@ -450,6 +451,7 @@ function SongForm({ song, onCancel, onSave }: { song: LibrarySong | null; onCanc
           <DrumTabEditor
             id="song-drum-tab"
             value={drumTab}
+            pdfValue={drumPdf}
             chordLyrics={lyrics}
             songName={name}
             songSource={source}
@@ -457,6 +459,7 @@ function SongForm({ song, onCancel, onSave }: { song: LibrarySong | null; onCanc
             songLink={link}
             disabled={busy}
             onChange={setDrumTab}
+            onPdfChange={setDrumPdf}
             onBusyChange={setDrumEditorBusy}
             onError={setError}
           />

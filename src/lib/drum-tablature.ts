@@ -4,6 +4,8 @@ import { parseLyrics } from '@/lib/song-transposition';
 export const MAX_SONG_LYRICS_LENGTH = 20000;
 const DRUM_TAB_START = '[[BATERIA]]';
 const DRUM_TAB_END = '[[/BATERIA]]';
+const DRUM_PDF_START = '[[BATERIA_PDF]]';
+const DRUM_PDF_END = '[[/BATERIA_PDF]]';
 
 const SECTION_HEADING_PATTERN = /^\s*(?:[\[({]\s*)?((?:Intro(?:ducción)?|Interludio|Outro|Final|Coro|Estribillo|Estrofa|Verso|Verse|Puente|Bridge|Pre[- ]?coro|Pre[- ]?chorus|Chorus|Instrumental|Solo|Tag|Ending)(?:\s+\d+)?)\s*(?:[:\-–—]|[\])}])*\s*(?:[|:/()[\]{}x×\d\s]*)?$/i;
 const SECTION_PREFIX_PATTERN = /^\s*(?:[\[({]\s*)?((?:Intro(?:ducción)?|Interludio|Outro|Final|Coro|Estribillo|Estrofa|Verso|Verse|Puente|Bridge|Pre[- ]?coro|Pre[- ]?chorus|Chorus|Instrumental|Solo|Tag|Ending)(?:\s+\d+)?)(?:\s*[:\-–—\])}]+|\s+)/i;
@@ -20,38 +22,60 @@ export type DrumViewBlock =
   | { kind: 'tab'; lines: string[] }
   | { kind: 'spacer' };
 
-/** Splits a stored `song.lyrics` string into chord lyrics and optional drum tablature. */
-export function splitSongLyricsAndDrumTab(rawLyrics: string): { chordLyrics: string; drumTab: string } {
-  const normalized = (rawLyrics ?? '').replace(/\r\n?/g, '\n');
-  const startMatch = /^[ \t]*\[\[BATERIA\]\][ \t]*$/im.exec(normalized);
+function extractTaggedBlock(raw: string, startTag: string, endTag: string): { rest: string; content: string } {
+  const escapedStart = startTag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escapedEnd = endTag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const startMatch = new RegExp(`^[ \\t]*${escapedStart}[ \\t]*$`, 'im').exec(raw);
   if (!startMatch || startMatch.index === undefined) {
-    return { chordLyrics: normalized, drumTab: '' };
+    return { rest: raw, content: '' };
   }
-
   const startIndex = startMatch.index;
   const afterStart = startIndex + startMatch[0].length;
-  const rest = normalized.slice(afterStart);
-  const endMatch = /^[ \t]*\[\[\/BATERIA\]\][ \t]*$/im.exec(rest);
+  const tail = raw.slice(afterStart);
+  const endMatch = new RegExp(`^[ \\t]*${escapedEnd}[ \\t]*$`, 'im').exec(tail);
 
-  const before = normalized.slice(0, startIndex);
-  const tabRaw = endMatch && endMatch.index !== undefined ? rest.slice(0, endMatch.index) : rest;
-  const after = endMatch && endMatch.index !== undefined ? rest.slice(endMatch.index + endMatch[0].length) : '';
-
+  const before = raw.slice(0, startIndex);
+  const blockRaw = endMatch && endMatch.index !== undefined ? tail.slice(0, endMatch.index) : tail;
+  const after = endMatch && endMatch.index !== undefined ? tail.slice(endMatch.index + endMatch[0].length) : '';
   const combinedRest = [before.replace(/\n+$/, ''), after.replace(/^\n+/, '')].filter(Boolean).join('\n\n');
   return {
-    chordLyrics: combinedRest,
-    drumTab: tabRaw.replace(/^\n+|\n+$/g, ''),
+    rest: combinedRest,
+    content: blockRaw.replace(/^\n+|\n+$/g, ''),
   };
 }
 
-/** Packs chord lyrics and optional drum tablature into the existing `song.lyrics` field. */
-export function combineSongLyricsAndDrumTab(chordLyrics: string, drumTab: string): string {
-  const cleanLyrics = splitSongLyricsAndDrumTab(chordLyrics).chordLyrics;
-  if (!drumTab.trim()) return cleanLyrics;
-  const trimmedLyrics = cleanLyrics.replace(/\n+$/, '');
+/** Splits stored `song.lyrics` into chord lyrics, drum tablature, and optional drum PDF URL. */
+export function splitSongDrumDetails(rawLyrics: string): { chordLyrics: string; drumTab: string; drumPdf: string } {
+  const normalized = (rawLyrics ?? '').replace(/\r\n?/g, '\n');
+  const withoutPdf = extractTaggedBlock(normalized, DRUM_PDF_START, DRUM_PDF_END);
+  const withoutTab = extractTaggedBlock(withoutPdf.rest, DRUM_TAB_START, DRUM_TAB_END);
+  return {
+    chordLyrics: withoutTab.rest,
+    drumTab: withoutTab.content,
+    drumPdf: withoutPdf.content.trim(),
+  };
+}
+
+/** Splits a stored `song.lyrics` string into chord lyrics and optional drum tablature (stripping any PDF tag). */
+export function splitSongLyricsAndDrumTab(rawLyrics: string): { chordLyrics: string; drumTab: string } {
+  const { chordLyrics, drumTab } = splitSongDrumDetails(rawLyrics);
+  return { chordLyrics, drumTab };
+}
+
+/** Packs chord lyrics, optional drum tablature, and optional PDF URL into `song.lyrics`. */
+export function combineSongLyricsAndDrumTab(chordLyrics: string, drumTab: string, drumPdf = ''): string {
+  const cleanLyrics = splitSongDrumDetails(chordLyrics).chordLyrics;
   const cleanDrumTab = drumTab.replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '');
-  if (!trimmedLyrics) return `${DRUM_TAB_START}\n${cleanDrumTab}\n${DRUM_TAB_END}`;
-  return `${trimmedLyrics}\n\n${DRUM_TAB_START}\n${cleanDrumTab}\n${DRUM_TAB_END}`;
+  const cleanPdf = drumPdf.trim();
+
+  if (!drumTab.trim() && !cleanPdf) return cleanLyrics;
+
+  const parts: string[] = [];
+  const trimmedLyrics = cleanLyrics.replace(/\n+$/, '');
+  if (trimmedLyrics) parts.push(trimmedLyrics);
+  if (drumTab.trim()) parts.push(`${DRUM_TAB_START}\n${cleanDrumTab}\n${DRUM_TAB_END}`);
+  if (cleanPdf) parts.push(`${DRUM_PDF_START}\n${cleanPdf}\n${DRUM_PDF_END}`);
+  return parts.join('\n\n');
 }
 
 export function isDrumTabLine(line: string): boolean {

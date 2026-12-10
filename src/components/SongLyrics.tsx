@@ -31,7 +31,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { instruments, isInstrument, type Instrument } from '@/lib/instrument-chords';
 import { DrumStaffNotation } from '@/components/DrumStaffNotation';
 import { parseDrumTabToMeasures } from '@/lib/drum-notation';
-import { buildDrumLyricsView, splitSongLyricsAndDrumTab } from '@/lib/drum-tablature';
+import { resolveDrumPdfLinks } from '@/lib/drum-pdf';
+import { buildDrumLyricsView, splitSongDrumDetails } from '@/lib/drum-tablature';
 import '@/song-transposition.css';
 import '@/components/musician-tools.css';
 import '@/components/chord-diagram.css';
@@ -152,12 +153,13 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
   const settings = settingsBySong[activeSettingsKey] ?? DEFAULT_SONG_SETTINGS;
   const { semitones, capo, fontSize, speed, instrument } = settings;
   const video = youtubeId(song), link = songLink(song);
-  const { chordLyrics, drumTab } = splitSongLyricsAndDrumTab(song.lyrics ?? '');
+  const { chordLyrics, drumTab, drumPdf } = splitSongDrumDetails(song.lyrics ?? '');
   const lyrics = chordLyrics.replace(/^\n+|\n+$/g, '');
   const isDrums = instrument === 'drums';
   const lines = parseLyrics(lyrics), hasChords = lines.some(line => line.chords.length > 0);
   const drumView = isDrums ? buildDrumLyricsView(lyrics, drumTab) : null;
-  const hasReadingContent = isDrums ? Boolean(drumView?.blocks.length) : Boolean(lyrics);
+  const drumPdfLinks = isDrums ? resolveDrumPdfLinks(drumPdf) : null;
+  const hasReadingContent = isDrums ? Boolean(drumView?.blocks.length || drumPdfLinks) : Boolean(lyrics);
   const key = originalKey(lyrics), preferFlats = key?.includes('b') ?? lyrics.includes('b');
   const guitarInstrument = instrument === 'guitar' || instrument === 'electric';
   const activeCapo = guitarInstrument ? capo : 0;
@@ -343,19 +345,36 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
         </div>}
         <div className="lyrics-text-wrap" ref={textRef} data-font-size={fontSize} onScroll={() => setSelectedChord(null)}>
           {isDrums ? (
-            drumView && drumView.blocks.length > 0 ? (
+            (drumView && drumView.blocks.length > 0) || drumPdfLinks ? (
               <div className="drum-sheet">
-                {drumView.hasDrumTab ? (
+                {drumPdfLinks && (
+                  <section className="drum-pdf-card" aria-label="Partitura PDF de batería">
+                    <div className="drum-pdf-head">
+                      <span>Partitura de batería (PDF)</span>
+                      <a href={drumPdfLinks.openUrl} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="icon" />
+                        Abrir PDF completo
+                      </a>
+                    </div>
+                    <iframe
+                      className="drum-pdf-frame"
+                      src={drumPdfLinks.embedUrl}
+                      title={`Partitura PDF de ${song.name}`}
+                      loading="lazy"
+                    />
+                  </section>
+                )}
+                {drumView?.hasDrumTab ? (
                   <div className="drum-view-bar">
                     <div className="drum-view-switch" role="group" aria-label="Formato de batería">
                       <button type="button" className={drumStyle === 'staff' ? 'is-active' : ''} aria-pressed={drumStyle === 'staff'} onClick={() => setDrumStyle('staff')}>Partitura</button>
                       <button type="button" className={drumStyle === 'tab' ? 'is-active' : ''} aria-pressed={drumStyle === 'tab'} onClick={() => setDrumStyle('tab')}>Tablatura</button>
                     </div>
                   </div>
-                ) : (
-                  <p className="drum-tab-empty-note">Aún no se cargó tablatura de batería para esta canción; se muestra la letra sin acordes.</p>
-                )}
-                {drumView.blocks.map((block, index) => {
+                ) : !drumPdfLinks ? (
+                  <p className="drum-tab-empty-note">Aún no se cargó tablatura ni PDF de batería para esta canción; se muestra la letra sin acordes.</p>
+                ) : null}
+                {drumView?.blocks.map((block, index) => {
                   if (block.kind === 'heading') return <h3 className="drum-section-heading" key={index}>{block.text}</h3>;
                   if (block.kind === 'cued-lyric') {
                     return (
