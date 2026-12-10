@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SongLyricsButton } from '@/components/SongLyrics';
+import { DrumTabEditor } from '@/components/DrumTabEditor';
 import {
   buildDrumLyricsView,
   combineSongLyricsAndDrumTab,
@@ -13,6 +14,10 @@ import {
   DRUM_TAB_ASSISTANT_URL,
   suggestDrumTab,
 } from '@/lib/drum-tablature-ai';
+import {
+  normalizeTranscriberUrl,
+  transcribeAudioToDrumTab,
+} from '@/lib/drum-transcriber-client';
 
 beforeEach(() => {
   localStorage.clear();
@@ -220,5 +225,88 @@ describe('AI drum tablature suggestion', () => {
       expect.objectContaining({ method: 'POST' }),
     );
     expect(tab).toBe('VERSO\nHH |x-x-x-x-|\nSD |----o---|\nBD |o---o---|');
+  });
+});
+
+describe('Audio drum transcriber client & editor', () => {
+  it('validates transcriber server URLs and sends YouTube or audio file payloads', async () => {
+    expect(normalizeTranscriberUrl('https://user-cfa-drums.hf.space/')).toBe('https://user-cfa-drums.hf.space');
+    expect(() => normalizeTranscriberUrl('http://insecure.example.com')).toThrow(
+      'El servidor analizador debe usar https:// (o http://localhost en pruebas locales).',
+    );
+
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      new Response(
+        JSON.stringify({
+          drumTab: 'VERSO\n4/4\nHH |x-x-x-x-x-x-x-x-|\nSD |----o-------o---|\nBD |o-------o-------|',
+          bpm: 118,
+          timeSignature: '4/4',
+          barsAnalyzed: 32,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await transcribeAudioToDrumTab({
+      serverUrl: 'https://user-cfa-drums.hf.space',
+      apiKey: 'secret-token',
+      youtubeUrl: 'https://www.youtube.com/watch?v=tkNx2UfAfIU',
+      lyrics: 'Tono: C\nNo era nadie',
+    });
+
+    expect(result.bpm).toBe(118);
+    expect(result.drumTab).toContain('HH |x-x-x-x-');
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://user-cfa-drums.hf.space/transcribe',
+      expect.objectContaining({
+        method: 'POST',
+        headers: { Authorization: 'Bearer secret-token' },
+      }),
+    );
+    expect(localStorage.getItem('cfa-drum-transcriber-url-v1')).toBe('https://user-cfa-drums.hf.space');
+  });
+
+  it('transcribes an uploaded MP3 file through DrumTabEditor', async () => {
+    const onChange = vi.fn();
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          drumTab: 'CORO\n4/4\nRC |x-x-x-x-x-x-x-x-|\nSD |----o-------o---|\nBD |o-------o-------|',
+          bpm: 124,
+          timeSignature: '4/4',
+          barsAnalyzed: 16,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <DrumTabEditor
+        id="test-drum-tab"
+        value=""
+        chordLyrics="CORO\nCantamos hoy"
+        songName="Admirable"
+        songLink="https://www.youtube.com/watch?v=tkNx2UfAfIU"
+        onChange={onChange}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sacar del audio' }));
+    fireEvent.change(screen.getByLabelText('URL del analizador de batería'), {
+      target: { value: 'https://user-cfa-drums.hf.space' },
+    });
+
+    const fileInput = screen.getByLabelText('Seleccionar audio para transcribir batería');
+    const mp3 = new File(['dummy-audio'], 'admirable.mp3', { type: 'audio/mpeg' });
+    fireEvent.change(fileInput, { target: { files: [mp3] } });
+
+    await waitFor(() =>
+      expect(onChange).toHaveBeenCalledWith(
+        'CORO\n4/4\nRC |x-x-x-x-x-x-x-x-|\nSD |----o-------o---|\nBD |o-------o-------|',
+      ),
+    );
+    expect(screen.getByText(/124 BPM/)).toBeInTheDocument();
   });
 });

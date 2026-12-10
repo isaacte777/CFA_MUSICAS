@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Plus, Trash2, Search, Bookmark, Sparkles } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Trash2, Search, Bookmark } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { SongPicker } from '@/components/SongPicker';
@@ -6,8 +6,7 @@ import { useAdminAuth } from '@/components/AdminAuthProvider';
 import { normalizeSongSearch, toLibraryInput, toSong, type LibrarySong } from '@/lib/library-data';
 import { useChurchLibrary } from '@/lib/church-library';
 import { combineSongLyricsAndDrumTab, MAX_SONG_LYRICS_LENGTH, splitSongLyricsAndDrumTab } from '@/lib/drum-tablature';
-import { BASIC_DRUM_PRESETS } from '@/lib/drum-notation';
-import { suggestDrumTab } from '@/lib/drum-tablature-ai';
+import { DrumTabEditor } from '@/components/DrumTabEditor';
 import type { Service, Song } from '@/lib/cfa-data';
 
 type Props = { value: Service; onChange: (next: Service) => void; serviceYear?: number };
@@ -28,7 +27,6 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
   const { people, roles } = library;
   const [picker, setPicker] = useState<number | null>(null);
   const [libraryError, setLibraryError] = useState('');
-  const [suggestingRow, setSuggestingRow] = useState<string | null>(null);
   const [suggestionRow, setSuggestionRow] = useState<{ section: number; song: number } | null>(null);
   const canSaveGlobalSong = auth.multiTenantReady ? auth.isSuperAdmin : auth.isAdmin;
   const set = (patch: Partial<Service>) => onChange({ ...value, ...patch });
@@ -179,64 +177,24 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
               {canSaveGlobalSong && <IconBtn label="Guardar en repertorio global" onClick={() => { setLibraryError(''); void library.saveSong(toLibraryInput(song)).catch(cause => setLibraryError(cause instanceof Error ? cause.message : 'No se pudo guardar en el repertorio.')); }}><Bookmark /></IconBtn>}
               {(() => {
                 const { chordLyrics, drumTab } = splitSongLyricsAndDrumTab(song.lyrics ?? '');
-                const rowKey = `${s}-${j}`;
-                const isSuggesting = suggestingRow === rowKey;
                 const drumInputId = `ed-drum-tab-${s}-${j}`;
                 return (
                   <details className="ed-lyrics" open={Boolean(song.lyrics) || undefined}>
                     <summary>Letra{chordLyrics.trim() ? ' · cargada' : ' · sin cargar'}{drumTab.trim() ? ' · batería' : ''}</summary>
                     <textarea aria-label="Letra de la canción" rows={6} maxLength={MAX_SONG_LYRICS_LENGTH} value={chordLyrics} placeholder="Pega aquí la letra de la canción" onChange={e => setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(e.target.value, drumTab) })} />
                     <div className="ed-drum-tab-field">
-                      <div className="drum-tab-field-head">
-                        <label className="ed-drum-tab-label" htmlFor={drumInputId}>Tablatura de batería (opcional)</label>
-                        <div className="drum-tab-field-actions">
-                          <select
-                            aria-label="Insertar ritmo básico"
-                            className="drum-preset-select"
-                            value=""
-                            disabled={suggestingRow !== null}
-                            onChange={e => {
-                              const preset = BASIC_DRUM_PRESETS.find(item => item.id === e.target.value);
-                              if (!preset) return;
-                              const nextTab = drumTab.trim() ? `${drumTab.replace(/\n+$/, '')}\n\n${preset.tab}` : preset.tab;
-                              setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, nextTab) });
-                            }}
-                          >
-                            <option value="">Ritmos básicos…</option>
-                            {BASIC_DRUM_PRESETS.map(preset => (
-                              <option key={preset.id} value={preset.id}>{preset.label}</option>
-                            ))}
-                          </select>
-                          <Button
-                            variant="source"
-                            size="source"
-                            type="button"
-                            className="today-btn drum-ai-btn"
-                            disabled={suggestingRow !== null}
-                            onClick={async () => {
-                              setLibraryError('');
-                              setSuggestingRow(rowKey);
-                              try {
-                                const suggested = await suggestDrumTab({
-                                  name: song.name,
-                                  source: song.source,
-                                  note: song.note,
-                                  lyrics: chordLyrics,
-                                });
-                                setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, suggested) });
-                              } catch (cause) {
-                                setLibraryError(cause instanceof Error ? cause.message : 'No se pudo sugerir la tablatura.');
-                              } finally {
-                                setSuggestingRow(null);
-                              }
-                            }}
-                          >
-                            <Sparkles className="icon" />
-                            {isSuggesting ? 'Generando…' : 'Sugerir tablatura (IA)'}
-                          </Button>
-                        </div>
-                      </div>
-                      <textarea id={drumInputId} className="drum-tab-input" aria-label="Tablatura de batería" rows={5} maxLength={MAX_SONG_LYRICS_LENGTH} value={drumTab} placeholder={'Ej.\nVerso\nHH |x-x-x-x-x-x-x-x-|\nSD |----o-------o---|\nBD |o-------o-------|'} onChange={e => setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, e.target.value) })} />
+                      <DrumTabEditor
+                        id={drumInputId}
+                        labelClassName="ed-drum-tab-label"
+                        value={drumTab}
+                        chordLyrics={chordLyrics}
+                        songName={song.name}
+                        songSource={song.source}
+                        songNote={song.note}
+                        songLink={song.link}
+                        onChange={nextTab => setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, nextTab) })}
+                        onError={setLibraryError}
+                      />
                     </div>
                   </details>
                 );
