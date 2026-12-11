@@ -2498,6 +2498,57 @@ code {
 /* Editor de la lista */
 .ed-toggle { gap: 6px; padding: 0 12px !important; width: auto !important; font-weight: 700; }
 .ed-wrap { flex: 1; overflow: auto; padding: 18px; background: var(--canvas); overscroll-behavior: contain; }
+
+/* ── Carrusel de secciones del editor ── */
+.ed-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--source-tone-34);
+  border: 1px solid var(--source-tone-28);
+  padding: 5px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+.ed-tabs::-webkit-scrollbar { display: none; }
+.ed-tab {
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  padding: 9px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: 0.18s ease;
+  flex-shrink: 0;
+}
+/* En móvil, fijar el carrusel arriba para navegar mientras se edita */
+@media (max-width: 860px) {
+  .ed-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--canvas);
+    box-shadow: 0 6px 16px var(--source-tone-26);
+  }
+}
+.ed-tab:hover { background: var(--source-tone-36); color: var(--source-tone-32); }
+.ed-tab.active {
+  background: var(--source-tone-30);
+  color: var(--navy);
+  box-shadow: var(--shadow-xs);
+}
+.ed-tab.active .icon { opacity: 1; }
+
+/* Panel de la sección activa */
+.ed-panel { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+
 .ed-note { max-width: 1100px; margin: 0 auto 14px; font-size: 13px; color: var(--ink-3); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
 .ed-grid { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; align-items: start; }
 .ed-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
