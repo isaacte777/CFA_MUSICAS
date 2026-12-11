@@ -535,7 +535,7 @@ describe('Drum PDF sheet support', () => {
     expect(Number(cursor?.getAttribute('x1'))).toBeGreaterThan(54 + 18);
   });
 
-  it('opens the attached Songsterr JSON in the multipista viewer', async () => {
+  it('renders the uploaded Songsterr drum track in the lyrics viewer without a guitar shortcut', async () => {
     const url = 'https://storage.example/songsterr/hossana.json';
     const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
       new Response(JSON.stringify(DEMO_SONGSTERR), {
@@ -547,9 +547,15 @@ describe('Drum PDF sheet support', () => {
     const packed = combineSongLyricsAndDrumTab('Letra', '', '', url);
 
     render(<SongLyricsButton song={{ name: 'Hossana', source: 'Marco Barrientos', lead: '', note: '', lyrics: packed }} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Ver tablaturas de Hossana' }));
+    expect(screen.queryByRole('button', { name: 'Ver tablaturas de Hossana' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver letra de Hossana' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Herramientas' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Instrumento' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Batería' }));
 
-    expect(await screen.findAllByRole('heading', { name: 'Demo de tablatura' })).toHaveLength(2);
+    expect(await screen.findByLabelText('Partitura de batería en compás 4/4')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Formato de batería' })).toBeInTheDocument();
+    expect(screen.queryByText(/Aún no se cargó partitura ni tablatura de batería/)).not.toBeInTheDocument();
     const requestUrl = fetchMock.mock.calls[0]?.[0];
     expect(requestUrl instanceof URL ? requestUrl.href : requestUrl).toBe(url);
     expect(fetchMock.mock.calls[0]?.[1]?.signal).toBeTruthy();
