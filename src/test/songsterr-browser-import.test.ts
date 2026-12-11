@@ -1,6 +1,7 @@
 import { runInNewContext } from "node:vm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseSongsterrPageUrl, SONGSTERR_EXPORT_SCRIPT } from "@/lib/songsterr-browser-import";
+import { importSongsterrTabFromClipboard } from "@/lib/songsterr-tab-storage";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -17,6 +18,26 @@ describe("Songsterr browser import", () => {
   it("rejects links outside Songsterr", () => {
     expect(() => parseSongsterrPageUrl("https://example.com/a/wsa/song")).toThrow(
       "Pega el enlace de una canción de Songsterr.",
+    );
+  });
+
+  it("explains that the browser script must run before importing an empty clipboard", async () => {
+    vi.stubGlobal("navigator", {
+      clipboard: { readText: async () => "" },
+    });
+
+    await expect(importSongsterrTabFromClipboard()).rejects.toThrow(
+      "Abrir Songsterr no importa las pistas",
+    );
+  });
+
+  it("explains when the script, rather than its exported JSON, is still on the clipboard", async () => {
+    vi.stubGlobal("navigator", {
+      clipboard: { readText: async () => SONGSTERR_EXPORT_SCRIPT },
+    });
+
+    await expect(importSongsterrTabFromClipboard()).rejects.toThrow(
+      "El portapapeles todavía tiene el script",
     );
   });
 

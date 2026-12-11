@@ -91,6 +91,7 @@ export function DrumTabEditor({
   const pdfFileInputRef = useRef<HTMLInputElement>(null);
   const jsonFileInputRef = useRef<HTMLInputElement>(null);
   const songsterrTabFileInputRef = useRef<HTMLInputElement>(null);
+  const songsterrExportDetailsRef = useRef<HTMLDetailsElement>(null);
 
   const busy = disabled || suggesting || transcribing || uploadingPdf || importingJson || uploadingSongsterrTab || preparingSongsterrExport;
 
@@ -222,11 +223,12 @@ export function DrumTabEditor({
       await navigator.clipboard.writeText(SONGSTERR_EXPORT_SCRIPT);
       setSongsterrScriptCopied(true);
       setSongsterrTabStatus(
-        'El script se copió. Si Songsterr se abrió en otra pestaña, abre allí la consola (F12), pégalo y ejecútalo. Si no, permite las ventanas emergentes.',
+        'Script copiado. En Songsterr, abre la consola con F12, pégalo, pulsa Enter y espera el aviso «JSON copiado». Después vuelve aquí.',
       );
     } catch {
       setSongsterrScriptCopied(false);
-      setSongsterrTabStatus('Se intentó abrir Songsterr. Copia el script del recuadro y ejecútalo en la consola (F12).');
+      setSongsterrTabStatus('Se abrió Songsterr. Copia el script visible abajo y ejecútalo en la consola (F12).');
+      if (songsterrExportDetailsRef.current) songsterrExportDetailsRef.current.open = true;
     } finally {
       setPreparingSongsterrExport(false);
       onBusyChange?.(false);
@@ -238,10 +240,11 @@ export function DrumTabEditor({
       await navigator.clipboard.writeText(SONGSTERR_EXPORT_SCRIPT);
       setSongsterrScriptCopied(true);
       setSongsterrTabError('');
-      setSongsterrTabStatus('Script copiado. Pégalo y ejecútalo en la consola de Songsterr (F12).');
+      setSongsterrTabStatus('Script copiado. Pégalo en la consola de Songsterr (F12), pulsa Enter y espera «JSON copiado».');
     } catch {
       setSongsterrScriptCopied(false);
       setSongsterrTabError('No se pudo copiar automáticamente. Selecciona el código del recuadro y cópialo.');
+      if (songsterrExportDetailsRef.current) songsterrExportDetailsRef.current.open = true;
     }
   }
 
@@ -597,10 +600,14 @@ export function DrumTabEditor({
       {(songsterrTabOpen || Boolean(songsterrTabUrl)) && (
         <div className="drum-audio-panel">
           <p className="drum-audio-hint">
-            Songsterr bloquea las solicitudes automáticas desde el servidor. Abriremos la canción en
-            otra pestaña para exportar las pistas desde tu navegador. Después podrás elegir bajo,
-            guitarra, batería, piano u otro instrumento al consultar la tablatura.
+            Songsterr bloquea las solicitudes automáticas desde el servidor, así que hay que ejecutar
+            el exportador en la pestaña de Songsterr.
           </p>
+          <ol className="songsterr-import-steps">
+            <li>Pulsa «Abrir Songsterr y copiar script».</li>
+            <li>En Songsterr, abre la consola con F12, pega el código y pulsa Enter.</li>
+            <li>Espera el aviso «JSON copiado», vuelve aquí y pulsa «Importar JSON copiado».</li>
+          </ol>
           <label className="drum-audio-input-group">
             <span>Enlace de Songsterr</span>
             <input
@@ -622,7 +629,7 @@ export function DrumTabEditor({
               onClick={() => void handleSongsterrBrowserExport()}
             >
               <ExternalLink className="icon" />
-              {preparingSongsterrExport ? 'Preparando…' : 'Abrir Songsterr y copiar script'}
+              {preparingSongsterrExport ? 'Preparando…' : '1. Abrir Songsterr y copiar script'}
             </Button>
             <Button
               variant="source"
@@ -633,7 +640,7 @@ export function DrumTabEditor({
               onClick={() => void handleSongsterrClipboardImport()}
             >
               <FileJson className="icon" />
-              {uploadingSongsterrTab ? 'Importando JSON…' : 'Importar JSON copiado'}
+              {uploadingSongsterrTab ? 'Importando JSON…' : '3. Importar JSON copiado'}
             </Button>
             <Button
               variant="source"
@@ -672,7 +679,7 @@ export function DrumTabEditor({
               onChange={e => void handleSongsterrTabFileChange(e)}
             />
           </div>
-          <details className="songsterr-export-code">
+          <details ref={songsterrExportDetailsRef} className="songsterr-export-code">
             <summary>Ver o copiar el script manualmente</summary>
             <p className="drum-audio-hint">
               En la pestaña de Songsterr, abre la consola con F12, pega el código y ejecútalo. Después

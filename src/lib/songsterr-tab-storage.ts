@@ -76,7 +76,18 @@ export async function importSongsterrTabFromClipboard(): Promise<{ url: string; 
   } catch {
     throw new Error('No se pudo leer el portapapeles. Permite el acceso o sube el archivo JSON descargado.');
   }
-  if (!text.trim()) throw new Error('El portapapeles está vacío. Ejecuta primero el script en la pestaña de Songsterr.');
+  if (!text.trim()) {
+    throw new Error(
+      'El portapapeles está vacío. Abrir Songsterr no importa las pistas: ejecuta allí el script y espera el aviso «JSON copiado».',
+    );
+  }
+  try {
+    JSON.parse(text);
+  } catch {
+    throw new Error(
+      'El portapapeles todavía tiene el script, no las pistas. Ejecútalo en la consola de Songsterr y espera el aviso «JSON copiado».',
+    );
+  }
   return uploadSongsterrTabJsonText(text, 'songsterr-browser-import.json');
 }
 
