@@ -295,6 +295,15 @@ function SongsTab({
   const [deleteTarget, setDeleteTarget] = useState<LibrarySong | null>(null);
   const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const songFormRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!editing) return;
+    const frame = requestAnimationFrame(() => {
+      songFormRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [editing]);
 
   async function confirmDelete() {
     if (!deleteTarget || deleting) return;
@@ -323,7 +332,9 @@ function SongsTab({
       {!isAdmin && <p className="repertorio-note">Solo Super Admin puede crear, editar o eliminar canciones del catálogo global.</p>}
 
       {editing && (
-        <SongForm key={editing.mode === 'edit' ? editing.song.id : 'new'} song={editing.mode === 'edit' ? editing.song : null} onCancel={onCancelEdit} onSave={onSave} />
+        <div ref={songFormRef} className="song-form-scroll-target">
+          <SongForm key={editing.mode === 'edit' ? editing.song.id : 'new'} song={editing.mode === 'edit' ? editing.song : null} onCancel={onCancelEdit} onSave={onSave} />
+        </div>
       )}
 
       {songs.length === 0 ? (

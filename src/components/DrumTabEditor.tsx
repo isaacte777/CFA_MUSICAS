@@ -1,12 +1,16 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { AudioLines, ExternalLink, FileJson, FileText, Sparkles, Upload, X } from 'lucide-react';
+import { AudioLines, Copy, ExternalLink, FileJson, FileText, Sparkles, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BASIC_DRUM_PRESETS } from '@/lib/drum-notation';
 import { uploadDrumPdfToStorage } from '@/lib/drum-pdf';
 import { MAX_SONG_LYRICS_LENGTH } from '@/lib/drum-tablature';
 import { suggestDrumTab } from '@/lib/drum-tablature-ai';
 import { songsterrJsonToDrumTab } from '@/lib/tab/drum-ascii';
-import { importSongsterrTabFromUrl, uploadSongsterrTabJson } from '@/lib/songsterr-tab-storage';
+import { parseSongsterrPageUrl, SONGSTERR_EXPORT_SCRIPT } from '@/lib/songsterr-browser-import';
+import {
+  importSongsterrTabFromClipboard,
+  uploadSongsterrTabJson,
+} from '@/lib/songsterr-tab-storage';
 import {
   defaultTranscriberUrl,
   transcribeAudioToDrumTab,
@@ -70,6 +74,7 @@ export function DrumTabEditor({
   const [uploadingPdf, setUploadingPdf] = useState(false);
   const [importingJson, setImportingJson] = useState(false);
   const [uploadingSongsterrTab, setUploadingSongsterrTab] = useState(false);
+  const [preparingSongsterrExport, setPreparingSongsterrExport] = useState(false);
   const [serverUrl, setServerUrl] = useState(() => defaultTranscriberUrl());
   const [apiKey, setApiKey] = useState('');
   const [songsterrSourceUrl, setSongsterrSourceUrl] = useState('');
@@ -77,6 +82,7 @@ export function DrumTabEditor({
   const [pdfStatus, setPdfStatus] = useState('');
   const [jsonStatus, setJsonStatus] = useState('');
   const [songsterrTabStatus, setSongsterrTabStatus] = useState('');
+  const [songsterrScriptCopied, setSongsterrScriptCopied] = useState(false);
   const [localError, setLocalError] = useState('');
   const [pdfError, setPdfError] = useState('');
   const [jsonError, setJsonError] = useState('');
@@ -86,7 +92,7 @@ export function DrumTabEditor({
   const jsonFileInputRef = useRef<HTMLInputElement>(null);
   const songsterrTabFileInputRef = useRef<HTMLInputElement>(null);
 
-  const busy = disabled || suggesting || transcribing || uploadingPdf || importingJson || uploadingSongsterrTab;
+  const busy = disabled || suggesting || transcribing || uploadingPdf || importingJson || uploadingSongsterrTab || preparingSongsterrExport;
 
   function reportAudioError(message: string) {
     setLocalError(message);
@@ -195,20 +201,65 @@ export function DrumTabEditor({
     }
   }
 
-  async function handleSongsterrUrlImport() {
+  async function handleSongsterrBrowserExport() {
     if (busy || !songsterrSourceUrl.trim()) return;
+    setSongsterrTabError('');
+    setSongsterrTabStatus('');
+    onError?.('');
+    try {
+      const url = parseSongsterrPageUrl(songsterrSourceUrl);
+      window.open(url.href, '_blank', 'noopener,noreferrer');
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'El enlace de Songsterr no es válido.';
+      setSongsterrTabError(message);
+      onError?.(message);
+      return;
+    }
+
+    setPreparingSongsterrExport(true);
+    onBusyChange?.(true);
+    try {
+      await navigator.clipboard.writeText(SONGSTERR_EXPORT_SCRIPT);
+      setSongsterrScriptCopied(true);
+      setSongsterrTabStatus(
+        'El script se copió. Si Songsterr se abrió en otra pestaña, abre allí la consola (F12), pégalo y ejecútalo. Si no, permite las ventanas emergentes.',
+      );
+    } catch {
+      setSongsterrScriptCopied(false);
+      setSongsterrTabStatus('Se intentó abrir Songsterr. Copia el script del recuadro y ejecútalo en la consola (F12).');
+    } finally {
+      setPreparingSongsterrExport(false);
+      onBusyChange?.(false);
+    }
+  }
+
+  async function handleCopySongsterrScript() {
+    try {
+      await navigator.clipboard.writeText(SONGSTERR_EXPORT_SCRIPT);
+      setSongsterrScriptCopied(true);
+      setSongsterrTabError('');
+      setSongsterrTabStatus('Script copiado. Pégalo y ejecútalo en la consola de Songsterr (F12).');
+    } catch {
+      setSongsterrScriptCopied(false);
+      setSongsterrTabError('No se pudo copiar automáticamente. Selecciona el código del recuadro y cópialo.');
+    }
+  }
+
+  async function handleSongsterrClipboardImport() {
+    if (busy) return;
     setSongsterrTabError('');
     setSongsterrTabStatus('');
     onError?.('');
     setWorking('songsterr-tab', true);
     try {
-      const { url, score } = await importSongsterrTabFromUrl(songsterrSourceUrl);
+      const { url, score } = await importSongsterrTabFromClipboard();
       onSongsterrTabUrlChange(url, score.tempoMap[0]?.bpm ?? score.tempoBpm);
       setSongsterrTabStatus(
         `Tablaturas de ${score.title || songName} importadas: ${score.tracks.length} pistas y ${score.measureCount} compases.`,
       );
+      setSongsterrScriptCopied(false);
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'No se pudo importar la canción de Songsterr.';
+      const message = cause instanceof Error ? cause.message : 'No se pudo importar el JSON copiado.';
       setSongsterrTabError(message);
       onError?.(message);
     } finally {
@@ -546,9 +597,9 @@ export function DrumTabEditor({
       {(songsterrTabOpen || Boolean(songsterrTabUrl)) && (
         <div className="drum-audio-panel">
           <p className="drum-audio-hint">
-            Pega el enlace de la canción de Songsterr para importar automáticamente sus pistas
-            disponibles. Luego podrás elegir bajo, guitarra, batería, piano u otro instrumento al
-            consultar la tablatura. También puedes subir un JSON multipista que ya tengas.
+            Songsterr bloquea las solicitudes automáticas desde el servidor. Abriremos la canción en
+            otra pestaña para exportar las pistas desde tu navegador. Después podrás elegir bajo,
+            guitarra, batería, piano u otro instrumento al consultar la tablatura.
           </p>
           <label className="drum-audio-input-group">
             <span>Enlace de Songsterr</span>
@@ -568,10 +619,21 @@ export function DrumTabEditor({
               type="button"
               className="primary-btn drum-ai-btn"
               disabled={busy || !songsterrSourceUrl.trim()}
-              onClick={() => void handleSongsterrUrlImport()}
+              onClick={() => void handleSongsterrBrowserExport()}
             >
               <ExternalLink className="icon" />
-              {uploadingSongsterrTab ? 'Importando y guardando…' : 'Importar pistas'}
+              {preparingSongsterrExport ? 'Preparando…' : 'Abrir Songsterr y copiar script'}
+            </Button>
+            <Button
+              variant="source"
+              size="source"
+              type="button"
+              className="primary-btn drum-ai-btn"
+              disabled={busy}
+              onClick={() => void handleSongsterrClipboardImport()}
+            >
+              <FileJson className="icon" />
+              {uploadingSongsterrTab ? 'Importando JSON…' : 'Importar JSON copiado'}
             </Button>
             <Button
               variant="source"
@@ -610,6 +672,33 @@ export function DrumTabEditor({
               onChange={e => void handleSongsterrTabFileChange(e)}
             />
           </div>
+          <details className="songsterr-export-code">
+            <summary>Ver o copiar el script manualmente</summary>
+            <p className="drum-audio-hint">
+              En la pestaña de Songsterr, abre la consola con F12, pega el código y ejecútalo. Después
+              vuelve aquí y pulsa <strong>Importar JSON copiado</strong>. Si no se puede copiar, el
+              script descargará el JSON para que lo subas con el otro botón.
+            </p>
+            <textarea
+              className="songsterr-import-script"
+              aria-label="Script para exportar las pistas de Songsterr"
+              readOnly
+              rows={8}
+              value={SONGSTERR_EXPORT_SCRIPT}
+              onFocus={event => event.currentTarget.select()}
+            />
+            <Button
+              variant="source"
+              size="source"
+              type="button"
+              className="today-btn drum-ai-btn"
+              disabled={busy}
+              onClick={() => void handleCopySongsterrScript()}
+            >
+              <Copy className="icon" />
+              {songsterrScriptCopied ? 'Copiar script de nuevo' : 'Copiar script'}
+            </Button>
+          </details>
           {songsterrTabStatus && (
             <p className="drum-audio-status is-success" role="status">{songsterrTabStatus}</p>
           )}

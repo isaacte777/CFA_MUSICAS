@@ -156,19 +156,27 @@ describe('Repertoire coordination with saved lists', () => {
   });
 
   it('shows a list-added song in the repertoire editor with video, key and chords', async () => {
+    const originalScrollIntoView = Element.prototype.scrollIntoView;
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
     recordService(service({ ...complete, name: 'Canción desde lista' }));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     client.setQueryData(['services', new Date().getFullYear()], []);
     const router = createRouter({ routeTree, context: { queryClient: client }, history: createMemoryHistory({ initialEntries: ['/repertorio'] }) });
     const Component = Route.options.component;
     if (!Component) throw new Error('Repertoire component missing');
-    render(<QueryClientProvider client={client}><RouterContextProvider router={router}><Component /></RouterContextProvider></QueryClientProvider>);
-    fireEvent.change(await screen.findByLabelText('Buscar canción'), { target: { value: 'Canción desde lista' } });
-    expect(await screen.findByRole('heading', { name: 'Canción desde lista' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Editar Canción desde lista' }));
-    expect(screen.getByLabelText('Tonalidad / Nota')).toHaveValue('Db (Re bemol)');
-    expect(screen.getByLabelText('Link (YouTube, Spotify…)')).toHaveValue('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
-    expect(screen.getByLabelText('Letra y acordes')).toHaveValue(lyrics);
+    try {
+      render(<QueryClientProvider client={client}><RouterContextProvider router={router}><Component /></RouterContextProvider></QueryClientProvider>);
+      fireEvent.change(await screen.findByLabelText('Buscar canción'), { target: { value: 'Canción desde lista' } });
+      expect(await screen.findByRole('heading', { name: 'Canción desde lista' })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Editar Canción desde lista' }));
+      expect(screen.getByLabelText('Tonalidad / Nota')).toHaveValue('Db (Re bemol)');
+      expect(screen.getByLabelText('Link (YouTube, Spotify…)')).toHaveValue('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+      expect(screen.getByLabelText('Letra y acordes')).toHaveValue(lyrics);
+      await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' }));
+    } finally {
+      Element.prototype.scrollIntoView = originalScrollIntoView;
+    }
   });
 
   it('uses a centered confirmation dialog before deleting a song', async () => {
