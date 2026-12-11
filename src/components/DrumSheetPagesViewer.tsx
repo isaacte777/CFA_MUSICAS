@@ -35,7 +35,6 @@ type PdfPageProxy = {
 type PdfDocumentProxy = {
   numPages: number;
   getPage: (pageNumber: number) => Promise<PdfPageProxy>;
-  destroy: () => Promise<void>;
 };
 
 const SYNC_SETTINGS_PREFIX = 'cfa-drum-sheet-sync-v1:';
@@ -253,7 +252,7 @@ export function DrumSheetPagesViewer({
 
   useEffect(() => {
     let cancelled = false;
-    let loadedDoc: PdfDocumentProxy | null = null;
+    let destroyLoadingTask: (() => Promise<void>) | null = null;
     setDoc(null);
     setPageCount(0);
     setMeasures([]);
@@ -275,12 +274,9 @@ export function DrumSheetPagesViewer({
       if (cancelled) return;
       pdfjs.GlobalWorkerOptions.workerSrc = workerModule.default;
       const loadingTask = pdfjs.getDocument({ url: links.openUrl });
+      destroyLoadingTask = () => loadingTask.destroy();
       const nextDoc = (await loadingTask.promise) as unknown as PdfDocumentProxy;
-      if (cancelled) {
-        await nextDoc.destroy();
-        return;
-      }
-      loadedDoc = nextDoc;
+      if (cancelled) return;
       setDoc(nextDoc);
       setPageCount(nextDoc.numPages);
       setLoading(false);
@@ -328,8 +324,10 @@ export function DrumSheetPagesViewer({
 
     return () => {
       cancelled = true;
-      if (loadedDoc) {
-        void loadedDoc.destroy();
+      if (destroyLoadingTask) {
+        void destroyLoadingTask().catch(cause => {
+          console.error('No se pudo liberar el visor PDF de batería.', cause);
+        });
       }
     };
   }, [isExternalDrivePreview, links.openUrl, songName]);

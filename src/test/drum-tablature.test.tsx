@@ -1,9 +1,14 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const { mockPdfLoadingTaskDestroy } = vi.hoisted(() => ({
+  mockPdfLoadingTaskDestroy: vi.fn(async () => {}),
+}));
+
 vi.mock('pdfjs-dist', () => ({
   GlobalWorkerOptions: { workerSrc: '' },
   getDocument: vi.fn(() => ({
+    destroy: mockPdfLoadingTaskDestroy,
     promise: Promise.resolve({
       numPages: 3,
       getPage: async (pageNumber: number) => ({
@@ -25,7 +30,6 @@ vi.mock('pdfjs-dist', () => ({
         }),
         render: () => ({ promise: Promise.resolve(), cancel: vi.fn() }),
       }),
-      destroy: async () => {},
     }),
   })),
 }));
@@ -60,6 +64,7 @@ import {
 
 beforeEach(() => {
   localStorage.clear();
+  mockPdfLoadingTaskDestroy.mockClear();
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   Element.prototype.scrollIntoView = vi.fn();
   Element.prototype.hasPointerCapture = vi.fn(() => false);
@@ -329,10 +334,8 @@ describe('Audio drum transcriber client & editor', () => {
         chordLyrics="CORO\nCantamos hoy"
         songName="Admirable"
         songLink="https://www.youtube.com/watch?v=tkNx2UfAfIU"
-        songsterrTabUrl=""
         onChange={onChange}
         onPdfChange={vi.fn()}
-        onSongsterrTabUrlChange={vi.fn()}
       />,
     );
 
@@ -363,10 +366,8 @@ describe('Audio drum transcriber client & editor', () => {
         chordLyrics=""
         songName="Hosanna"
         songLink="https://www.youtube.com/watch?v=bhPdS_Z"
-        songsterrTabUrl=""
         onChange={vi.fn()}
         onPdfChange={vi.fn()}
-        onSongsterrTabUrlChange={vi.fn()}
         onError={vi.fn()}
       />,
     );
@@ -398,17 +399,15 @@ describe('Songsterr JSON import in the drum editor', () => {
         pdfValue=""
         chordLyrics=""
         songName="Hossana"
-        songsterrTabUrl=""
         onChange={onChange}
         onPdfChange={vi.fn()}
-        onSongsterrTabUrlChange={vi.fn()}
       />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Importar batería desde JSON' }));
     return screen.getByLabelText('Seleccionar archivo JSON de Songsterr');
   }
 
-  it('does not show the Songsterr importer button', () => {
+  it('does not show the Songsterr importer panel', () => {
     render(
       <DrumTabEditor
         id="songsterr-import"
@@ -416,14 +415,14 @@ describe('Songsterr JSON import in the drum editor', () => {
         pdfValue=""
         chordLyrics=""
         songName="Como David"
-        songsterrTabUrl=""
         onChange={vi.fn()}
         onPdfChange={vi.fn()}
-        onSongsterrTabUrlChange={vi.fn()}
       />,
     );
 
     expect(screen.queryByRole('button', { name: 'Importar tablaturas Songsterr' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Enlace de la canción de Songsterr')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Songsterr bloquea las solicitudes automáticas/)).not.toBeInTheDocument();
   });
 
   it('fills the drum tablature from a Songsterr JSON file', async () => {
@@ -588,6 +587,47 @@ describe('Drum PDF sheet support', () => {
       ).toBeInTheDocument(),
     );
     expect(screen.getByText('Hosanna en las alturas')).toBeInTheDocument();
+  });
+
+  it('releases the PDF loading task when switching from drums to another instrument', async () => {
+    const packed = combineSongLyricsAndDrumTab(
+      'Tono: E\nE     B\nHosanna en las alturas',
+      '',
+      'https://example.test/hosanna.pdf',
+    );
+    render(<SongLyricsButton song={{ name: 'Hosanna', source: 'Marco Barrientos', lead: '', note: '', lyrics: packed }} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver letra de Hosanna' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Herramientas' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Instrumento' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Batería' }));
+    expect(await screen.findByText('3 páginas')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Instrumento' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Guitarra' }));
+
+    expect(screen.queryByRole('region', { name: 'Partitura de Hosanna' })).not.toBeInTheDocument();
+    expect(mockPdfLoadingTaskDestroy).toHaveBeenCalledOnce();
+  });
+
+  it('closes the PDF loading task when closing the lyrics viewer', async () => {
+    const packed = combineSongLyricsAndDrumTab(
+      'Tono: E\nE     B\nHosanna en las alturas',
+      '',
+      'https://example.test/hosanna.pdf',
+    );
+    render(<SongLyricsButton song={{ name: 'Hosanna', source: 'Marco Barrientos', lead: '', note: '', lyrics: packed }} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver letra de Hosanna' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Herramientas' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Instrumento' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Batería' }));
+    expect(await screen.findByText('3 páginas')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar letra' }));
+
+    expect(screen.queryByRole('dialog', { name: 'Hosanna' })).not.toBeInTheDocument();
+    expect(mockPdfLoadingTaskDestroy).toHaveBeenCalledOnce();
   });
 
   it('extracts Songsterr BPM, 1/8 + 4/4 measures, and moves the green playhead cursor', async () => {

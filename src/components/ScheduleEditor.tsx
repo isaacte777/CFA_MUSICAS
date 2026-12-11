@@ -193,10 +193,8 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
                         songSource={song.source}
                         songNote={song.note}
                         songLink={song.link}
-                        songsterrTabUrl={songsterrTabUrl}
                         onChange={(nextTab, bpm) => setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, nextTab, drumPdf, songsterrTabUrl, bpm ?? drumBpm) })}
                         onPdfChange={nextPdf => setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, drumTab, nextPdf, songsterrTabUrl, drumBpm) })}
-                        onSongsterrTabUrlChange={(nextUrl, bpm) => setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, drumTab, drumPdf, nextUrl, bpm ?? drumBpm) })}
                         onError={setLibraryError}
                       />
                     </div>

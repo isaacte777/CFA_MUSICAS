@@ -425,7 +425,7 @@ function SongForm({ song, onCancel, onSave }: { song: LibrarySong | null; onCanc
   const [lyrics, setLyrics] = useState(initialParts.chordLyrics);
   const [drumTab, setDrumTab] = useState(initialParts.drumTab);
   const [drumPdf, setDrumPdf] = useState(initialParts.drumPdf);
-  const [songsterrTabUrl, setSongsterrTabUrl] = useState(initialParts.songsterrTabUrl);
+  const songsterrTabUrl = initialParts.songsterrTabUrl;
   const [drumBpm, setDrumBpm] = useState(initialParts.drumBpm);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -470,17 +470,12 @@ function SongForm({ song, onCancel, onSave }: { song: LibrarySong | null; onCanc
             songSource={source}
             songNote={note}
             songLink={link}
-            songsterrTabUrl={songsterrTabUrl}
             disabled={busy}
             onChange={(nextTab, bpm) => {
               setDrumTab(nextTab);
               if (bpm !== undefined) setDrumBpm(bpm);
             }}
             onPdfChange={setDrumPdf}
-            onSongsterrTabUrlChange={(nextUrl, bpm) => {
-              setSongsterrTabUrl(nextUrl);
-              if (bpm !== undefined) setDrumBpm(bpm);
-            }}
             onBusyChange={setDrumEditorBusy}
             onError={setError}
           />
