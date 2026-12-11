@@ -5,9 +5,11 @@ import { jsPDF } from 'jspdf';
  * Exporta un elemento de la planilla (`.cfa-sheet`) tal como se ve en la página
  * web, a imagen (PNG) y PDF.
  *
- * html2canvas no parsea colores oklch (usado por el tema), que deja todo plano.
- * Para evitarlo, antes de capturar convertimos los colores oklch de las
- * variables CSS a rgb e inyectamos ese estilo en el clon que captura html2canvas.
+ * html2canvas no parsea colores oklch (usado por el tema) y emite el error
+ * "Attempting to parse an unsupported color function oklch", dejando el
+ * resultado plano. Para evitarlo, antes de capturar se reescribe el clon del
+ * documento convirtiendo TODOS los colores oklch (reglas de stylesheet y
+ * estilos inline) a rgb.
  */
 
 // ── Conversión oklch → sRGB ──────────────────────────────────────────────────
@@ -30,46 +32,60 @@ function oklchToRgb(l: number, c: number, hDeg: number): [number, number, number
   return [Math.round(r * 255), Math.round(g * 255), Math.round(bl * 255)];
 }
 
-function oklchToRgbString(value: string): string | null {
-  const m = value.match(/oklch\(\s*([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)/i);
-  if (!m || m[1] === undefined || m[2] === undefined || m[3] === undefined) return null;
-  const [r, g, b] = oklchToRgb(parseFloat(m[1]), parseFloat(m[2]), parseFloat(m[3]));
-  return `rgb(${r}, ${g}, ${b})`;
+/** Reemplaza cada `oklch(l c h[ / a])` por su equivalente rgb/rgba. */
+function replaceOklch(input: string): string {
+  return input.replace(
+    /oklch\(\s*([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)(?:\s*\/\s*([0-9.]+))?\s*\)/gi,
+    (_m, l: string, c: string, h: string, a?: string) => {
+      const [r, g, b] = oklchToRgb(parseFloat(l), parseFloat(c), parseFloat(h));
+      return a !== undefined ? `rgba(${r}, ${g}, ${b}, ${a})` : `rgb(${r}, ${g}, ${b})`;
+    },
+  );
 }
 
-/** Recolector de variables CSS: convierte los oklch de las variables a rgb. */
-function buildRgbOverrides(node: HTMLElement): string {
-  const roots: Element[] = [document.documentElement, node];
-  const overrides = new Map<string, string>();
-  for (const root of roots) {
-    const styles = getComputedStyle(root);
-    for (let i = 0; i < styles.length; i++) {
-      const prop = styles.item(i);
-      if (!prop.startsWith('--')) continue;
-      const raw = styles.getPropertyValue(prop).trim();
-      if (!raw) continue;
-      const rgb = oklchToRgbString(raw);
-      if (rgb) overrides.set(prop, rgb);
+/** Reescribe una lista/colección de reglas CSS reemplazando oklch por rgb. */
+function rewriteRules(rules: CSSRuleList | CSSRule[]) {
+  for (const rule of Array.from(rules) as CSSRule[]) {
+    if (rule instanceof CSSStyleRule) {
+      const rewritten = replaceOklch(rule.style.cssText);
+      if (rewritten !== rule.style.cssText) {
+        // Reconstruir la regla re-aplicando las declaraciones.
+        for (let i = rule.style.length - 1; i >= 0; i--) rule.style.removeProperty(rule.style.item(i));
+        rewritten.split(';').forEach((decl) => {
+          const idx = decl.indexOf(':');
+          if (idx > 0) rule.style.setProperty(decl.slice(0, idx).trim(), decl.slice(idx + 1).trim());
+        });
+      }
+    } else if (rule instanceof CSSMediaRule) {
+      rewriteRules(rule.cssRules); // recursar (print, etc.)
     }
   }
-  if (overrides.size === 0) return '';
-  return `:root{${[...overrides.entries()].map(([k, v]) => `${k}:${v}`).join(';')}}`;
+}
+
+/** Reescribe todo el clon del documento: stylesheets + estilos inline. */
+function rewriteOklchInDoc(doc: Document) {
+  // 1. Reglas de stylesheet (estilos del tema inyectados por Vite).
+  for (const sheet of Array.from(doc.styleSheets)) {
+    let rules: CSSRuleList | null = null;
+    try { rules = sheet.cssRules; } catch { continue; } // cross-origin: ignorar
+    if (rules) rewriteRules(rules);
+  }
+  // 2. Estilos inline en los elementos.
+  doc.querySelectorAll('*').forEach((el) => {
+    const inline = el.getAttribute('style');
+    if (inline && inline.includes('oklch')) {
+      el.setAttribute('style', replaceOklch(inline));
+    }
+  });
 }
 
 async function capture(node: HTMLElement): Promise<HTMLCanvasElement> {
-  const overrideCss = buildRgbOverrides(node);
   const canvas = await html2canvas(node, {
     scale: 2,
     useCORS: true,
     backgroundColor: '#ffffff',
     logging: false,
-    onclone: (clonedDoc) => {
-      if (overrideCss) {
-        const style = clonedDoc.createElement('style');
-        style.textContent = overrideCss;
-        clonedDoc.head.appendChild(style);
-      }
-    },
+    onclone: (clonedDoc) => rewriteOklchInDoc(clonedDoc),
   });
   return canvas;
 }
