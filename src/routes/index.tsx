@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil, Save, Trash2, Copy, RotateCcw, Library, PlugZap, Building2, MessageSquare, EyeOff } from 'lucide-react';
+import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil, Save, Trash2, Copy, RotateCcw, Library, PlugZap, Building2, MessageSquare, EyeOff, Image } from 'lucide-react';
 import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
@@ -19,6 +19,7 @@ import { cfaLogoUrl } from '@/lib/brand';
 import { MONTHS, DAYS, defaults, emptyServiceTemplate, weekendDays, serviceSongs, dateKey, parseDate, longDate, songLink, isServicePublished, unpublishedServiceMessage, type Service } from '@/lib/cfa-data';
 import { recordService, recordSavedServices } from '@/lib/library-data';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
+import { exportSheetAsImage, exportSheetAsPdf } from '@/lib/export-sheet';
 
 export const Route = createFileRoute('/')({
   head: () => ({ meta: [
@@ -297,6 +298,24 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, l
     window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn);
   }, [changed]);
   function scale(value: number) { setZoom(Math.min(4, Math.max(.35, value))); }
+
+  // Exportación de la planilla como imagen y PDF, tal como se ve en la página.
+  const [exporting, setExporting] = useState(false);
+  const sheetFilename = `Lista ${DAYS[parsed.getDay()]} ${parsed.getDate()} ${MONTHS[parsed.getMonth()]} ${parsed.getFullYear()}`;
+  async function doExport(kind: 'image' | 'pdf') {
+    const node = sheet.current;
+    if (!node || exporting) return;
+    setExporting(true); setError('');
+    try {
+      // Pausar un帧 para que el sheet esté listo antes de capturar.
+      await new Promise(r => requestAnimationFrame(() => r(null)));
+      if (kind === 'image') await exportSheetAsImage(node, `${sheetFilename}.png`);
+      else await exportSheetAsPdf(node, `${sheetFilename}.pdf`);
+      setMessage(kind === 'image' ? 'Lista exportada como imagen' : 'Lista exportada como PDF');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo exportar la lista.');
+    } finally { setExporting(false); }
+  }
   function fit() {
     const page = sheet.current, area = canvas.current;
     if (!page || !area) return;
@@ -331,7 +350,7 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, l
       ) : (
         <span className="viewer-mode">Modo lectura</span>
       )}
-      <SourceButton className="pdf-tool" aria-label="Alejar" title="Alejar" onClick={() => scale(zoom/1.2)}><ZoomOut className="icon" /></SourceButton><span className="pdf-zoom-level">{Math.round(zoom*100)}%</span><SourceButton className="pdf-tool" aria-label="Acercar" title="Acercar" onClick={() => scale(zoom*1.2)}><ZoomIn className="icon" /></SourceButton><SourceButton className="pdf-tool fit" aria-label="Ver página completa" title="Ver página completa" onClick={fit}><Maximize className="icon" /><span className="fit-label">Página completa</span></SourceButton><SourceButton className="pdf-tool" aria-label="Imprimir planilla" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" /></SourceButton></div></div>
+      <SourceButton className="pdf-tool" aria-label="Alejar" title="Alejar" onClick={() => scale(zoom/1.2)}><ZoomOut className="icon" /></SourceButton><span className="pdf-zoom-level">{Math.round(zoom*100)}%</span><SourceButton className="pdf-tool" aria-label="Acercar" title="Acercar" onClick={() => scale(zoom*1.2)}><ZoomIn className="icon" /></SourceButton><SourceButton className="pdf-tool fit" aria-label="Ver página completa" title="Ver página completa" onClick={fit}><Maximize className="icon" /><span className="fit-label">Página completa</span></SourceButton><SourceButton className="pdf-tool" aria-label="Exportar como imagen" title="Exportar lista como imagen" disabled={exporting} onClick={() => void doExport('image')}><Image className="icon" /></SourceButton><SourceButton className="pdf-tool" aria-label="Exportar como PDF" title="Exportar lista como PDF" disabled={exporting} onClick={() => void doExport('pdf')}><FileText className="icon" /></SourceButton><SourceButton className="pdf-tool" aria-label="Imprimir planilla" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" /></SourceButton></div></div>
     {editing && isAdmin && <><div className="service-date-bar"><label htmlFor="service-date">Fecha del servicio</label><input id="service-date" type="date" value={targetDate} onChange={e => { setTargetDate(e.target.value); setChanged(true); }} /></div><ScheduleEditor value={display} onChange={value => { setDisplay(value); setChanged(true); setMessage(''); }} serviceYear={parsed.getFullYear()} /></>}
     {!showSchedule && <div className="service-feedback" role="status">Sin lista todavía para esta fecha.</div>}
     <div className="pdf-canvas" ref={canvas} hidden={editing}><div className="pdf-stage"><div ref={sheet} className="sheet pdf-page cfa-sheet" style={{ zoom }}>
