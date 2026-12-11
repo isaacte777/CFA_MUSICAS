@@ -17,6 +17,9 @@
 /* Musician workspace: original CFA tokens, independent reading controls. */
 .musician-viewer.lyrics-modal { width: min(1180px, 100%); height: min(880px, calc(100dvh - 48px)); border: 1px solid color-mix(in oklab, var(--line-strong) 72%, transparent); border-radius: 20px; box-shadow: 0 30px 90px var(--source-tone-26); }
 .musician-viewer.lyrics-modal.no-video { width: min(980px, 100%); }
+.musician-viewer.lyrics-modal.song-tab-modal { width: min(1380px, 100%); background: #0a0e13; }
+.song-tab-viewer-content { flex: 1; min-height: 0; overflow: auto; background: #0a0e13; }
+.song-tab-viewer-status { margin: 0; padding: 2rem; color: #e9eff8; }
 .musician-viewer .lyrics-head { padding: 14px 22px; background: var(--paper); }
 .musician-viewer .lyrics-eyebrow { letter-spacing: 0; }
 .musician-viewer .lyrics-head h2 { font-size: 24px; }

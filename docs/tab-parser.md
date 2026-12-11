@@ -199,10 +199,55 @@ Códigos: `invalid-input`, `unknown-shape`, `missing-song-id`, `invalid-json`.
 - **Duplicados de tempo.** Se deduplican por posición absoluta al fusionar las
   automatizaciones de todas las pistas.
 
+## Importar en el editor de canciones
+
+En **Calendario → canción → Letra → Tablatura de batería** hay un botón
+**Importar batería desde JSON**. Toma el archivo `.json` de Songsterr (el que trae
+`partsData`), elige la pista de batería con más notas y escribe la tablatura en
+el campo de texto, que se guarda junto con la letra (bloque `[[BATERIA]]`) y se
+dibuja como pentagrama en la vista **Batería**. Funciona igual en el editor del
+calendario y en el formulario del repertorio.
+
+Para conservar y consultar todas las pistas, abre **Cargar tablaturas (JSON)** y
+sube el JSON completo con `partsData`. El archivo se guarda en el bucket público
+`drum-sheets`; la URL queda junto a la canción en el bloque `[[SONGSTERR_TAB]]`.
+En las listas aparece un botón de guitarra que abre el visor multipista. El bucket
+debe aceptar `application/json` y archivos de hasta 25 MB. El JSON que solo tiene
+metadatos, como `songsterr_585250_rev9719153.json`, no contiene notas y se rechaza;
+usa el archivo completo `songsterr_585250_all_parts.json`.
+
+```ts
+import { songsterrJsonToDrumTab } from "@/lib/tab/drum-ascii";
+
+const { tab, summary, measureCount, noteCount, bpm } = songsterrJsonToDrumTab(json);
+```
+
+Reglas de conversión (`src/lib/tab/drum-ascii.ts`):
+
+- Cada compás se escribe en rejilla de semicorcheas, corcheas o negras según sus
+  notas, para que la tablatura no quede innecesariamente larga.
+- Se agrupan hasta 4 compases por línea y cada grupo se separa con una línea en
+  blanco, así el pentagrama respeta los cambios de compás.
+- Se respeta el compás real (`4/4`, `3/4`, `6/8`, `2/4`). Los compases con otra
+  medida se escriben en semicorcheas sin encabezado, para no perder notas.
+- `fret` (MIDI GM) se traduce a las filas `CC`, `HH`, `RC`, `T1`, `T2`, `SD`,
+  `FT`, `BD` y `HF`; el charles abierto se marca con `o`.
+- Se ajusta el ancho de línea automáticamente hasta que quepa en los 20 000
+  caracteres que admite `song.lyrics`; si ni así entra, se cancela con error.
+
+Errores con mensaje accionable (`DrumTabImportError`):
+
+- `metadata-only`: el JSON solo trae la ficha (como
+  `songsterr_585250_rev9719153.json`); hay que cargar el de partes.
+- `no-drum-track`: el archivo no tiene pista de batería (se listan las que sí
+  existen).
+- `no-notes`: la pista de batería está vacía.
+- `too-long`: la tablatura no cabe en el campo de letras.
+
 ## Verificación
 
 ```sh
-npx vitest run src/test/tab-parser.test.ts src/test/tab-viewer.test.tsx
+npx vitest run src/test/tab-parser.test.ts src/test/tab-drum-import.test.ts src/test/tab-viewer.test.tsx
 npx tsc --noEmit
 ```
 

@@ -43,6 +43,7 @@ import {
   splitSongLyricsAndDrumTab,
 } from '@/lib/drum-tablature';
 import { resolveDrumPdfLinks } from '@/lib/drum-pdf';
+import { DEMO_SONGSTERR } from '@/lib/tab/demo';
 import { computePlayheadAtTime, extractSheetMeasuresFromPages } from '@/lib/drum-playhead';
 import { BASIC_DRUM_PRESETS, parseDrumTabToMeasures } from '@/lib/drum-notation';
 import {
@@ -327,8 +328,10 @@ describe('Audio drum transcriber client & editor', () => {
         chordLyrics="CORO\nCantamos hoy"
         songName="Admirable"
         songLink="https://www.youtube.com/watch?v=tkNx2UfAfIU"
+        songsterrTabUrl=""
         onChange={onChange}
         onPdfChange={vi.fn()}
+        onSongsterrTabUrlChange={vi.fn()}
       />,
     );
 
@@ -358,8 +361,10 @@ describe('Audio drum transcriber client & editor', () => {
         chordLyrics=""
         songName="Hosanna"
         songLink="https://www.youtube.com/watch?v=bhPdS_Z"
+        songsterrTabUrl=""
         onChange={vi.fn()}
         onPdfChange={vi.fn()}
+        onSongsterrTabUrlChange={vi.fn()}
         onError={vi.fn()}
       />,
     );
@@ -373,6 +378,76 @@ describe('Audio drum transcriber client & editor', () => {
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent(/Pegaste un enlace de YouTube en "URL del analizador"/),
     );
+  });
+});
+
+describe('Songsterr JSON import in the drum editor', () => {
+  function jsonFile(content: unknown): File {
+    return new File([JSON.stringify(content)], 'songsterr-0.json', {
+      type: 'application/json',
+    });
+  }
+
+  function renderEditor(value: string, onChange: (next: string) => void) {
+    render(
+      <DrumTabEditor
+        id="json-drum-tab"
+        value={value}
+        pdfValue=""
+        chordLyrics=""
+        songName="Hossana"
+        songsterrTabUrl=""
+        onChange={onChange}
+        onPdfChange={vi.fn()}
+        onSongsterrTabUrlChange={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Importar batería desde JSON' }));
+    return screen.getByLabelText('Seleccionar archivo JSON de Songsterr');
+  }
+
+  it('fills the drum tablature from a Songsterr JSON file', async () => {
+    const onChange = vi.fn();
+    const input = renderEditor('', onChange);
+
+    fireEvent.change(input, { target: { files: [jsonFile(DEMO_SONGSTERR)] } });
+
+    await waitFor(() => expect(onChange).toHaveBeenCalled());
+    const tab = onChange.mock.calls[0]?.[0] as string;
+    expect(tab).toContain('4/4');
+    expect(tab).toContain('HH |-x-x-x-x|');
+    expect(screen.getByText(/Tablatura cargada: Demo de tablatura/)).toBeInTheDocument();
+  });
+
+  it('explains when the JSON only has metadata', async () => {
+    const onChange = vi.fn();
+    const input = renderEditor('', onChange);
+
+    fireEvent.change(input, {
+      target: {
+        files: [
+          jsonFile({
+            song: { songId: 585250, title: 'Hossana', artist: 'Marco Barrientos' },
+            tracks: [{ partId: 3, name: 'Drums', instrumentId: 1024, isDrums: true }],
+          }),
+        ],
+      },
+    });
+
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/partsData/));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('asks before replacing an existing tablature', async () => {
+    const onChange = vi.fn();
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const input = renderEditor('VERSO\nHH |x-x-x-x-|', onChange);
+
+    fireEvent.change(input, { target: { files: [jsonFile(DEMO_SONGSTERR)] } });
+
+    await waitFor(() => expect(confirmSpy).toHaveBeenCalled());
+    expect(onChange).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
   });
 });
 
@@ -393,11 +468,45 @@ describe('Drum PDF sheet support', () => {
       chordLyrics: 'Tono: E\nE   B\nHosanna',
       drumTab: '',
       drumPdf: 'https://drive.google.com/file/d/1AbC_xyz99/view',
+      songsterrTabUrl: '',
     });
     expect(splitSongLyricsAndDrumTab(packed)).toEqual({
       chordLyrics: 'Tono: E\nE   B\nHosanna',
       drumTab: '',
     });
+  });
+
+  it('preserves a full Songsterr tablature URL with lyrics and drum details', () => {
+    const url = 'https://example.test/songsterr/hossana.json';
+    const packed = combineSongLyricsAndDrumTab('Letra', 'HH |x-x-|', 'https://example.test/drums.pdf', url);
+
+    expect(splitSongDrumDetails(packed)).toEqual({
+      chordLyrics: 'Letra',
+      drumTab: 'HH |x-x-|',
+      drumPdf: 'https://example.test/drums.pdf',
+      songsterrTabUrl: url,
+    });
+    expect(splitSongDrumDetails(combineSongLyricsAndDrumTab('Letra editada', 'HH |x-x-|', 'https://example.test/drums.pdf', url)).songsterrTabUrl).toBe(url);
+  });
+
+  it('opens the attached Songsterr JSON in the multipista viewer', async () => {
+    const url = 'https://storage.example/songsterr/hossana.json';
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      new Response(JSON.stringify(DEMO_SONGSTERR), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const packed = combineSongLyricsAndDrumTab('Letra', '', '', url);
+
+    render(<SongLyricsButton song={{ name: 'Hossana', source: 'Marco Barrientos', lead: '', note: '', lyrics: packed }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver tablaturas de Hossana' }));
+
+    expect(await screen.findAllByRole('heading', { name: 'Demo de tablatura' })).toHaveLength(2);
+    const requestUrl = fetchMock.mock.calls[0]?.[0];
+    expect(requestUrl instanceof URL ? requestUrl.href : requestUrl).toBe(url);
+    expect(fetchMock.mock.calls[0]?.[1]?.signal).toBeTruthy();
   });
 
   it('renders the custom view-only CFA canvas sheet viewer without PDF chrome or download/edit controls', async () => {

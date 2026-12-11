@@ -414,6 +414,7 @@ function SongForm({ song, onCancel, onSave }: { song: LibrarySong | null; onCanc
   const [lyrics, setLyrics] = useState(initialParts.chordLyrics);
   const [drumTab, setDrumTab] = useState(initialParts.drumTab);
   const [drumPdf, setDrumPdf] = useState(initialParts.drumPdf);
+  const [songsterrTabUrl, setSongsterrTabUrl] = useState(initialParts.songsterrTabUrl);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [drumEditorBusy, setDrumEditorBusy] = useState(false);
@@ -421,7 +422,7 @@ function SongForm({ song, onCancel, onSave }: { song: LibrarySong | null; onCanc
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!name.trim()) return;
-    const combinedLyrics = combineSongLyricsAndDrumTab(lyrics, drumTab, drumPdf);
+    const combinedLyrics = combineSongLyricsAndDrumTab(lyrics, drumTab, drumPdf, songsterrTabUrl);
     if (combinedLyrics.length > MAX_SONG_LYRICS_LENGTH) {
       setError(`La letra y la tablatura juntas superan el límite de ${MAX_SONG_LYRICS_LENGTH} caracteres.`);
       return;
@@ -457,9 +458,11 @@ function SongForm({ song, onCancel, onSave }: { song: LibrarySong | null; onCanc
             songSource={source}
             songNote={note}
             songLink={link}
+            songsterrTabUrl={songsterrTabUrl}
             disabled={busy}
             onChange={setDrumTab}
             onPdfChange={setDrumPdf}
+            onSongsterrTabUrlChange={setSongsterrTabUrl}
             onBusyChange={setDrumEditorBusy}
             onError={setError}
           />

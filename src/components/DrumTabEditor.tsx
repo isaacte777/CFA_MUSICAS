@@ -1,10 +1,12 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { AudioLines, FileText, Sparkles, Upload, X } from 'lucide-react';
+import { AudioLines, FileJson, FileText, Sparkles, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BASIC_DRUM_PRESETS } from '@/lib/drum-notation';
 import { uploadDrumPdfToStorage } from '@/lib/drum-pdf';
 import { MAX_SONG_LYRICS_LENGTH } from '@/lib/drum-tablature';
 import { suggestDrumTab } from '@/lib/drum-tablature-ai';
+import { songsterrJsonToDrumTab } from '@/lib/tab/drum-ascii';
+import { uploadSongsterrTabJson } from '@/lib/songsterr-tab-storage';
 import {
   defaultTranscriberUrl,
   transcribeAudioToDrumTab,
@@ -20,12 +22,26 @@ type Props = {
   songSource?: string | undefined;
   songNote?: string | undefined;
   songLink?: string | undefined;
+  songsterrTabUrl: string;
   disabled?: boolean;
   onChange: (nextDrumTab: string) => void;
   onPdfChange: (nextPdfUrl: string) => void;
+  onSongsterrTabUrlChange: (nextUrl: string) => void;
   onBusyChange?: ((busy: boolean) => void) | undefined;
   onError?: ((message: string) => void) | undefined;
 };
+
+const MAX_TAB_JSON_BYTES = 25 * 1024 * 1024;
+
+async function readFileText(file: File): Promise<string> {
+  if (typeof file.text === 'function') return file.text();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(new Error('No se pudo leer el archivo.'));
+    reader.readAsText(file);
+  });
+}
 
 export function DrumTabEditor({
   id,
@@ -37,37 +53,51 @@ export function DrumTabEditor({
   songSource,
   songNote,
   songLink,
+  songsterrTabUrl,
   disabled = false,
   onChange,
   onPdfChange,
+  onSongsterrTabUrlChange,
   onBusyChange,
   onError,
 }: Props) {
   const [suggesting, setSuggesting] = useState(false);
   const [audioOpen, setAudioOpen] = useState(false);
   const [pdfOpen, setPdfOpen] = useState(() => Boolean(pdfValue.trim()));
+  const [jsonOpen, setJsonOpen] = useState(false);
+  const [songsterrTabOpen, setSongsterrTabOpen] = useState(() => Boolean(songsterrTabUrl));
   const [transcribing, setTranscribing] = useState(false);
   const [uploadingPdf, setUploadingPdf] = useState(false);
+  const [importingJson, setImportingJson] = useState(false);
+  const [uploadingSongsterrTab, setUploadingSongsterrTab] = useState(false);
   const [serverUrl, setServerUrl] = useState(() => defaultTranscriberUrl());
   const [apiKey, setApiKey] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
   const [pdfStatus, setPdfStatus] = useState('');
+  const [jsonStatus, setJsonStatus] = useState('');
+  const [songsterrTabStatus, setSongsterrTabStatus] = useState('');
   const [localError, setLocalError] = useState('');
   const [pdfError, setPdfError] = useState('');
+  const [jsonError, setJsonError] = useState('');
+  const [songsterrTabError, setSongsterrTabError] = useState('');
   const audioFileInputRef = useRef<HTMLInputElement>(null);
   const pdfFileInputRef = useRef<HTMLInputElement>(null);
+  const jsonFileInputRef = useRef<HTMLInputElement>(null);
+  const songsterrTabFileInputRef = useRef<HTMLInputElement>(null);
 
-  const busy = disabled || suggesting || transcribing || uploadingPdf;
+  const busy = disabled || suggesting || transcribing || uploadingPdf || importingJson || uploadingSongsterrTab;
 
   function reportAudioError(message: string) {
     setLocalError(message);
     onError?.(message);
   }
 
-  function setWorking(kind: 'ai' | 'audio' | 'pdf', active: boolean) {
+  function setWorking(kind: 'ai' | 'audio' | 'pdf' | 'json' | 'songsterr-tab', active: boolean) {
     if (kind === 'ai') setSuggesting(active);
     else if (kind === 'audio') setTranscribing(active);
-    else setUploadingPdf(active);
+    else if (kind === 'pdf') setUploadingPdf(active);
+    else if (kind === 'json') setImportingJson(active);
+    else setUploadingSongsterrTab(active);
     onBusyChange?.(active);
   }
 
@@ -141,6 +171,65 @@ export function DrumTabEditor({
     }
   }
 
+  async function handleSongsterrTabFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || busy) return;
+    setSongsterrTabError('');
+    setSongsterrTabStatus('');
+    onError?.('');
+    setWorking('songsterr-tab', true);
+    try {
+      const { url, score } = await uploadSongsterrTabJson(file);
+      onSongsterrTabUrlChange(url);
+      setSongsterrTabStatus(
+        `Tablaturas de ${score.title || songName} cargadas: ${score.tracks.length} pistas y ${score.measureCount} compases.`,
+      );
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'No se pudo subir la tablatura multipista.';
+      setSongsterrTabError(message);
+      onError?.(message);
+    } finally {
+      setWorking('songsterr-tab', false);
+    }
+  }
+
+  async function handleJsonFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || busy) return;
+    setJsonError('');
+    setJsonStatus('');
+    onError?.('');
+    setWorking('json', true);
+    try {
+      if (!file.name.toLowerCase().endsWith('.json') && file.type !== 'application/json') {
+        throw new Error('Selecciona el archivo JSON de Songsterr (.json).');
+      }
+      if (file.size > MAX_TAB_JSON_BYTES) {
+        throw new Error('El archivo supera el límite de 25 MB.');
+      }
+      const result = songsterrJsonToDrumTab(await readFileText(file), {
+        maxLength: MAX_SONG_LYRICS_LENGTH,
+      });
+      if (
+        value.trim() &&
+        !window.confirm('La tablatura actual se reemplazará por la del archivo. ¿Continuar?')
+      ) {
+        return;
+      }
+      onChange(result.tab);
+      setJsonStatus(`Tablatura cargada: ${result.summary}.`);
+    } catch (cause) {
+      const message =
+        cause instanceof Error ? cause.message : 'No se pudo leer la tablatura del archivo.';
+      setJsonError(message);
+      onError?.(message);
+    } finally {
+      setWorking('json', false);
+    }
+  }
+
   return (
     <div className="drum-tab-editor-wrap">
       <div className="drum-tab-field-head">
@@ -206,6 +295,36 @@ export function DrumTabEditor({
           >
             <FileText className="icon" />
             {pdfValue.trim() ? 'Partitura adjunta' : 'Adjuntar partitura'}
+          </Button>
+          <Button
+            variant="source"
+            size="source"
+            type="button"
+            className={`today-btn drum-ai-btn ${jsonOpen || jsonStatus ? 'is-active' : ''}`}
+            aria-expanded={jsonOpen}
+            disabled={disabled || suggesting || transcribing || uploadingPdf}
+            onClick={() => {
+              setJsonOpen(open => !open);
+              setJsonError('');
+            }}
+          >
+            <FileJson className="icon" />
+            Importar batería desde JSON
+          </Button>
+          <Button
+            variant="source"
+            size="source"
+            type="button"
+            className={`today-btn drum-ai-btn ${songsterrTabOpen || songsterrTabUrl ? 'is-active' : ''}`}
+            aria-expanded={songsterrTabOpen}
+            disabled={busy}
+            onClick={() => {
+              setSongsterrTabOpen(open => !open);
+              setSongsterrTabError('');
+            }}
+          >
+            <FileJson className="icon" />
+            {songsterrTabUrl ? 'Tablatura multipista adjunta' : 'Cargar tablaturas (JSON)'}
           </Button>
         </div>
       </div>
@@ -360,9 +479,110 @@ export function DrumTabEditor({
         </div>
       )}
 
+      {(jsonOpen || jsonStatus) && (
+        <div className="drum-audio-panel">
+          <p className="drum-audio-hint">
+            Importa el archivo <code>.json</code> que descarga el visor de Songsterr (el que trae{' '}
+            <code>partsData</code>) y convertimos su pista de batería en esta tablatura, lista para
+            guardar con la canción. Reemplaza la tablatura que ya esté escrita.
+          </p>
+          <div className="drum-audio-actions">
+            <Button
+              variant="source"
+              size="source"
+              type="button"
+              className="today-btn drum-ai-btn"
+              disabled={busy}
+              onClick={() => jsonFileInputRef.current?.click()}
+            >
+              <Upload className="icon" />
+              {importingJson ? 'Leyendo archivo…' : 'Subir archivo (.json)'}
+            </Button>
+            <input
+              ref={jsonFileInputRef}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              aria-label="Seleccionar archivo JSON de Songsterr"
+              onChange={e => void handleJsonFileChange(e)}
+            />
+          </div>
+          {jsonStatus && (
+            <p className="drum-audio-status is-success" role="status">
+              {jsonStatus}
+            </p>
+          )}
+
+          {(songsterrTabOpen || Boolean(songsterrTabUrl)) && (
+            <div className="drum-audio-panel">
+              <p className="drum-audio-hint">
+                Sube el JSON completo de Songsterr con <code>partsData</code>. Se guarda en línea y
+                estará disponible desde la lista de canciones para consultar guitarra, bajo, batería y
+                las demás pistas.
+              </p>
+              <div className="drum-audio-actions">
+                <Button
+                  variant="source"
+                  size="source"
+                  type="button"
+                  className="today-btn drum-ai-btn"
+                  disabled={busy}
+                  onClick={() => songsterrTabFileInputRef.current?.click()}
+                >
+                  <Upload className="icon" />
+                  {uploadingSongsterrTab ? 'Subiendo tablaturas…' : songsterrTabUrl ? 'Reemplazar JSON' : 'Subir archivo (.json)'}
+                </Button>
+                {songsterrTabUrl && (
+                  <Button
+                    variant="source"
+                    size="source"
+                    type="button"
+                    className="today-btn drum-ai-btn"
+                    disabled={busy}
+                    onClick={() => {
+                      onSongsterrTabUrlChange('');
+                      setSongsterrTabStatus('');
+                      setSongsterrTabError('');
+                    }}
+                  >
+                    <X className="icon" />
+                    Quitar adjunto
+                  </Button>
+                )}
+                <input
+                  ref={songsterrTabFileInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  hidden
+                  aria-label="Seleccionar tablaturas multipista de Songsterr"
+                  onChange={e => void handleSongsterrTabFileChange(e)}
+                />
+              </div>
+              {songsterrTabStatus && (
+                <p className="drum-audio-status is-success" role="status">{songsterrTabStatus}</p>
+              )}
+              {songsterrTabError && (
+                <p className="form-error" role="alert">{songsterrTabError}</p>
+              )}
+            </div>
+          )}
+          {jsonError && (
+            <p className="form-error" role="alert">
+              {jsonError}
+            </p>
+          )}
+        </div>
+      )}
+
       {!audioOpen && localError && (
         <p className="form-error" role="alert">
           {localError}
+        </p>
+      )}
+
+      {!jsonOpen && jsonError && (
+        <p className="form-error" role="alert">
+          {jsonError}
         </p>
       )}
 

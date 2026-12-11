@@ -11,3 +11,4 @@ export * from "./pitch";
 export * from "./rhythm";
 export * from "./percussion";
 export * from "./normalize";
+export * from "./drum-ascii";

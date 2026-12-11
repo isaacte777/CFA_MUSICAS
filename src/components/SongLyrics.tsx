@@ -21,6 +21,9 @@ import {
 } from 'lucide-react';
 import { songLink, youtubeId, type Song } from '@/lib/cfa-data';
 import { songKey } from '@/lib/library-data';
+import { fetchSongsterrTabScore } from '@/lib/songsterr-tab-storage';
+import { splitSongDrumDetails } from '@/lib/drum-tablature';
+import type { NormalizedScore } from '@/lib/tab';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { chordSegments, originalKey, parseLyrics, transposeChord, transposeKeyLine } from '@/lib/song-transposition';
@@ -33,7 +36,8 @@ import { DrumStaffNotation } from '@/components/DrumStaffNotation';
 import { DrumSheetPagesViewer } from '@/components/DrumSheetPagesViewer';
 import { parseDrumTabToMeasures } from '@/lib/drum-notation';
 import { resolveDrumPdfLinks } from '@/lib/drum-pdf';
-import { buildDrumLyricsView, splitSongDrumDetails } from '@/lib/drum-tablature';
+import { buildDrumLyricsView } from '@/lib/drum-tablature';
+import { TabViewer } from '@/components/tab/TabViewer';
 import '@/song-transposition.css';
 import '@/components/musician-tools.css';
 import '@/components/chord-diagram.css';
@@ -99,14 +103,80 @@ function readSongSettings(song: Song): { settings: SongViewerSettings; error: st
 export function SongLyricsButton({ song, songs, songIndex }: { song: Song; songs?: Song[]; songIndex?: number }) {
   const [open, setOpen] = useState(false);
   if (!song.name) return null;
+  const { songsterrTabUrl } = splitSongDrumDetails(song.lyrics ?? '');
   const playlist = songs?.length ? songs : [song];
   const matchedIndex = playlist.indexOf(song);
   const fallbackIndex = playlist.findIndex(item => songKey(item) === songKey(song));
   const initialIndex = songIndex ?? (matchedIndex >= 0 ? matchedIndex : Math.max(fallbackIndex, 0));
   return <>
     <Button variant="source" size="source" type="button" className="song-go song-lyrics" aria-label={`Ver letra de ${song.name}`} title="Ver letra" onClick={e => { e.stopPropagation(); setOpen(true); }}><ScrollText className="icon" /></Button>
+    {songsterrTabUrl && <SongsterrTabButton songName={song.name} url={songsterrTabUrl} />}
     {open && createPortal(<LyricsWindow song={song} songs={playlist} initialIndex={initialIndex} onClose={() => setOpen(false)} />, document.body)}
   </>;
+}
+
+function SongsterrTabButton({ songName, url }: { songName: string; url: string }) {
+  const [open, setOpen] = useState(false);
+  return <>
+    <Button
+      variant="source"
+      size="source"
+      type="button"
+      className="song-go song-tab-link"
+      aria-label={`Ver tablaturas de ${songName}`}
+      title="Ver tablaturas multipista"
+      onClick={event => { event.stopPropagation(); setOpen(true); }}
+    >
+      <Guitar className="icon" />
+    </Button>
+    {open && createPortal(
+      <SongsterrTabWindow songName={songName} url={url} onClose={() => setOpen(false)} />,
+      document.body,
+    )}
+  </>;
+}
+
+function SongsterrTabWindow({ songName, url, onClose }: { songName: string; url: string; onClose: () => void }) {
+  const [score, setScore] = useState<NormalizedScore | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchSongsterrTabScore(url, controller.signal)
+      .then(setScore)
+      .catch(cause => {
+        if (!controller.signal.aborted) {
+          setError(cause instanceof Error ? cause.message : 'No se pudo cargar la tablatura.');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [url]);
+
+  return (
+    <div className="overlay lyrics-overlay" onClick={event => { event.stopPropagation(); if (event.target === event.currentTarget) onClose(); }}>
+      <div className="lyrics-modal musician-viewer no-video song-tab-modal" role="dialog" aria-modal="true" aria-labelledby="song-tab-title">
+        <header className="lyrics-head">
+          <div className="lyrics-heading">
+            <span className="lyrics-eyebrow"><Guitar className="icon" />Tablaturas multipista</span>
+            <div className="lyrics-title-copy">
+              <h2 id="song-tab-title">{score?.title || songName}</h2>
+              {score?.artist && <p className="lyrics-artist">{score.artist}</p>}
+            </div>
+          </div>
+          <Button variant="source" size="source" type="button" className="lyrics-close" aria-label="Cerrar tablaturas" onClick={onClose}><X className="icon" /></Button>
+        </header>
+        <div className="song-tab-viewer-content">
+          {loading && <p className="song-tab-viewer-status" role="status">Cargando tablaturas…</p>}
+          {error && <p className="song-tab-viewer-status form-error" role="alert">{error}</p>}
+          {score && <TabViewer score={score} />}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { song: Song; songs: Song[]; initialIndex: number; onClose: () => void }) {

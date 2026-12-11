@@ -6,6 +6,8 @@ const DRUM_TAB_START = '[[BATERIA]]';
 const DRUM_TAB_END = '[[/BATERIA]]';
 const DRUM_PDF_START = '[[BATERIA_PDF]]';
 const DRUM_PDF_END = '[[/BATERIA_PDF]]';
+const SONGSTERR_TAB_START = '[[SONGSTERR_TAB]]';
+const SONGSTERR_TAB_END = '[[/SONGSTERR_TAB]]';
 
 const SECTION_HEADING_PATTERN = /^\s*(?:[\[({]\s*)?((?:Intro(?:ducción)?|Interludio|Outro|Final|Coro|Estribillo|Estrofa|Verso|Verse|Puente|Bridge|Pre[- ]?coro|Pre[- ]?chorus|Chorus|Instrumental|Solo|Tag|Ending)(?:\s+\d+)?)\s*(?:[:\-–—]|[\])}])*\s*(?:[|:/()[\]{}x×\d\s]*)?$/i;
 const SECTION_PREFIX_PATTERN = /^\s*(?:[\[({]\s*)?((?:Intro(?:ducción)?|Interludio|Outro|Final|Coro|Estribillo|Estrofa|Verso|Verse|Puente|Bridge|Pre[- ]?coro|Pre[- ]?chorus|Chorus|Instrumental|Solo|Tag|Ending)(?:\s+\d+)?)(?:\s*[:\-–—\])}]+|\s+)/i;
@@ -44,15 +46,17 @@ function extractTaggedBlock(raw: string, startTag: string, endTag: string): { re
   };
 }
 
-/** Splits stored `song.lyrics` into chord lyrics, drum tablature, and optional drum PDF URL. */
-export function splitSongDrumDetails(rawLyrics: string): { chordLyrics: string; drumTab: string; drumPdf: string } {
+/** Splits stored `song.lyrics` into lyrics, drum details, and an optional Songsterr JSON URL. */
+export function splitSongDrumDetails(rawLyrics: string): { chordLyrics: string; drumTab: string; drumPdf: string; songsterrTabUrl: string } {
   const normalized = (rawLyrics ?? '').replace(/\r\n?/g, '\n');
-  const withoutPdf = extractTaggedBlock(normalized, DRUM_PDF_START, DRUM_PDF_END);
+  const withoutSongsterrTab = extractTaggedBlock(normalized, SONGSTERR_TAB_START, SONGSTERR_TAB_END);
+  const withoutPdf = extractTaggedBlock(withoutSongsterrTab.rest, DRUM_PDF_START, DRUM_PDF_END);
   const withoutTab = extractTaggedBlock(withoutPdf.rest, DRUM_TAB_START, DRUM_TAB_END);
   return {
     chordLyrics: withoutTab.rest,
     drumTab: withoutTab.content,
     drumPdf: withoutPdf.content.trim(),
+    songsterrTabUrl: withoutSongsterrTab.content.trim(),
   };
 }
 
@@ -62,19 +66,21 @@ export function splitSongLyricsAndDrumTab(rawLyrics: string): { chordLyrics: str
   return { chordLyrics, drumTab };
 }
 
-/** Packs chord lyrics, optional drum tablature, and optional PDF URL into `song.lyrics`. */
-export function combineSongLyricsAndDrumTab(chordLyrics: string, drumTab: string, drumPdf = ''): string {
+/** Packs chord lyrics, drum details, and an optional Songsterr JSON URL into `song.lyrics`. */
+export function combineSongLyricsAndDrumTab(chordLyrics: string, drumTab: string, drumPdf = '', songsterrTabUrl = ''): string {
   const cleanLyrics = splitSongDrumDetails(chordLyrics).chordLyrics;
   const cleanDrumTab = drumTab.replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '');
   const cleanPdf = drumPdf.trim();
+  const cleanSongsterrTabUrl = songsterrTabUrl.trim();
 
-  if (!drumTab.trim() && !cleanPdf) return cleanLyrics;
+  if (!drumTab.trim() && !cleanPdf && !cleanSongsterrTabUrl) return cleanLyrics;
 
   const parts: string[] = [];
   const trimmedLyrics = cleanLyrics.replace(/\n+$/, '');
   if (trimmedLyrics) parts.push(trimmedLyrics);
   if (drumTab.trim()) parts.push(`${DRUM_TAB_START}\n${cleanDrumTab}\n${DRUM_TAB_END}`);
   if (cleanPdf) parts.push(`${DRUM_PDF_START}\n${cleanPdf}\n${DRUM_PDF_END}`);
+  if (cleanSongsterrTabUrl) parts.push(`${SONGSTERR_TAB_START}\n${cleanSongsterrTabUrl}\n${SONGSTERR_TAB_END}`);
   return parts.join('\n\n');
 }
 
