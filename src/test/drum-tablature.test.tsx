@@ -408,6 +408,28 @@ describe('Songsterr JSON import in the drum editor', () => {
     return screen.getByLabelText('Seleccionar archivo JSON de Songsterr');
   }
 
+  it('opens the automatic Songsterr importer independently from the drum JSON panel', () => {
+    render(
+      <DrumTabEditor
+        id="songsterr-import"
+        value=""
+        pdfValue=""
+        chordLyrics=""
+        songName="Como David"
+        songsterrTabUrl=""
+        onChange={vi.fn()}
+        onPdfChange={vi.fn()}
+        onSongsterrTabUrlChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Importar tablaturas Songsterr' }));
+
+    expect(screen.getByLabelText('Enlace de la canción de Songsterr')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Seleccionar archivo JSON de Songsterr')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Importar pistas' })).toBeDisabled();
+  });
+
   it('fills the drum tablature from a Songsterr JSON file', async () => {
     const onChange = vi.fn();
     const input = renderEditor('', onChange);

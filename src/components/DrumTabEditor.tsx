@@ -1,12 +1,12 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { AudioLines, FileJson, FileText, Sparkles, Upload, X } from 'lucide-react';
+import { AudioLines, ExternalLink, FileJson, FileText, Sparkles, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BASIC_DRUM_PRESETS } from '@/lib/drum-notation';
 import { uploadDrumPdfToStorage } from '@/lib/drum-pdf';
 import { MAX_SONG_LYRICS_LENGTH } from '@/lib/drum-tablature';
 import { suggestDrumTab } from '@/lib/drum-tablature-ai';
 import { songsterrJsonToDrumTab } from '@/lib/tab/drum-ascii';
-import { uploadSongsterrTabJson } from '@/lib/songsterr-tab-storage';
+import { importSongsterrTabFromUrl, uploadSongsterrTabJson } from '@/lib/songsterr-tab-storage';
 import {
   defaultTranscriberUrl,
   transcribeAudioToDrumTab,
@@ -72,6 +72,7 @@ export function DrumTabEditor({
   const [uploadingSongsterrTab, setUploadingSongsterrTab] = useState(false);
   const [serverUrl, setServerUrl] = useState(() => defaultTranscriberUrl());
   const [apiKey, setApiKey] = useState('');
+  const [songsterrSourceUrl, setSongsterrSourceUrl] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
   const [pdfStatus, setPdfStatus] = useState('');
   const [jsonStatus, setJsonStatus] = useState('');
@@ -187,6 +188,27 @@ export function DrumTabEditor({
       );
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'No se pudo subir la tablatura multipista.';
+      setSongsterrTabError(message);
+      onError?.(message);
+    } finally {
+      setWorking('songsterr-tab', false);
+    }
+  }
+
+  async function handleSongsterrUrlImport() {
+    if (busy || !songsterrSourceUrl.trim()) return;
+    setSongsterrTabError('');
+    setSongsterrTabStatus('');
+    onError?.('');
+    setWorking('songsterr-tab', true);
+    try {
+      const { url, score } = await importSongsterrTabFromUrl(songsterrSourceUrl);
+      onSongsterrTabUrlChange(url, score.tempoMap[0]?.bpm ?? score.tempoBpm);
+      setSongsterrTabStatus(
+        `Tablaturas de ${score.title || songName} importadas: ${score.tracks.length} pistas y ${score.measureCount} compases.`,
+      );
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'No se pudo importar la canción de Songsterr.';
       setSongsterrTabError(message);
       onError?.(message);
     } finally {
@@ -324,7 +346,7 @@ export function DrumTabEditor({
             }}
           >
             <FileJson className="icon" />
-            {songsterrTabUrl ? 'Tablatura multipista adjunta' : 'Cargar tablaturas (JSON)'}
+            {songsterrTabUrl ? 'Tablatura multipista adjunta' : 'Importar tablaturas Songsterr'}
           </Button>
         </div>
       </div>
@@ -513,63 +535,86 @@ export function DrumTabEditor({
             </p>
           )}
 
-          {(songsterrTabOpen || Boolean(songsterrTabUrl)) && (
-            <div className="drum-audio-panel">
-              <p className="drum-audio-hint">
-                Sube el JSON completo de Songsterr con <code>partsData</code>. Se guarda en línea y
-                estará disponible desde la lista de canciones para consultar guitarra, bajo, batería y
-                las demás pistas.
-              </p>
-              <div className="drum-audio-actions">
-                <Button
-                  variant="source"
-                  size="source"
-                  type="button"
-                  className="today-btn drum-ai-btn"
-                  disabled={busy}
-                  onClick={() => songsterrTabFileInputRef.current?.click()}
-                >
-                  <Upload className="icon" />
-                  {uploadingSongsterrTab ? 'Subiendo tablaturas…' : songsterrTabUrl ? 'Reemplazar JSON' : 'Subir archivo (.json)'}
-                </Button>
-                {songsterrTabUrl && (
-                  <Button
-                    variant="source"
-                    size="source"
-                    type="button"
-                    className="today-btn drum-ai-btn"
-                    disabled={busy}
-                    onClick={() => {
-                      onSongsterrTabUrlChange('');
-                      setSongsterrTabStatus('');
-                      setSongsterrTabError('');
-                    }}
-                  >
-                    <X className="icon" />
-                    Quitar adjunto
-                  </Button>
-                )}
-                <input
-                  ref={songsterrTabFileInputRef}
-                  type="file"
-                  accept="application/json,.json"
-                  hidden
-                  aria-label="Seleccionar tablaturas multipista de Songsterr"
-                  onChange={e => void handleSongsterrTabFileChange(e)}
-                />
-              </div>
-              {songsterrTabStatus && (
-                <p className="drum-audio-status is-success" role="status">{songsterrTabStatus}</p>
-              )}
-              {songsterrTabError && (
-                <p className="form-error" role="alert">{songsterrTabError}</p>
-              )}
-            </div>
-          )}
           {jsonError && (
             <p className="form-error" role="alert">
               {jsonError}
             </p>
+          )}
+        </div>
+      )}
+
+      {(songsterrTabOpen || Boolean(songsterrTabUrl)) && (
+        <div className="drum-audio-panel">
+          <p className="drum-audio-hint">
+            Pega el enlace de la canción de Songsterr para importar automáticamente sus pistas
+            disponibles. Luego podrás elegir bajo, guitarra, batería, piano u otro instrumento al
+            consultar la tablatura. También puedes subir un JSON multipista que ya tengas.
+          </p>
+          <label className="drum-audio-input-group">
+            <span>Enlace de Songsterr</span>
+            <input
+              type="url"
+              value={songsterrSourceUrl}
+              disabled={busy}
+              onChange={e => setSongsterrSourceUrl(e.target.value)}
+              placeholder="https://www.songsterr.com/a/wsa/artista-cancion-tab-s123t1/r456"
+              aria-label="Enlace de la canción de Songsterr"
+            />
+          </label>
+          <div className="drum-audio-actions">
+            <Button
+              variant="source"
+              size="source"
+              type="button"
+              className="primary-btn drum-ai-btn"
+              disabled={busy || !songsterrSourceUrl.trim()}
+              onClick={() => void handleSongsterrUrlImport()}
+            >
+              <ExternalLink className="icon" />
+              {uploadingSongsterrTab ? 'Importando y guardando…' : 'Importar pistas'}
+            </Button>
+            <Button
+              variant="source"
+              size="source"
+              type="button"
+              className="today-btn drum-ai-btn"
+              disabled={busy}
+              onClick={() => songsterrTabFileInputRef.current?.click()}
+            >
+              <Upload className="icon" />
+              {uploadingSongsterrTab ? 'Subiendo tablaturas…' : songsterrTabUrl ? 'Reemplazar JSON' : 'Subir archivo (.json)'}
+            </Button>
+            {songsterrTabUrl && (
+              <Button
+                variant="source"
+                size="source"
+                type="button"
+                className="today-btn drum-ai-btn"
+                disabled={busy}
+                onClick={() => {
+                  onSongsterrTabUrlChange('');
+                  setSongsterrTabStatus('');
+                  setSongsterrTabError('');
+                }}
+              >
+                <X className="icon" />
+                Quitar adjunto
+              </Button>
+            )}
+            <input
+              ref={songsterrTabFileInputRef}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              aria-label="Seleccionar tablaturas multipista de Songsterr"
+              onChange={e => void handleSongsterrTabFileChange(e)}
+            />
+          </div>
+          {songsterrTabStatus && (
+            <p className="drum-audio-status is-success" role="status">{songsterrTabStatus}</p>
+          )}
+          {songsterrTabError && (
+            <p className="form-error" role="alert">{songsterrTabError}</p>
           )}
         </div>
       )}
