@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, Guitar, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil, Save, Trash2, Copy, RotateCcw, Library, PlugZap, Building2, MessageSquare, EyeOff } from 'lucide-react';
+import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil, Save, Trash2, Copy, RotateCcw, Library, PlugZap, Building2, MessageSquare, EyeOff } from 'lucide-react';
 import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
@@ -151,7 +151,6 @@ function Index() {
       </div></div>
       <nav className="main-nav" aria-label="Secciones">
         <div className="main-nav-tabs" role="tablist" aria-label="Secciones principales">{nav.map(item => <SourceButton key={item.key} className={`nav-btn ${tab === item.key ? 'active' : ''}`} role="tab" aria-label={item.label} title={item.label} aria-selected={tab === item.key} aria-controls={`tab-${item.key}`} onClick={() => openTab(item.key)}><item.icon className="icon" /><span className="nav-label">{item.label}</span></SourceButton>)}</div>
-        <a href={`${import.meta.env.BASE_URL}tablatura`} className="nav-btn nav-link" aria-label="Tablatura" title="Tablatura"><Guitar className="icon" /><span className="nav-label">Tablatura</span></a>
       </nav>
       <div id="mobile-header-tools" className={`header-actions ${auth.isAdmin ? 'admin-actions' : 'public-actions'} ${auth.isAdmin && mobileToolsOpen ? 'mobile-tools-open' : ''} ${!auth.isAdmin && hasChurchSwitcher ? 'has-church-switcher' : ''}`}>
         {hasChurchSwitcher && <div className="church-switcher">

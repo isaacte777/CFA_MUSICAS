@@ -120,10 +120,6 @@ describe("Public shared repertoire", () => {
     const heading = await screen.findByRole("heading", { name: "Iglesias" });
     expect(screen.getByRole("main")).toContainElement(heading);
     expect(manageChurches).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("link", { name: "Tablatura" })).toHaveAttribute(
-      "href",
-      expect.stringContaining("tablatura"),
-    );
     client.clear();
   });
 
