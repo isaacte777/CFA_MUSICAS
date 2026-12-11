@@ -207,6 +207,8 @@ En **Calendario → canción → Letra → Tablatura de batería** hay un botón
 el campo de texto, que se guarda junto con la letra (bloque `[[BATERIA]]`) y se
 dibuja como pentagrama en la vista **Batería**. Funciona igual en el editor del
 calendario y en el formulario del repertorio.
+El BPM detectado también se conserva y permite que el cursor vertical de la
+partitura siga la reproducción del video de YouTube.
 
 Para conservar y consultar todas las pistas, abre **Cargar tablaturas (JSON)** y
 sube el JSON completo con `partsData`. El archivo se guarda en el bucket público

@@ -1,3 +1,5 @@
+import type { DrumMeasure } from '@/lib/drum-notation';
+
 export type SheetTextItem = {
   str: string;
   x: number;
@@ -39,6 +41,42 @@ export type PlayheadPosition = {
   beatInMeasure: number;
   totalBeatsInMeasure: number;
 };
+
+export type DrumNotationPlayheadPosition = {
+  measureIndex: number;
+  measureNumber: number;
+  progress: number;
+};
+
+/** Maps playback time to a measure and horizontal progress in an inline drum score. */
+export function computeDrumNotationPlayheadAtTime(
+  measures: readonly DrumMeasure[],
+  bpm: number,
+  timeSeconds: number,
+  startOffsetSeconds = 0,
+): DrumNotationPlayheadPosition | null {
+  if (!measures.length || !Number.isFinite(bpm) || bpm <= 0 || !Number.isFinite(timeSeconds)) return null;
+
+  let elapsedBeats = Math.max(0, timeSeconds - startOffsetSeconds) * (bpm / 60);
+  for (let measureIndex = 0; measureIndex < measures.length; measureIndex++) {
+    const measure = measures[measureIndex]!;
+    const beats =
+      measure.timeSignature === '3/4' || measure.timeSignature === '6/8'
+        ? 3
+        : measure.timeSignature === '2/4'
+          ? 2
+          : 4;
+    if (elapsedBeats < beats || measureIndex === measures.length - 1) {
+      return {
+        measureIndex,
+        measureNumber: measureIndex + 1,
+        progress: Math.max(0, Math.min(1, elapsedBeats / beats)),
+      };
+    }
+    elapsedBeats -= beats;
+  }
+  return null;
+}
 
 /**
  * Extracts BPM, time signatures (1/8, 4/4, 3/4, 6/8), and normalized measure boxes

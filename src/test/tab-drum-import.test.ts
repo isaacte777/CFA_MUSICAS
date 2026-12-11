@@ -56,13 +56,14 @@ describe("tab drum import: Songsterr JSON -> ASCII tab", () => {
 
   it("sobrevive el viaje de ida y vuelta por song.lyrics", () => {
     const result = scoreToAsciiDrumTab(parseSongsterr(DEMO_SONGSTERR));
-    const packed = combineSongLyricsAndDrumTab("Tono: D\nCuán grande es Dios", result.tab);
+    const packed = combineSongLyricsAndDrumTab("Tono: D\nCuán grande es Dios", result.tab, "", "", result.bpm);
 
     expect(splitSongDrumDetails(packed)).toEqual({
       chordLyrics: "Tono: D\nCuán grande es Dios",
       drumTab: result.tab,
       drumPdf: "",
       songsterrTabUrl: "",
+      drumBpm: result.bpm,
     });
   });
 

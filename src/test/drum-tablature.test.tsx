@@ -44,8 +44,9 @@ import {
 } from '@/lib/drum-tablature';
 import { resolveDrumPdfLinks } from '@/lib/drum-pdf';
 import { DEMO_SONGSTERR } from '@/lib/tab/demo';
-import { computePlayheadAtTime, extractSheetMeasuresFromPages } from '@/lib/drum-playhead';
+import { computeDrumNotationPlayheadAtTime, computePlayheadAtTime, extractSheetMeasuresFromPages } from '@/lib/drum-playhead';
 import { BASIC_DRUM_PRESETS, parseDrumTabToMeasures } from '@/lib/drum-notation';
+import { DrumStaffNotation } from '@/components/DrumStaffNotation';
 import {
   buildDrumTabPrompt,
   cleanSuggestedDrumTab,
@@ -347,6 +348,7 @@ describe('Audio drum transcriber client & editor', () => {
     await waitFor(() =>
       expect(onChange).toHaveBeenCalledWith(
         'CORO\n4/4\nRC |x-x-x-x-x-x-x-x-|\nSD |----o-------o---|\nBD |o-------o-------|',
+        124,
       ),
     );
     expect(screen.getByText(/124 BPM/)).toBeInTheDocument();
@@ -469,6 +471,7 @@ describe('Drum PDF sheet support', () => {
       drumTab: '',
       drumPdf: 'https://drive.google.com/file/d/1AbC_xyz99/view',
       songsterrTabUrl: '',
+      drumBpm: null,
     });
     expect(splitSongLyricsAndDrumTab(packed)).toEqual({
       chordLyrics: 'Tono: E\nE   B\nHosanna',
@@ -485,8 +488,27 @@ describe('Drum PDF sheet support', () => {
       drumTab: 'HH |x-x-|',
       drumPdf: 'https://example.test/drums.pdf',
       songsterrTabUrl: url,
+      drumBpm: null,
     });
     expect(splitSongDrumDetails(combineSongLyricsAndDrumTab('Letra editada', 'HH |x-x-|', 'https://example.test/drums.pdf', url)).songsterrTabUrl).toBe(url);
+  });
+
+  it('stores the imported tempo and moves the inline score playhead through its measures', () => {
+    const packed = combineSongLyricsAndDrumTab('Letra', '4/4\nHH |x-x-x-x-|', '', '', 120);
+    const details = splitSongDrumDetails(packed);
+    const measures = parseDrumTabToMeasures(details.drumTab.split('\n'));
+
+    expect(details.drumBpm).toBe(120);
+    expect(measures).not.toBeNull();
+    const start = computeDrumNotationPlayheadAtTime(measures!, details.drumBpm!, 0);
+    const halfway = computeDrumNotationPlayheadAtTime(measures!, details.drumBpm!, 1);
+    expect(start).toEqual({ measureIndex: 0, measureNumber: 1, progress: 0 });
+    expect(halfway).toEqual({ measureIndex: 0, measureNumber: 1, progress: 0.5 });
+
+    const { container } = render(<DrumStaffNotation measures={measures!} playhead={halfway} />);
+    const cursor = container.querySelector('.drum-staff-playhead line');
+    expect(cursor).toBeInTheDocument();
+    expect(Number(cursor?.getAttribute('x1'))).toBeGreaterThan(54 + 18);
   });
 
   it('opens the attached Songsterr JSON in the multipista viewer', async () => {

@@ -24,9 +24,9 @@ type Props = {
   songLink?: string | undefined;
   songsterrTabUrl: string;
   disabled?: boolean;
-  onChange: (nextDrumTab: string) => void;
+  onChange: (nextDrumTab: string, bpm?: number) => void;
   onPdfChange: (nextPdfUrl: string) => void;
-  onSongsterrTabUrlChange: (nextUrl: string) => void;
+  onSongsterrTabUrlChange: (nextUrl: string, bpm?: number) => void;
   onBusyChange?: ((busy: boolean) => void) | undefined;
   onError?: ((message: string) => void) | undefined;
 };
@@ -136,7 +136,7 @@ export function DrumTabEditor({
         file: file ?? null,
         lyrics: chordLyrics,
       });
-      onChange(result.drumTab);
+      onChange(result.drumTab, result.bpm);
       setStatusMessage(
         `Listo: ${result.bpm} BPM · ${result.timeSignature}${result.barsAnalyzed ? ` · ${result.barsAnalyzed} compases analizados` : ''}`,
       );
@@ -181,7 +181,7 @@ export function DrumTabEditor({
     setWorking('songsterr-tab', true);
     try {
       const { url, score } = await uploadSongsterrTabJson(file);
-      onSongsterrTabUrlChange(url);
+      onSongsterrTabUrlChange(url, score.tempoMap[0]?.bpm ?? score.tempoBpm);
       setSongsterrTabStatus(
         `Tablaturas de ${score.title || songName} cargadas: ${score.tracks.length} pistas y ${score.measureCount} compases.`,
       );
@@ -218,7 +218,7 @@ export function DrumTabEditor({
       ) {
         return;
       }
-      onChange(result.tab);
+      onChange(result.tab, result.bpm);
       setJsonStatus(`Tablatura cargada: ${result.summary}.`);
     } catch (cause) {
       const message =

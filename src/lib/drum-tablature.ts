@@ -8,6 +8,8 @@ const DRUM_PDF_START = '[[BATERIA_PDF]]';
 const DRUM_PDF_END = '[[/BATERIA_PDF]]';
 const SONGSTERR_TAB_START = '[[SONGSTERR_TAB]]';
 const SONGSTERR_TAB_END = '[[/SONGSTERR_TAB]]';
+const DRUM_BPM_START = '[[BATERIA_BPM]]';
+const DRUM_BPM_END = '[[/BATERIA_BPM]]';
 
 const SECTION_HEADING_PATTERN = /^\s*(?:[\[({]\s*)?((?:Intro(?:ducción)?|Interludio|Outro|Final|Coro|Estribillo|Estrofa|Verso|Verse|Puente|Bridge|Pre[- ]?coro|Pre[- ]?chorus|Chorus|Instrumental|Solo|Tag|Ending)(?:\s+\d+)?)\s*(?:[:\-–—]|[\])}])*\s*(?:[|:/()[\]{}x×\d\s]*)?$/i;
 const SECTION_PREFIX_PATTERN = /^\s*(?:[\[({]\s*)?((?:Intro(?:ducción)?|Interludio|Outro|Final|Coro|Estribillo|Estrofa|Verso|Verse|Puente|Bridge|Pre[- ]?coro|Pre[- ]?chorus|Chorus|Instrumental|Solo|Tag|Ending)(?:\s+\d+)?)(?:\s*[:\-–—\])}]+|\s+)/i;
@@ -46,17 +48,20 @@ function extractTaggedBlock(raw: string, startTag: string, endTag: string): { re
   };
 }
 
-/** Splits stored `song.lyrics` into lyrics, drum details, and an optional Songsterr JSON URL. */
-export function splitSongDrumDetails(rawLyrics: string): { chordLyrics: string; drumTab: string; drumPdf: string; songsterrTabUrl: string } {
+/** Splits stored `song.lyrics` into lyrics, drum details, tempo, and an optional Songsterr JSON URL. */
+export function splitSongDrumDetails(rawLyrics: string): { chordLyrics: string; drumTab: string; drumPdf: string; songsterrTabUrl: string; drumBpm: number | null } {
   const normalized = (rawLyrics ?? '').replace(/\r\n?/g, '\n');
   const withoutSongsterrTab = extractTaggedBlock(normalized, SONGSTERR_TAB_START, SONGSTERR_TAB_END);
-  const withoutPdf = extractTaggedBlock(withoutSongsterrTab.rest, DRUM_PDF_START, DRUM_PDF_END);
+  const withoutBpm = extractTaggedBlock(withoutSongsterrTab.rest, DRUM_BPM_START, DRUM_BPM_END);
+  const withoutPdf = extractTaggedBlock(withoutBpm.rest, DRUM_PDF_START, DRUM_PDF_END);
   const withoutTab = extractTaggedBlock(withoutPdf.rest, DRUM_TAB_START, DRUM_TAB_END);
+  const parsedBpm = Number(withoutBpm.content.trim());
   return {
     chordLyrics: withoutTab.rest,
     drumTab: withoutTab.content,
     drumPdf: withoutPdf.content.trim(),
     songsterrTabUrl: withoutSongsterrTab.content.trim(),
+    drumBpm: Number.isFinite(parsedBpm) && parsedBpm >= 40 && parsedBpm <= 240 ? parsedBpm : null,
   };
 }
 
@@ -66,14 +71,17 @@ export function splitSongLyricsAndDrumTab(rawLyrics: string): { chordLyrics: str
   return { chordLyrics, drumTab };
 }
 
-/** Packs chord lyrics, drum details, and an optional Songsterr JSON URL into `song.lyrics`. */
-export function combineSongLyricsAndDrumTab(chordLyrics: string, drumTab: string, drumPdf = '', songsterrTabUrl = ''): string {
+/** Packs chord lyrics, drum details, tempo, and an optional Songsterr JSON URL into `song.lyrics`. */
+export function combineSongLyricsAndDrumTab(chordLyrics: string, drumTab: string, drumPdf = '', songsterrTabUrl = '', drumBpm: number | null = null): string {
   const cleanLyrics = splitSongDrumDetails(chordLyrics).chordLyrics;
   const cleanDrumTab = drumTab.replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '');
   const cleanPdf = drumPdf.trim();
   const cleanSongsterrTabUrl = songsterrTabUrl.trim();
+  const cleanDrumBpm = typeof drumBpm === 'number' && Number.isFinite(drumBpm) && drumBpm >= 40 && drumBpm <= 240
+    ? String(Math.round(drumBpm))
+    : '';
 
-  if (!drumTab.trim() && !cleanPdf && !cleanSongsterrTabUrl) return cleanLyrics;
+  if (!drumTab.trim() && !cleanPdf && !cleanSongsterrTabUrl && !cleanDrumBpm) return cleanLyrics;
 
   const parts: string[] = [];
   const trimmedLyrics = cleanLyrics.replace(/\n+$/, '');
@@ -81,6 +89,7 @@ export function combineSongLyricsAndDrumTab(chordLyrics: string, drumTab: string
   if (drumTab.trim()) parts.push(`${DRUM_TAB_START}\n${cleanDrumTab}\n${DRUM_TAB_END}`);
   if (cleanPdf) parts.push(`${DRUM_PDF_START}\n${cleanPdf}\n${DRUM_PDF_END}`);
   if (cleanSongsterrTabUrl) parts.push(`${SONGSTERR_TAB_START}\n${cleanSongsterrTabUrl}\n${SONGSTERR_TAB_END}`);
+  if (cleanDrumBpm) parts.push(`${DRUM_BPM_START}\n${cleanDrumBpm}\n${DRUM_BPM_END}`);
   return parts.join('\n\n');
 }
 

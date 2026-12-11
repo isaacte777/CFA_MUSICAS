@@ -1,4 +1,5 @@
 import type { DrumHit, DrumMeasure, DrumStepEvent, DrumTimeSignature, DrumVoiceId } from '@/lib/drum-notation';
+import type { DrumNotationPlayheadPosition } from '@/lib/drum-playhead';
 
 const STAFF_TOP = 26;
 const LINE_GAP = 8;
@@ -194,7 +195,13 @@ function renderUnifiedMeasureEvents(
   return elements;
 }
 
-export function DrumStaffNotation({ measures }: { measures: DrumMeasure[] }) {
+export function DrumStaffNotation({
+  measures,
+  playhead = null,
+}: {
+  measures: DrumMeasure[];
+  playhead?: DrumNotationPlayheadPosition | null;
+}) {
   const rows: { measure: DrumMeasure; number: number }[][] = [];
   for (let i = 0; i < measures.length; i += MEASURES_PER_ROW) {
     rows.push(
@@ -240,6 +247,9 @@ export function DrumStaffNotation({ measures }: { measures: DrumMeasure[] }) {
                 const mX = contentStart + mIdx * measureWidth;
                 const endX = mX + measureWidth;
                 const isFinalMeasure = isLastRow && mIdx === rowMeasures.length - 1;
+                const cursorX = playhead?.measureIndex === entry.number - 1
+                  ? mX + 18 + playhead.progress * Math.max(1, measureWidth - 32)
+                  : null;
 
                 return (
                   <g key={`m-${entry.number}`}>
@@ -247,6 +257,12 @@ export function DrumStaffNotation({ measures }: { measures: DrumMeasure[] }) {
                       {entry.number}
                     </text>
                     {renderUnifiedMeasureEvents(entry.measure, mX, measureWidth)}
+                    {cursorX !== null && (
+                      <g className="drum-staff-playhead" aria-hidden="true">
+                        <line x1={cursorX} x2={cursorX} y1={STAFF_TOP - 4} y2={STAFF_TOP + 4 * LINE_GAP + 4} />
+                        <circle cx={cursorX} cy={STAFF_TOP - 4} r={3.5} />
+                      </g>
+                    )}
                     {isFinalMeasure ? (
                       <>
                         <line className="drum-staff-bar" x1={endX - 4.5} x2={endX - 4.5} y1={STAFF_TOP} y2={STAFF_TOP + 4 * LINE_GAP} />

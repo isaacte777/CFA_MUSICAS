@@ -35,6 +35,7 @@ import { instruments, isInstrument, type Instrument } from '@/lib/instrument-cho
 import { DrumStaffNotation } from '@/components/DrumStaffNotation';
 import { DrumSheetPagesViewer } from '@/components/DrumSheetPagesViewer';
 import { parseDrumTabToMeasures } from '@/lib/drum-notation';
+import { computeDrumNotationPlayheadAtTime } from '@/lib/drum-playhead';
 import { resolveDrumPdfLinks } from '@/lib/drum-pdf';
 import { buildDrumLyricsView } from '@/lib/drum-tablature';
 import { TabViewer } from '@/components/tab/TabViewer';
@@ -225,7 +226,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
   const settings = settingsBySong[activeSettingsKey] ?? DEFAULT_SONG_SETTINGS;
   const { semitones, capo, fontSize, speed, instrument } = settings;
   const video = youtubeId(song), link = songLink(song);
-  const { chordLyrics, drumTab, drumPdf } = splitSongDrumDetails(song.lyrics ?? '');
+  const { chordLyrics, drumTab, drumPdf, drumBpm } = splitSongDrumDetails(song.lyrics ?? '');
   const lyrics = chordLyrics.replace(/^\n+|\n+$/g, '');
   const isDrums = instrument === 'drums';
   const lines = parseLyrics(lyrics), hasChords = lines.some(line => line.chords.length > 0);
@@ -456,7 +457,12 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
                   if (block.kind === 'lyric') return <p className="drum-lyric-line" key={index}>{block.text}</p>;
                   if (block.kind === 'tab') {
                     const measures = drumStyle === 'staff' ? parseDrumTabToMeasures(block.lines) : null;
-                    if (measures) return <DrumStaffNotation key={index} measures={measures} />;
+                    if (measures) {
+                      const playhead = youtubePlayback.playing || youtubePlayback.currentTime > 0
+                        ? computeDrumNotationPlayheadAtTime(measures, drumBpm ?? 120, youtubePlayback.currentTime)
+                        : null;
+                      return <DrumStaffNotation key={index} measures={measures} playhead={playhead} />;
+                    }
                     return <pre className="drum-tab-block" key={index}>{block.lines.join('\n')}</pre>;
                   }
                   return <div className="drum-section-spacer" key={index} aria-hidden="true" />;

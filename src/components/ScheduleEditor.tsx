@@ -176,12 +176,12 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
               <input className="ed-song-note" aria-label="Nota de la canción" value={song.note} placeholder="Nota / tonalidad" onChange={e => setSong(s, j, { note: e.target.value })} />
               {canSaveGlobalSong && <IconBtn label="Guardar en repertorio global" onClick={() => { setLibraryError(''); void library.saveSong(toLibraryInput(song)).catch(cause => setLibraryError(cause instanceof Error ? cause.message : 'No se pudo guardar en el repertorio.')); }}><Bookmark /></IconBtn>}
               {(() => {
-                const { chordLyrics, drumTab, drumPdf, songsterrTabUrl } = splitSongDrumDetails(song.lyrics ?? '');
+                const { chordLyrics, drumTab, drumPdf, songsterrTabUrl, drumBpm } = splitSongDrumDetails(song.lyrics ?? '');
                 const drumInputId = `ed-drum-tab-${s}-${j}`;
                 return (
                   <details className="ed-lyrics" open={Boolean(song.lyrics) || undefined}>
                     <summary>Letra{chordLyrics.trim() ? ' · cargada' : ' · sin cargar'}{(drumTab.trim() || drumPdf.trim()) ? ' · batería' : ''}</summary>
-                    <textarea aria-label="Letra de la canción" rows={6} maxLength={MAX_SONG_LYRICS_LENGTH} value={chordLyrics} placeholder="Pega aquí la letra de la canción" onChange={e => setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(e.target.value, drumTab, drumPdf, songsterrTabUrl) })} />
+                    <textarea aria-label="Letra de la canción" rows={6} maxLength={MAX_SONG_LYRICS_LENGTH} value={chordLyrics} placeholder="Pega aquí la letra de la canción" onChange={e => setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(e.target.value, drumTab, drumPdf, songsterrTabUrl, drumBpm) })} />
                     <div className="ed-drum-tab-field">
                       <DrumTabEditor
                         id={drumInputId}
@@ -194,9 +194,9 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
                         songNote={song.note}
                         songLink={song.link}
                         songsterrTabUrl={songsterrTabUrl}
-                        onChange={nextTab => setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, nextTab, drumPdf, songsterrTabUrl) })}
-                        onPdfChange={nextPdf => setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, drumTab, nextPdf, songsterrTabUrl) })}
-                        onSongsterrTabUrlChange={nextUrl => setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, drumTab, drumPdf, nextUrl) })}
+                        onChange={(nextTab, bpm) => setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, nextTab, drumPdf, songsterrTabUrl, bpm ?? drumBpm) })}
+                        onPdfChange={nextPdf => setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, drumTab, nextPdf, songsterrTabUrl, drumBpm) })}
+                        onSongsterrTabUrlChange={(nextUrl, bpm) => setSong(s, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, drumTab, drumPdf, nextUrl, bpm ?? drumBpm) })}
                         onError={setLibraryError}
                       />
                     </div>
