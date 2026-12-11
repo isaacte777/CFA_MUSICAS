@@ -87,6 +87,7 @@ describe("service sheet exports", () => {
         backgroundColor: "#ffffff",
         scale: 2,
         useCORS: true,
+        width: 960,
       }),
     );
     const options = mockRender.mock.calls[0]?.[1] as {
@@ -102,9 +103,9 @@ describe("service sheet exports", () => {
 
     expect(clonedSheet.style.zoom).toBe("1");
     expect(clonedSheet.querySelector(".song-lyrics")).not.toBeInTheDocument();
-    expect(clonedDocument.head.querySelector("style")?.textContent).toContain(
-      "animation: none !important",
-    );
+    const captureStyles = clonedDocument.head.querySelector("style")?.textContent;
+    expect(captureStyles).toContain("animation: none !important");
+    expect(captureStyles).toContain("31.2% 1fr");
     expect(downloadedFile).toEqual({ href: "blob:service-sheet", name: "Lista.png" });
   });
 

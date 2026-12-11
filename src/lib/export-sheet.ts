@@ -1,7 +1,10 @@
+const DESKTOP_SHEET_WIDTH = 960;
+
 async function capture(node: HTMLElement): Promise<HTMLCanvasElement> {
   const { default: html2canvas } = await import('html2canvas-pro');
   return html2canvas(node, {
     scale: 2,
+    width: DESKTOP_SHEET_WIDTH,
     useCORS: true,
     backgroundColor: '#ffffff',
     logging: false,
@@ -12,6 +15,23 @@ async function capture(node: HTMLElement): Promise<HTMLCanvasElement> {
           animation: none !important;
           transition: none !important;
         }
+        .pdf-page.cfa-sheet {
+          width: ${DESKTOP_SHEET_WIDTH}px !important;
+          min-width: ${DESKTOP_SHEET_WIDTH}px !important;
+          max-width: none !important;
+        }
+        .cfa-head {
+          grid-template-columns: 31% 1fr 31% !important;
+          gap: 0 !important;
+          padding: 0 !important;
+        }
+        .cfa-body { grid-template-columns: 31.2% 1fr !important; }
+        .cfa-left { border-right: var(--cfa-line) !important; }
+        .cfa-right { border-top: 0 !important; margin-top: 0 !important; }
+        .cfa-row { grid-template-columns: 73.5% 1fr !important; }
+        .cfa-fill { display: block !important; }
+        .cfa-cell { font-size: 15px !important; }
+        .cfa-date, .cfa-title { font-size: 16px !important; }
       `;
       clonedDocument.head.append(captureStyles);
       clonedNode.style.zoom = '1';
