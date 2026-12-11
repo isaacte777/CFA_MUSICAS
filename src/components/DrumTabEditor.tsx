@@ -557,7 +557,7 @@ export function DrumTabEditor({
               value={songsterrSourceUrl}
               disabled={busy}
               onChange={e => setSongsterrSourceUrl(e.target.value)}
-              placeholder="https://www.songsterr.com/a/wsa/artista-cancion-tab-s123t1/r456"
+              placeholder="https://www.songsterr.com/a/wsa/artista-cancion-tab-s123t1"
               aria-label="Enlace de la canción de Songsterr"
             />
           </label>

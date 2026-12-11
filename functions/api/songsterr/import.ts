@@ -116,7 +116,7 @@ function parseSongsterrUrl(value: unknown): URL | null {
     if (
       url.protocol !== "https:" ||
       !SONGSTERR_HOSTS.has(url.hostname) ||
-      !/^\/a\/wsa\/[^/]+\/r\d+\/?$/.test(url.pathname)
+      !/^\/a\/wsa\/[^/]+(?:\/r\d+)?\/?$/.test(url.pathname)
     ) {
       return null;
     }
@@ -181,7 +181,7 @@ export async function onRequest({ request }: { request: Request }): Promise<Resp
   const songsterrUrl = isRecord(body) ? parseSongsterrUrl(body["url"]) : null;
   if (!songsterrUrl) {
     return jsonResponse(
-      { error: "Pega el enlace de una canción de Songsterr con número de revisión." },
+      { error: "Pega el enlace de una canción de Songsterr válido." },
       400,
       origin,
     );
