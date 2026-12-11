@@ -138,8 +138,9 @@
 .brand-text h1 { color: var(--header-foreground); letter-spacing: 0; }
 .brand-text p { color: var(--header-muted); letter-spacing: 0; white-space: normal; }
 .main-nav {
-  width: min(100%, 680px);
+  width: min(100%, 820px);
   justify-self: center;
+  gap: 10px;
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -148,7 +149,8 @@
   overflow: visible;
   backdrop-filter: none;
 }
-.main-nav-tabs { gap: 10px; }
+.main-nav-tabs { flex: 1 1 auto; width: auto; min-width: 0; gap: 10px; }
+.nav-link { flex: 0 0 auto; text-decoration: none; }
 .nav-btn {
   border: 1px solid var(--header-border);
   border-radius: 8px;
@@ -272,8 +274,9 @@
   .brand-logo { width: 34px; height: 34px; }
   .brand-text h1 { font-size: 17px; }
   .brand-text p { display: none; }
-  .main-nav { width: 100%; grid-column: auto; }
-  .main-nav-tabs { gap: 6px; }
+  .main-nav { width: 100%; grid-column: auto; gap: 6px; }
+  .main-nav-tabs { flex: 4 1 0; gap: 6px; }
+  .nav-link { flex: 1 1 0; }
   .nav-label { display: inline; }
   .nav-btn { flex-direction: column; min-height: 50px; padding: 6px 3px; gap: 4px; font-size: 11px; white-space: normal; line-height: 1.2; }
   .nav-btn .icon { width: 15px; height: 15px; }
