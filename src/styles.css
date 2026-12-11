@@ -2401,7 +2401,9 @@ code {
   .app-header, .sub-bar, .app-footer, .admin-toolbar,
   .pdf-toolbar, .pdf-zoom-float, .viewer-banner, .close-btn,
   .hint, .month-list .status-pill { display: none !important; }
-  body { background: var(--source-tone-32); }
+  html, body { background: #ffffff !important; }
+  body { background: #ffffff !important; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   .overlay {
     position: static;
     background: none;
@@ -2415,14 +2417,14 @@ code {
     width: 100%;
     height: auto;
     max-height: none;
-    background: var(--source-tone-32);
+    background: #ffffff;
     border-radius: 0;
     box-shadow: none;
     overflow: visible;
   }
   .pdf-canvas {
     overflow: visible;
-    background: var(--source-tone-32);
+    background: #ffffff;
     background-image: none;
     padding: 0;
   }
@@ -2493,7 +2495,17 @@ code {
   .cfa-row { grid-template-columns: 2fr 1fr; }
 }
 @media (max-width: 639px) { .cfa-cell, .cfa-date, .cfa-title { font-size: 13px; } }
-@media print { .pdf-page.cfa-sheet { width: 100%; border: 1px solid var(--source-tone-81); } }
+@media print {
+  .pdf-page.cfa-sheet {
+    width: 100%;
+    max-width: 100%;
+    border: 1px solid var(--source-tone-81);
+  }
+  .cfa-head, .cfa-teal, .cfa-cell, .cfa-pair, .cfa-row, .cfa-date, .cfa-logo {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
 
 /* Editor de la lista */
 .ed-toggle { gap: 6px; padding: 0 12px !important; width: auto !important; font-weight: 700; }
