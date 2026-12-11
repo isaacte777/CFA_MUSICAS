@@ -44,3 +44,7 @@ extracted_apk/
 tools/
 debug.keystore
 test-results/
+
+# Python
+**/__pycache__/
+*.pyc

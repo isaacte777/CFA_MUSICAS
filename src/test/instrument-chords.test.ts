@@ -3,8 +3,8 @@ import { bassPositions, chordNotes, instruments, isInstrument } from '@/lib/inst
 import { getChordShape } from '@/lib/chord-shapes';
 
 describe('Instrument chord notes', () => {
-  it('offers guitar, bass and piano, but not electric guitar', () => {
-    expect(instruments.map(item => item.value)).toEqual(['guitar', 'bass', 'piano']);
+  it('offers guitar, bass, piano and drums, but not electric guitar', () => {
+    expect(instruments.map(item => item.value)).toEqual(['guitar', 'bass', 'piano', 'drums']);
     expect(isInstrument('electric')).toBe(false);
   });
   it('preserves standard guitar and electric guitar tuning fingerings', () => {

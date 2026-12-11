@@ -2,11 +2,21 @@ import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Eye, EyeOff, Maximize2, Minimize2, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-type YouTubePlayer = { destroy: () => void };
+export type YouTubePlaybackState = { playing: boolean; currentTime: number };
+
+type YouTubePlayer = {
+  destroy: () => void;
+  getCurrentTime?: () => number;
+};
 type YouTubeApi = {
   Player: new (
     target: HTMLIFrameElement,
-    options: { events: { onError: (event: { data: number }) => void } },
+    options: {
+      events: {
+        onError: (event: { data: number }) => void;
+        onStateChange?: (event: { data: number }) => void;
+      };
+    },
   ) => YouTubePlayer;
 };
 
@@ -46,15 +56,49 @@ function loadYouTubeApi(): Promise<YouTubeApi> {
 }
 
 /** Keep one iframe mounted so changing its presentation never restarts playback. */
-export function SongVideoPanel({ video, name }: { video: string; name: string }) {
+export function SongVideoPanel({
+  video,
+  name,
+  onPlaybackChange,
+}: {
+  video: string;
+  name: string;
+  onPlaybackChange?: (state: YouTubePlaybackState) => void;
+}) {
   const [compact, setCompact] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const playbackCallbackRef = useRef(onPlaybackChange);
+  playbackCallbackRef.current = onPlaybackChange;
 
   useEffect(() => {
     let player: YouTubePlayer | undefined;
     let active = true;
+    let rafId = 0;
+    let ytPlaying = false;
+    let anchorTime = 0;
+    let anchorPerf = 0;
+
+    function stopLoop() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function tick() {
+      if (!active || !ytPlaying) return;
+      const reported = player?.getCurrentTime?.() ?? anchorTime;
+      const now = performance.now();
+      if (Math.abs(reported - anchorTime) > 0.04) {
+        anchorTime = reported;
+        anchorPerf = now;
+      }
+      const smoothTime = anchorTime + Math.min(0.35, Math.max(0, (now - anchorPerf) / 1000));
+      playbackCallbackRef.current?.({ playing: true, currentTime: smoothTime });
+      rafId = requestAnimationFrame(tick);
+    }
 
     void loadYouTubeApi()
       .then((api) => {
@@ -63,6 +107,21 @@ export function SongVideoPanel({ video, name }: { video: string; name: string })
           events: {
             onError: (event) => {
               if ([100, 101, 150].includes(event.data)) setUnavailable(true);
+            },
+            onStateChange: (event) => {
+              if (!active) return;
+              const current = player?.getCurrentTime?.() ?? 0;
+              if (event.data === 1) {
+                ytPlaying = true;
+                anchorTime = current;
+                anchorPerf = performance.now();
+                stopLoop();
+                rafId = requestAnimationFrame(tick);
+              } else {
+                ytPlaying = false;
+                stopLoop();
+                playbackCallbackRef.current?.({ playing: false, currentTime: current });
+              }
             },
           },
         });
@@ -73,6 +132,8 @@ export function SongVideoPanel({ video, name }: { video: string; name: string })
 
     return () => {
       active = false;
+      ytPlaying = false;
+      stopLoop();
       player?.destroy();
     };
   }, [video]);

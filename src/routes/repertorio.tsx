@@ -26,6 +26,8 @@ import { SongLyricsButton } from '@/components/SongLyrics';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
 import { cfaLogoUrl } from '@/lib/brand';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
+import { combineSongLyricsAndDrumTab, MAX_SONG_LYRICS_LENGTH, splitSongDrumDetails } from '@/lib/drum-tablature';
+import { DrumTabEditor } from '@/components/DrumTabEditor';
 
 export const Route = createFileRoute('/repertorio')({
   head: () => ({
@@ -328,7 +330,11 @@ function SongsTab({
         <p className="hint">{query ? `No hay canciones para “${query}”.` : 'Aún no hay canciones en el repertorio.'}</p>
       ) : (
         <div className={`song-grid ${songs.length >= 12 ? 'is-scroll' : ''}`}>
-          {songs.map((song, index) => (
+          {songs.map((song, index) => {
+            const { chordLyrics, drumTab, drumPdf } = splitSongDrumDetails(song.lyrics ?? '');
+            const previewText = chordLyrics.trim() ? chordLyrics : drumTab;
+            const previewLines = previewText.split('\n');
+            return (
             <article className="song-card" key={song.id}>
               <div className="song-card-head">
                 <div className="song-card-titles">
@@ -348,13 +354,15 @@ function SongsTab({
               <div className="song-card-meta">
                 {song.lead && <span><strong>Voces:</strong> {song.lead}</span>}
                 {song.note && <span><strong>Tonalidad:</strong> {song.note}</span>}
+                {(drumTab.trim() || drumPdf.trim()) && <span><strong>Batería:</strong> {drumPdf.trim() && drumTab.trim() ? 'Tablatura + Partitura' : drumPdf.trim() ? 'Partitura' : 'Tablatura'}</span>}
                 {songLink(song) && <a className="song-card-link" href={songLink(song) ?? undefined} target="_blank" rel="noopener noreferrer">{song.link}</a>}
               </div>
-              {song.lyrics?.trim() && (
-                <pre className="song-card-lyrics">{song.lyrics.split('\n').slice(0, 4).join('\n')}{song.lyrics.split('\n').length > 4 ? '\n…' : ''}</pre>
+              {previewText.trim() && (
+                <pre className="song-card-lyrics">{previewLines.slice(0, 4).join('\n')}{previewLines.length > 4 ? '\n…' : ''}</pre>
               )}
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
       <AlertDialog
@@ -397,21 +405,30 @@ function SongsTab({
 }
 
 function SongForm({ song, onCancel, onSave }: { song: LibrarySong | null; onCancel: () => void; onSave: (input: Omit<LibrarySong, 'id' | 'updatedAt'>) => void | Promise<void> }) {
+  const initialParts = splitSongDrumDetails(song?.lyrics ?? '');
   const [name, setName] = useState(song?.name ?? '');
   const [source, setSource] = useState(song?.source ?? '');
   const [lead, setLead] = useState(song?.lead ?? '');
   const [note, setNote] = useState(song?.note ?? '');
   const [link, setLink] = useState(song?.link ?? '');
-  const [lyrics, setLyrics] = useState(song?.lyrics ?? '');
+  const [lyrics, setLyrics] = useState(initialParts.chordLyrics);
+  const [drumTab, setDrumTab] = useState(initialParts.drumTab);
+  const [drumPdf, setDrumPdf] = useState(initialParts.drumPdf);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [drumEditorBusy, setDrumEditorBusy] = useState(false);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!name.trim()) return;
+    const combinedLyrics = combineSongLyricsAndDrumTab(lyrics, drumTab, drumPdf);
+    if (combinedLyrics.length > MAX_SONG_LYRICS_LENGTH) {
+      setError(`La letra y la tablatura juntas superan el límite de ${MAX_SONG_LYRICS_LENGTH} caracteres.`);
+      return;
+    }
     setError(''); setBusy(true);
     try {
-      await onSave({ name: name.trim(), source: source.trim(), lead: lead.trim(), note: note.trim(), link: link.trim(), lyrics });
+      await onSave({ name: name.trim(), source: source.trim(), lead: lead.trim(), note: note.trim(), link: link.trim(), lyrics: combinedLyrics });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No se pudo guardar la canción.');
     } finally {
@@ -429,11 +446,28 @@ function SongForm({ song, onCancel, onSave }: { song: LibrarySong | null; onCanc
         <label>Voces<input value={lead} onChange={e => setLead(e.target.value)} placeholder="Quién la dirige" /></label>
         <label>Tonalidad / Nota<input value={note} onChange={e => setNote(e.target.value)} placeholder="Ej. Do Mayor" /></label>
         <label className="song-form-wide">Link (YouTube, Spotify…)<input type="url" value={link} onChange={e => setLink(e.target.value)} placeholder="https://…" /></label>
-        <label className="song-form-wide">Letra y acordes<textarea value={lyrics} rows={8} maxLength={20000} onChange={e => setLyrics(e.target.value)} placeholder="Pega aquí la letra con sus acordes" /></label>
+        <label className="song-form-wide">Letra y acordes<textarea value={lyrics} rows={8} maxLength={MAX_SONG_LYRICS_LENGTH} onChange={e => setLyrics(e.target.value)} placeholder="Pega aquí la letra con sus acordes" /></label>
+        <div className="song-form-wide song-drum-field">
+          <DrumTabEditor
+            id="song-drum-tab"
+            value={drumTab}
+            pdfValue={drumPdf}
+            chordLyrics={lyrics}
+            songName={name}
+            songSource={source}
+            songNote={note}
+            songLink={link}
+            disabled={busy}
+            onChange={setDrumTab}
+            onPdfChange={setDrumPdf}
+            onBusyChange={setDrumEditorBusy}
+            onError={setError}
+          />
+        </div>
       </div>
       <div className="song-form-actions">
-        <Button variant="source" size="source" type="button" className="today-btn" disabled={busy} onClick={onCancel}>Cancelar</Button>
-        <Button variant="source" size="source" type="submit" className="primary-btn" disabled={busy}>{busy ? 'Guardando…' : song ? 'Guardar cambios' : 'Agregar al repertorio'}</Button>
+        <Button variant="source" size="source" type="button" className="today-btn" disabled={busy || drumEditorBusy} onClick={onCancel}>Cancelar</Button>
+        <Button variant="source" size="source" type="submit" className="primary-btn" disabled={busy || drumEditorBusy}>{busy ? 'Guardando…' : song ? 'Guardar cambios' : 'Agregar al repertorio'}</Button>
       </div>
     </form>
   );

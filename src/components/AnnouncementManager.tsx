@@ -16,10 +16,10 @@ function describeFailure(error: unknown, fallback: string) {
     : '';
   const normalized = message.toLowerCase();
   if (code === '42P01' || code === 'PGRST205' || normalized.includes('schema cache')) {
-    return 'La tabla de avisos no está configurada en Supabase. Pídele a Lovable revisar public.announcements y sus políticas.';
+    return 'La tabla de avisos no está configurada en Supabase. Revisa public.announcements y sus políticas en Supabase.';
   }
   if (code === '42501' || normalized.includes('row-level security') || normalized.includes('permission denied')) {
-    return 'La base de datos rechazó el aviso por permisos. Verifica en Lovable que tu cuenta tenga el rol Super Admin y permiso para publicar.';
+    return 'La base de datos rechazó el aviso por permisos. Verifica en Supabase que tu cuenta tenga el rol Super Admin y permiso para publicar.';
   }
   return message ? `${fallback} Detalle: ${message}${code ? ` (${code})` : ''}` : fallback;
 }

@@ -2971,6 +2971,28 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .song-form label.song-form-wide { grid-column: 1 / -1; }
 .song-form input, .song-form textarea { width: 100%; border: 1px solid var(--line-strong); border-radius: 8px; padding: 10px 12px; font-size: 14px; background: var(--canvas); color: var(--ink); outline: none; transition: 0.15s; font-family: var(--font); }
 .song-form textarea { resize: vertical; line-height: 1.5; }
+.song-form textarea.drum-tab-input { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; overflow-x: auto; }
+.song-form .song-drum-field { grid-column: 1 / -1; display: flex; min-width: 0; flex-direction: column; gap: 5px; }
+.drum-tab-field-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.drum-tab-field-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.drum-tab-editor-wrap { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.drum-preset-select { height: 30px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--paper); color: var(--ink-2); font-size: 12px; font-weight: 600; cursor: pointer; }
+.drum-ai-btn { min-height: 30px; padding: 4px 10px; font-size: 12px; gap: 5px; }
+.drum-ai-btn.is-active { border-color: var(--accent); background: var(--accent-soft); color: var(--song-go); }
+.drum-audio-panel { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--canvas); }
+.drum-audio-hint { margin: 0; font-size: 12px; line-height: 1.45; color: var(--ink-3); }
+.drum-audio-hint code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; padding: 1px 4px; border-radius: 4px; background: var(--paper); border: 1px solid var(--line); }
+.drum-audio-config { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 180px); gap: 8px; }
+.drum-audio-input-group { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--ink-2); }
+.drum-audio-input-group input { width: 100%; box-sizing: border-box; padding: 7px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--paper); color: var(--ink); font-size: 13px; }
+.drum-audio-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.drum-audio-status { margin: 0; font-size: 12px; color: var(--ink-3); }
+.drum-audio-status.is-success { color: var(--song-go); font-weight: 600; }
+.drum-pdf-row { display: flex; flex-direction: column; gap: 6px; }
+.drum-pdf-input-clear { display: flex; align-items: center; gap: 6px; }
+.drum-pdf-input-clear input { flex: 1; min-width: 0; }
+.drum-pdf-clear-btn { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+@media (max-width: 640px) { .drum-audio-config { grid-template-columns: 1fr; } }
 .song-form input:focus, .song-form textarea:focus { border-color: var(--accent); background: var(--paper); box-shadow: 0 0 0 3px var(--source-tone-85); }
 .song-form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
 

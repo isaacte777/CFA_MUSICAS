@@ -74,6 +74,9 @@
 .ed-lyrics summary { cursor: pointer; padding: 4px 2px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
 .ed-lyrics textarea { display: block; box-sizing: border-box; width: 100%; min-height: 120px; margin-top: 6px; padding: 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; font-size: 15px; line-height: 1.5; resize: vertical; }
 .ed-lyrics textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.ed-drum-tab-field { margin-top: 10px; }
+.ed-drum-tab-label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.ed-lyrics textarea.drum-tab-input { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; overflow-x: auto; }
 @media (max-width: 600px) { .ed-lyrics textarea { font-size: 16px; } }
 
 /* Icon-only lyrics button */

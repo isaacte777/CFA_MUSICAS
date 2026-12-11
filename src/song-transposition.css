@@ -193,3 +193,67 @@
 @media (prefers-reduced-motion: reduce) {
   .musician-viewer .lyrics-close, .musician-icon, .musician-viewer .transpose-step { transition: none; }
 }
+
+/* Drummer view: clean lyrics combined with horizontally scrollable monospace drum tabs. */
+.musician-viewer .drum-sheet { display: flex; flex-direction: column; gap: 6px; max-width: 820px; margin-inline: auto; font-size: var(--reading-size); line-height: 1.75; color: var(--ink-2); }
+.drum-section-heading { margin: 10px 0 2px; font-size: 0.92em; font-weight: 750; letter-spacing: 0.02em; text-transform: uppercase; color: var(--song-go); }
+.drum-section-heading:first-child { margin-top: 0; }
+.drum-lyric-line { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.drum-cued-line { display: flex; flex-wrap: wrap; align-items: flex-end; row-gap: 4px; margin: 2px 0 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--reading-size); line-height: 1.55; }
+.drum-cue-segment { display: inline-flex; flex-direction: column; white-space: pre; }
+.drum-cue-label { min-height: 1.45em; display: inline-flex; align-items: flex-end; padding-right: 4px; }
+.drum-cue-badge { display: inline-block; padding: 1px 7px; border: 1px solid var(--accent-line); border-radius: 999px; background: var(--accent-soft); color: var(--song-go); font-family: var(--font); font-size: 0.72em; font-weight: 700; line-height: 1.35; letter-spacing: 0.01em; }
+.drum-cue-lyric { color: var(--ink-2); }
+.drum-section-spacer { height: 8px; }
+.drum-tab-block { margin: 4px 0 8px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--canvas); color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: max(12px, calc(var(--reading-size) * 0.86)); line-height: 1.5; white-space: pre; overflow-x: auto; max-width: 100%; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.drum-tab-empty-note { margin: 0 0 10px; padding: 8px 12px; border: 1px dashed var(--line-strong); border-radius: 10px; background: var(--canvas); color: var(--ink-3); font-size: 13px; line-height: 1.45; }
+.drum-view-bar { display: flex; justify-content: flex-end; margin-bottom: 4px; }
+.drum-view-switch { display: inline-flex; padding: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--canvas); gap: 2px; }
+.drum-view-switch button { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--ink-3); font-size: 11px; font-weight: 650; padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+.drum-view-switch button .icon { width: 12px; height: 12px; }
+.drum-view-switch button.is-active { background: var(--song-go); color: var(--paper); }
+.drum-staff-wrap { margin: 4px 0 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); overflow-x: auto; max-width: 100%; }
+.drum-staff-svg { display: block; width: 100%; min-width: 440px; height: auto; }
+.drum-staff-line { stroke: var(--ink-3); stroke-width: 0.9; opacity: 0.65; }
+.drum-staff-bar { stroke: var(--ink-2); stroke-width: 1.1; }
+.drum-staff-bar-heavy { stroke: var(--ink); stroke-width: 2.6; }
+.drum-staff-clef { fill: var(--ink); }
+.drum-staff-timesig text { fill: var(--ink); font-family: Georgia, 'Times New Roman', serif; font-size: 16px; font-weight: 700; text-anchor: middle; }
+.drum-staff-head { fill: var(--ink); }
+.drum-staff-ghost { fill: none; stroke: var(--ink-2); stroke-width: 1.1; }
+.drum-staff-x { stroke: var(--ink); stroke-width: 1.65; stroke-linecap: round; }
+.drum-staff-open { fill: none; stroke: var(--ink); stroke-width: 1.1; }
+.drum-staff-ledger { stroke: var(--ink-2); stroke-width: 1.1; }
+.drum-staff-stem { stroke: var(--ink); stroke-width: 1.25; }
+.drum-staff-beam { stroke: var(--ink); stroke-width: 2.8; stroke-linecap: square; }
+.drum-staff-flag { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; }
+.drum-staff-measure-num { fill: var(--ink-3); font-family: var(--font); font-size: 9px; font-weight: 700; }
+
+/* Native CFA Músicas view-only canvas sheet viewer (no PDF chrome, no download/edit tools). */
+.cfa-sheet-viewer { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--canvas); margin: 2px 0 12px; user-select: none; -webkit-user-select: none; }
+.cfa-sheet-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.cfa-sheet-info { display: flex; align-items: center; gap: 8px; }
+.cfa-sheet-title { font-size: 12px; font-weight: 750; color: var(--ink); }
+.cfa-sheet-count { font-size: 11px; font-weight: 600; color: var(--ink-3); padding: 2px 8px; border-radius: 999px; background: var(--canvas); border: 1px solid var(--line); }
+.cfa-sheet-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cfa-sheet-zoom { display: inline-flex; align-items: center; gap: 5px; }
+.cfa-sheet-btn { width: 28px !important; height: 28px !important; border-radius: 7px !important; }
+.cfa-sheet-zoom-val { min-width: 40px; text-align: center; font-size: 11px; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.cfa-sheet-pager { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.cfa-sheet-pager-text { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.cfa-sheet-pages { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px; overflow-x: auto; }
+.cfa-sheet-page { position: relative; display: flex; justify-content: center; background: #ffffff; border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-xs); overflow: hidden; max-width: 100%; }
+.cfa-sheet-canvas { display: block; pointer-events: none; }
+.cfa-sheet-playhead { position: absolute; width: 10px; border: 2px solid #16a34a; border-radius: 999px; background: color-mix(in oklab, #22c55e 18%, transparent); box-shadow: 0 0 10px color-mix(in oklab, #22c55e 35%, transparent); transform: translateX(-50%); pointer-events: none; z-index: 2; }
+.cfa-sheet-playhead-dot { position: absolute; top: -4px; left: 50%; width: 7px; height: 7px; border-radius: 50%; background: #16a34a; transform: translateX(-50%); }
+.cfa-sheet-measure-badge { font-size: 11px; font-weight: 700; color: #15803d; padding: 2px 8px; border-radius: 999px; background: color-mix(in oklab, #22c55e 14%, var(--paper)); border: 1px solid color-mix(in oklab, #16a34a 35%, var(--line)); font-variant-numeric: tabular-nums; }
+.cfa-sheet-sync-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 7px 14px; border-bottom: 1px solid var(--line); background: var(--canvas); }
+.cfa-sync-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.cfa-sync-play { min-width: 120px; height: 30px !important; padding: 0 10px !important; font-size: 12px !important; border-radius: 8px !important; }
+.cfa-sync-label { font-size: 10px; font-weight: 750; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.04em; margin-right: 2px; }
+.cfa-sync-val { min-width: 30px; text-align: center; font-size: 12.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cfa-sync-tap { height: 28px !important; padding: 0 9px !important; font-size: 11.5px !important; gap: 5px; border-radius: 7px !important; }
+.cfa-sheet-btn.is-active { border-color: var(--accent) !important; background: var(--accent-soft) !important; color: var(--song-go) !important; }
+.cfa-sheet-page-tag { position: absolute; right: 10px; bottom: 8px; padding: 2px 7px; border-radius: 999px; background: color-mix(in oklab, var(--paper) 90%, transparent); border: 1px solid var(--line); color: var(--ink-3); font-size: 10px; font-weight: 700; pointer-events: none; }
+.cfa-sheet-loading { margin: 18px 0; font-size: 13px; color: var(--ink-3); }
+.cfa-sheet-embed { width: 100%; height: min(60dvh, 560px); border: 0; background: #ffffff; }
