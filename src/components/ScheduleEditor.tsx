@@ -24,7 +24,6 @@ function IconBtn({ label, onClick, children, danger }: { label: string; onClick:
 type Tab =
   | { id: 'convocados'; label: string; kind: 'convocados' }
   | { id: 'voces'; label: string; kind: 'voces' }
-  | { id: 'publication'; label: string; kind: 'publication' }
   | { id: `sec-${number}`; label: string; kind: 'section'; index: number };
 
 /** Búsqueda de canciones existentes con título parecido al ingresado. */
@@ -67,12 +66,12 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
   const setSong = (s: number, j: number, patch: Partial<Song>) => set({ sections: value.sections.map((sec, i) => i !== s ? sec : { ...sec, songs: sec.songs.map((song, k) => k === j ? { ...song, ...patch } : song) }) });
   const addSongToSection = (s: number, song: LibrarySong) => set({ sections: value.sections.map((sec, i) => i !== s ? sec : { ...sec, songs: [...sec.songs, toSong(song)] }) });
 
-  // Lista unificada de secciones del editor, en orden: Convocados, Voces,
-  // Publicación y cada sección dinámica. El carrusel usa estos nombres como tabs.
+  // Lista unificada de secciones del editor, en orden: Convocados, Voces y
+  // cada sección dinámica. El carrusel usa estos nombres como tabs. La
+  // configuración de Publicación vive en un pie de página aparte (ver más abajo).
   const tabs: Tab[] = [
     { id: 'convocados', label: 'Convocados', kind: 'convocados' },
     { id: 'voces', label: 'Voces', kind: 'voces' },
-    { id: 'publication', label: 'Publicación', kind: 'publication' },
     ...value.sections.map((sec, i) => ({ id: `sec-${i}`, label: sec.title || 'Sección', kind: 'section', index: i }) as Tab),
   ];
 
@@ -131,21 +130,6 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
         </section>
       )}
 
-      {tab.kind === 'publication' && (
-        <section className="ed-card ed-publication">
-          <h3>Publicación</h3>
-          <label className="ed-publish-option">
-            <input
-              type="checkbox"
-              checked={value.publishSchedule === true}
-              onChange={event => set({ publishSchedule: event.target.checked })}
-            />
-            <span>Publicar esta planilla para los usuarios</span>
-          </label>
-          <p>Guarda como borrador para ocultar toda la planilla. Publícala cuando esté lista para que los usuarios puedan verla.</p>
-        </section>
-      )}
-
       {tab.kind === 'section' && (
         <SectionCard
           index={tab.index}
@@ -162,6 +146,22 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
         />
       )}
     </div>
+
+    {/* Pie de página: opciones de administración sobre la publicación de la lista */}
+    <footer className="ed-publish-footer">
+      <div className="ed-publish-footer-inner">
+        <span className="ed-publish-footer-label">Publicación</span>
+        <label className="ed-publish-option">
+          <input
+            type="checkbox"
+            checked={value.publishSchedule === true}
+            onChange={event => set({ publishSchedule: event.target.checked })}
+          />
+          <span>Publicar esta planilla para los usuarios</span>
+        </label>
+        <p className="ed-publish-footer-hint">Guarda como borrador para ocultar toda la planilla. Publícala cuando esté lista para que los usuarios puedan verla.</p>
+      </div>
+    </footer>
 
     {library.songsError && <p className="form-error" role="alert">No se pudo cargar el repertorio completo: {library.songsError instanceof Error ? library.songsError.message : 'Error desconocido.'}</p>}
     {libraryError && <p className="form-error" role="alert">{libraryError}</p>}
