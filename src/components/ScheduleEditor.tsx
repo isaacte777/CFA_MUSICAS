@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Plus, Trash2, Search, Bookmark, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Trash2, Search, Bookmark, X, Pencil } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { SongPicker } from '@/components/SongPicker';
@@ -17,8 +17,8 @@ function move<T>(list: T[], i: number, d: number) {
   const next = [...list]; next[i] = target; next[j] = current; return next;
 }
 
-function IconBtn({ label, onClick, children, danger }: { label: string; onClick: () => void; children: ReactNode; danger?: boolean }) {
-  return <Button variant="source" size="source" type="button" className={`ed-icon ${danger ? 'danger' : ''}`} aria-label={label} title={label} onClick={onClick}>{children}</Button>;
+function IconBtn({ label, onClick, children, danger, className }: { label: string; onClick: () => void; children: ReactNode; danger?: boolean; className?: string }) {
+  return <Button variant="source" size="source" type="button" className={`ed-icon ${danger ? 'danger' : ''} ${className ?? ''}`} aria-label={label} title={label} onClick={onClick}>{children}</Button>;
 }
 
 type Tab =
@@ -61,6 +61,7 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
   const [active, setActive] = useState(0);
   const [libraryError, setLibraryError] = useState('');
   const [suggestionRow, setSuggestionRow] = useState<{ section: number; song: number } | null>(null);
+  const [titlesOpen, setTitlesOpen] = useState(false);
   const canSaveGlobalSong = auth.multiTenantReady ? auth.isSuperAdmin : auth.isAdmin;
   const set = (patch: Partial<Service>) => onChange({ ...value, ...patch });
   const setSong = (s: number, j: number, patch: Partial<Song>) => set({ sections: value.sections.map((sec, i) => i !== s ? sec : { ...sec, songs: sec.songs.map((song, k) => k === j ? { ...song, ...patch } : song) }) });
@@ -106,22 +107,15 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
     <datalist id="library-people">{people.map(entry => <option key={entry.id} value={entry.name} />)}</datalist>
 
     {/* Carrusel de secciones (funcional en móvil y desktop). Cada boton es el
-        titulo de una seccion de la planilla: el admin puede añadir titulos (+)
-        y quitar los que quiera (x), con la cantidad que decida. */}
+        titulo de una seccion de la planilla. El boton de lapiz al inicio abre
+        una ventana aparte para editar y agregar titulos. */}
     <div className="ed-tabs" role="tablist" aria-label="Secciones del editor">
+      <IconBtn label="Editar títulos" className="ed-tabs-edit" onClick={() => setTitlesOpen(true)}><Pencil /></IconBtn>
       {tabs.map((t, i) => (
-        <div className={`ed-tab-wrap ${i === active ? 'active' : ''}`} key={t.id}>
-          <Button variant="source" size="source" type="button" role="tab" aria-selected={i === active} className="ed-tab" onClick={() => setActive(i)}>
-            {t.label}
-          </Button>
-          {t.kind === 'section' && (
-            <IconBtn label={`Quitar título: ${t.label}`} danger onClick={() => removeSection(t.index)}><X /></IconBtn>
-          )}
-        </div>
+        <Button key={t.id} variant="source" size="source" type="button" role="tab" aria-selected={i === active} className={`ed-tab ${i === active ? 'active' : ''}`} onClick={() => setActive(i)}>
+          {t.label}
+        </Button>
       ))}
-      <Button variant="source" size="source" type="button" role="button" className="ed-tab ed-tab-add" onClick={addSection} aria-label="Agregar título">
-        <Plus />Agregar
-      </Button>
     </div>
 
     {/* Panel de la sección activa */}
@@ -192,6 +186,20 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
       onClose={() => setPicker(null)}
       onSelect={song => { addSongToSection(picker, song); setPicker(null); }}
     />}
+
+    {titlesOpen && (
+      <TitlesEditor
+        sections={value.sections}
+        activeTab={active}
+        onRename={(i, title) => {
+          set({ sections: value.sections.map((sec, k) => k === i ? { ...sec, title } : sec) });
+        }}
+        onAdd={() => addSection()}
+        onRemove={(i) => removeSection(i)}
+        onClose={() => setTitlesOpen(false)}
+        onSelect={(i) => { setActive(2 + i); setTitlesOpen(false); }}
+      />
+    )}
   </div>;
 }
 
@@ -340,4 +348,72 @@ function SectionCard({
       <Button variant="source" size="source" type="button" className="ed-add secondary" onClick={onPicker}><Search />Buscar en repertorio</Button>
     </div>
   </section>;
+}
+
+/** Ventana aparte para editar y agregar los titulos de las secciones del carrusel. */
+function TitlesEditor({
+  sections,
+  activeTab,
+  onRename,
+  onAdd,
+  onRemove,
+  onClose,
+  onSelect,
+}: {
+  sections: Service['sections'];
+  activeTab: number;
+  onRename: (index: number, title: string) => void;
+  onAdd: () => void;
+  onRemove: (index: number) => void;
+  onClose: () => void;
+  onSelect: (index: number) => void;
+}) {
+  return (
+    <div className="ed-modal-overlay" role="dialog" aria-modal="true" aria-label="Editar títulos de la planilla">
+      <div className="ed-modal">
+        <div className="ed-modal-head">
+          <div>
+            <h3>Títulos de la planilla</h3>
+            <p>Cada título es un boton del carrusel. Edita, agrega o quita los que necesites; se organizan en la lista.</p>
+          </div>
+          <IconBtn label="Cerrar" onClick={onClose}><X /></IconBtn>
+        </div>
+
+        <div className="ed-modal-body">
+          {sections.length === 0 && (
+            <p className="ed-modal-empty">No hay títulos aún. Pulsa “Agregar título” para crear el primero.</p>
+          )}
+          {sections.map((sec, i) => {
+            const tabIndex = 2 + i;
+            const isActive = activeTab === tabIndex;
+            return (
+              <div key={i} className={`ed-title-row ${isActive ? 'active' : ''}`}>
+                <span className="ed-title-row-index">{i + 1}</span>
+                <input
+                  className="ed-title-row-input"
+                  aria-label={`Título ${i + 1}`}
+                  value={sec.title}
+                  placeholder="Título de la sección"
+                  onChange={e => onRename(i, e.target.value)}
+                />
+                <button
+                  type="button"
+                  className={`ed-title-row-btn ${isActive ? 'on' : ''}`}
+                  onClick={() => onSelect(i)}
+                  title={isActive ? 'Sección activa' : 'Seleccionar en el editor'}
+                >
+                  {isActive ? 'Activo' : 'Ver'}
+                </button>
+                <IconBtn label="Quitar título" danger onClick={() => onRemove(i)}><Trash2 /></IconBtn>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="ed-modal-foot">
+          <Button variant="source" size="source" type="button" className="ed-add" onClick={onAdd}><Plus />Agregar título</Button>
+        </div>
+      </div>
+    </div>
+  );
 }

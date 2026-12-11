@@ -2539,46 +2539,136 @@ code {
   }
 }
 .ed-tab:hover { background: var(--source-tone-36); color: var(--source-tone-32); }
+/* Tab activo: fondo sólido oscuro con texto claro para distinguirse del fondo */
 .ed-tab.active {
-  background: var(--source-tone-30);
-  color: var(--navy);
-  box-shadow: var(--shadow-xs);
+  background: var(--navy);
+  color: var(--paper);
+  box-shadow: var(--shadow);
 }
 .ed-tab.active .icon { opacity: 1; }
 
-/* Contenedor de cada tab: el boton de titulo + el boton de quitar (x) */
-.ed-tab-wrap {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  border-radius: 8px;
-  flex-shrink: 0;
-}
-.ed-tab-wrap .ed-icon {
-  width: 24px;
-  height: 24px;
+/* Botón de lápiz al inicio del carrusel (abre la ventana de edición de títulos) */
+.ed-tabs-edit {
+  width: 34px;
+  height: 34px;
   min-width: 0;
   padding: 0;
-  border-radius: 6px;
-  color: var(--ink-4);
+  border-radius: 8px;
+  color: var(--navy);
+  background: var(--source-tone-30);
+  border: 1px solid var(--source-tone-28);
+  flex-shrink: 0;
 }
-.ed-tab-wrap .ed-icon:hover {
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-.ed-tab-wrap.active .ed-icon {
-  color: var(--danger);
+.ed-tabs-edit:hover {
+  background: var(--navy);
+  color: var(--paper);
 }
 
-/* Botón "Agregar" al final del carrusel para crear un nuevo titulo */
-.ed-tab-add {
-  color: var(--navy);
-  border: 1px dashed var(--source-tone-28);
-  gap: 4px;
+/* ── Ventana de edición de títulos (modal) ── */
+.ed-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: oklch(0.25 0.02 230 / 0.55);
+  backdrop-filter: blur(2px);
 }
-.ed-tab-add:hover {
+.ed-modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: 85vh;
+  overflow: auto;
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+}
+.ed-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--source-tone-34);
+  border-radius: 16px 16px 0 0;
+}
+.ed-modal-head h3 { margin: 0 0 2px; font-size: 16px; font-weight: 800; color: var(--navy); }
+.ed-modal-head p { margin: 0; font-size: 12px; color: var(--ink-3); line-height: 1.45; }
+.ed-modal-head .ed-icon { flex-shrink: 0; }
+.ed-modal-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.ed-modal-empty { margin: 0; padding: 18px; text-align: center; color: var(--ink-3); font-size: 13px; background: var(--source-tone-34); border-radius: 10px; }
+
+.ed-title-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  transition: 0.18s ease;
+}
+.ed-title-row.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--source-tone-85);
+}
+.ed-title-row-index {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
   background: var(--source-tone-30);
   color: var(--navy);
+  font-size: 12px;
+  font-weight: 800;
+}
+.ed-title-row-input {
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.ed-title-row-input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+.ed-title-row-btn {
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: 0.18s ease;
+}
+.ed-title-row-btn:hover { background: var(--source-tone-30); color: var(--navy); }
+.ed-title-row-btn.on {
+  background: var(--navy);
+  color: var(--paper);
+  border-color: var(--navy);
+}
+.ed-title-row .ed-icon { width: 32px; height: 32px; }
+
+.ed-modal-foot {
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: flex-end;
+}
+@media (max-width: 520px) {
+  .ed-title-row { grid-template-columns: 24px minmax(0, 1fr) auto auto; gap: 6px; }
 }
 
 /* Panel de la sección activa */
