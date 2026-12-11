@@ -387,21 +387,6 @@ export function DrumTabEditor({
             <FileJson className="icon" />
             Importar batería desde JSON
           </Button>
-          <Button
-            variant="source"
-            size="source"
-            type="button"
-            className={`today-btn drum-ai-btn ${songsterrTabOpen || songsterrTabUrl ? 'is-active' : ''}`}
-            aria-expanded={songsterrTabOpen}
-            disabled={busy}
-            onClick={() => {
-              setSongsterrTabOpen(open => !open);
-              setSongsterrTabError('');
-            }}
-          >
-            <FileJson className="icon" />
-            {songsterrTabUrl ? 'Tablatura multipista adjunta' : 'Importar tablaturas Songsterr'}
-          </Button>
         </div>
       </div>
 

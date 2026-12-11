@@ -408,7 +408,7 @@ describe('Songsterr JSON import in the drum editor', () => {
     return screen.getByLabelText('Seleccionar archivo JSON de Songsterr');
   }
 
-  it('opens the automatic Songsterr importer independently from the drum JSON panel', () => {
+  it('does not show the Songsterr importer button', () => {
     render(
       <DrumTabEditor
         id="songsterr-import"
@@ -423,13 +423,7 @@ describe('Songsterr JSON import in the drum editor', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Importar tablaturas Songsterr' }));
-
-    expect(screen.getByLabelText('Enlace de la canción de Songsterr')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Seleccionar archivo JSON de Songsterr')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '1. Abrir Songsterr y copiar script' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: '3. Importar JSON copiado' })).toBeInTheDocument();
-    expect(screen.getByText('Ver o copiar el script manualmente')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Importar tablaturas Songsterr' })).not.toBeInTheDocument();
   });
 
   it('fills the drum tablature from a Songsterr JSON file', async () => {
