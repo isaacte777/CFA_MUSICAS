@@ -15,6 +15,7 @@ import { Route as InvitacionRouteImport } from './routes/invitacion'
 import { Route as PlaybackRouteImport } from './routes/playback'
 import { Route as RepertorioRouteImport } from './routes/repertorio'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as TablaturaRouteImport } from './routes/tablatura'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +47,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TablaturaRoute = TablaturaRouteImport.update({
+  id: '/tablatura',
+  path: '/tablatura',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,6 +60,7 @@ export interface FileRoutesByFullPath {
   '/playback': typeof PlaybackRoute
   '/repertorio': typeof RepertorioRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/tablatura': typeof TablaturaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -62,6 +69,7 @@ export interface FileRoutesByTo {
   '/playback': typeof PlaybackRoute
   '/repertorio': typeof RepertorioRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/tablatura': typeof TablaturaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -71,6 +79,7 @@ export interface FileRoutesById {
   '/playback': typeof PlaybackRoute
   '/repertorio': typeof RepertorioRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/tablatura': typeof TablaturaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -81,6 +90,7 @@ export interface FileRouteTypes {
     | '/playback'
     | '/repertorio'
     | '/reset-password'
+    | '/tablatura'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -89,6 +99,7 @@ export interface FileRouteTypes {
     | '/playback'
     | '/repertorio'
     | '/reset-password'
+    | '/tablatura'
   id:
     | '__root__'
     | '/'
@@ -97,6 +108,7 @@ export interface FileRouteTypes {
     | '/playback'
     | '/repertorio'
     | '/reset-password'
+    | '/tablatura'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -106,6 +118,7 @@ export interface RootRouteChildren {
   PlaybackRoute: typeof PlaybackRoute
   RepertorioRoute: typeof RepertorioRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  TablaturaRoute: typeof TablaturaRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -152,6 +165,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tablatura': {
+      id: '/tablatura'
+      path: '/tablatura'
+      fullPath: '/tablatura'
+      preLoaderRoute: typeof TablaturaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -162,6 +182,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlaybackRoute: PlaybackRoute,
   RepertorioRoute: RepertorioRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  TablaturaRoute: TablaturaRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
