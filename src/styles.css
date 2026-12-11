@@ -2546,6 +2546,41 @@ code {
 }
 .ed-tab.active .icon { opacity: 1; }
 
+/* Contenedor de cada tab: el boton de titulo + el boton de quitar (x) */
+.ed-tab-wrap {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.ed-tab-wrap .ed-icon {
+  width: 24px;
+  height: 24px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 6px;
+  color: var(--ink-4);
+}
+.ed-tab-wrap .ed-icon:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.ed-tab-wrap.active .ed-icon {
+  color: var(--danger);
+}
+
+/* Botón "Agregar" al final del carrusel para crear un nuevo titulo */
+.ed-tab-add {
+  color: var(--navy);
+  border: 1px dashed var(--source-tone-28);
+  gap: 4px;
+}
+.ed-tab-add:hover {
+  background: var(--source-tone-30);
+  color: var(--navy);
+}
+
 /* Panel de la sección activa */
 .ed-panel { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
 

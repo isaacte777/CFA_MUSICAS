@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Plus, Trash2, Search, Bookmark } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Trash2, Search, Bookmark, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { SongPicker } from '@/components/SongPicker';
@@ -80,27 +80,48 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
     if (active > tabs.length - 1) setActive(Math.max(0, tabs.length - 1));
   }, [tabs.length, active]);
 
-  // tabs siempre tiene al menos Convocados, Voces y Publicación, así que el tab activo existe.
+  // tabs siempre tiene al menos Convocados y Voces, así que el tab activo existe.
   const tab = tabs[active] as Tab;
 
+  // Añadir un nuevo título de sección al carrusel. El nuevo título se acomoda
+  // al final de la lista de secciones y se selecciona para editarlo.
   function addSection() {
     const next = [...value.sections, { title: 'NUEVA SECCIÓN', songs: [] }];
     set({ sections: next });
-    // Pasar directamente a la nueva sección para editarla.
-    setActive(tabs.length);
+    setActive(tabs.length); // índice del nuevo tab (los tabs de secciones siguen a Convocados/Voces)
+  }
+
+  // Quitar un título de sección del carrusel, reajustando el tab activo.
+  function removeSection(index: number) {
+    const next = value.sections.filter((_, i) => i !== index);
+    set({ sections: next });
+    const sectionTabIndex = 2 + index; // Convocados(0) + Voces(1) + el índice de la sección
+    if (active === sectionTabIndex || active > next.length + 1) {
+      setActive(Math.min(sectionTabIndex, Math.max(0, next.length + 1)));
+    }
   }
 
   return <div className="ed-wrap">
     <datalist id="library-roles">{roles.map(entry => <option key={entry.id} value={entry.name} />)}</datalist>
     <datalist id="library-people">{people.map(entry => <option key={entry.id} value={entry.name} />)}</datalist>
 
-    {/* Carrusel de secciones (funcional en móvil y desktop) */}
+    {/* Carrusel de secciones (funcional en móvil y desktop). Cada boton es el
+        titulo de una seccion de la planilla: el admin puede añadir titulos (+)
+        y quitar los que quiera (x), con la cantidad que decida. */}
     <div className="ed-tabs" role="tablist" aria-label="Secciones del editor">
       {tabs.map((t, i) => (
-        <Button key={t.id} variant="source" size="source" type="button" role="tab" aria-selected={i === active} className={`ed-tab ${i === active ? 'active' : ''}`} onClick={() => setActive(i)}>
-          {t.label}
-        </Button>
+        <div className={`ed-tab-wrap ${i === active ? 'active' : ''}`} key={t.id}>
+          <Button variant="source" size="source" type="button" role="tab" aria-selected={i === active} className="ed-tab" onClick={() => setActive(i)}>
+            {t.label}
+          </Button>
+          {t.kind === 'section' && (
+            <IconBtn label={`Quitar título: ${t.label}`} danger onClick={() => removeSection(t.index)}><X /></IconBtn>
+          )}
+        </div>
       ))}
+      <Button variant="source" size="source" type="button" role="button" className="ed-tab ed-tab-add" onClick={addSection} aria-label="Agregar título">
+        <Plus />Agregar
+      </Button>
     </div>
 
     {/* Panel de la sección activa */}
