@@ -5,7 +5,15 @@ async function capture(node: HTMLElement): Promise<HTMLCanvasElement> {
     useCORS: true,
     backgroundColor: '#ffffff',
     logging: false,
-    onclone: (_document, clonedNode) => {
+    onclone: (clonedDocument, clonedNode) => {
+      const captureStyles = clonedDocument.createElement('style');
+      captureStyles.textContent = `
+        *, *::before, *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      `;
+      clonedDocument.head.append(captureStyles);
       clonedNode.style.zoom = '1';
       clonedNode.querySelectorAll('.song-lyrics').forEach((button) => button.remove());
     },

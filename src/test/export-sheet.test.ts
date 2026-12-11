@@ -92,15 +92,19 @@ describe("service sheet exports", () => {
     const options = mockRender.mock.calls[0]?.[1] as {
       onclone: (document: Document, element: HTMLElement) => void;
     };
-    const clonedSheet = document.createElement("section");
+    const clonedDocument = document.implementation.createHTMLDocument("export");
+    const clonedSheet = clonedDocument.createElement("section");
     clonedSheet.style.zoom = "0.5";
-    const lyricsButton = document.createElement("button");
+    const lyricsButton = clonedDocument.createElement("button");
     lyricsButton.className = "song-lyrics";
     clonedSheet.append(lyricsButton);
-    options.onclone(document, clonedSheet);
+    options.onclone(clonedDocument, clonedSheet);
 
     expect(clonedSheet.style.zoom).toBe("1");
     expect(clonedSheet.querySelector(".song-lyrics")).not.toBeInTheDocument();
+    expect(clonedDocument.head.querySelector("style")?.textContent).toContain(
+      "animation: none !important",
+    );
     expect(downloadedFile).toEqual({ href: "blob:service-sheet", name: "Lista.png" });
   });
 
