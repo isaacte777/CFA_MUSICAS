@@ -37,6 +37,70 @@ function mockReplies(...replies: string[]) {
 }
 
 describe("MusicAssistant", () => {
+  it("remembers the selected song across follow-ups and reloads without saving the lyrics", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json([
+          {
+            id: 123,
+            trackName: "Libre Soy",
+            artistName: "Barak",
+            albumName: "Generación Radical",
+            plainLyrics: "Texto privado de prueba",
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(Response.json({ reply: "Encontré la versión de Barak." }))
+      .mockResolvedValueOnce(Response.json({ reply: "Probemos una versión sencilla." }))
+      .mockResolvedValueOnce(Response.json({ reply: "Para teclado, empieza así." }))
+      .mockResolvedValueOnce(Response.json({ reply: "¿Qué canción quieres tocar?" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const mount = () =>
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <MusicAssistant rows={[]} year={2026} memoryKey="chat-test" />
+        </QueryClientProvider>,
+      );
+    const open = async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Abrir asistente de música" }));
+      await waitFor(() =>
+        expect(screen.getByLabelText("Pregunta para el asistente")).toBeEnabled(),
+      );
+    };
+    const send = (value: string) => {
+      fireEvent.change(screen.getByLabelText("Pregunta para el asistente"), { target: { value } });
+      fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
+    };
+    const view = mount();
+    await open();
+    send("puedes darme la letra de la cancion de libre soy de barak?");
+    await screen.findByText("Encontré la versión de Barak.");
+    const prompt = (index: number) => JSON.parse(fetchMock.mock.calls[index]?.[1].body).message;
+    expect(prompt(1)).toContain("Libre Soy — Barak");
+    expect(prompt(1)).toContain("Resultados disponibles: 1");
+    expect(prompt(1)).toContain("Generación Radical");
+    send("lestras conacordes");
+    await screen.findByText("Probemos una versión sencilla.");
+    expect(prompt(2)).toContain("Libre Soy — Barak");
+    expect(prompt(2)).toContain("Pregunta: letra con acordes");
+    expect(prompt(2)).toContain("sin acordes verificados");
+    expect(sessionStorage.getItem("chat-test")).not.toContain("Texto privado");
+    view.unmount();
+    mount();
+    await open();
+    send("¿Y para teclado?");
+    await screen.findByText("Para teclado, empieza así.");
+    expect(prompt(3)).toContain("Libre Soy — Barak");
+    expect(prompt(3)).toContain("Probemos una versión sencilla.");
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain("Texto privado");
+    fireEvent.click(screen.getByRole("button", { name: "Nueva conversación" }));
+    expect(sessionStorage.getItem("chat-test")).toBeNull();
+    send("¿Qué acordes uso?");
+    await screen.findByText("¿Qué canción quieres tocar?");
+    expect(prompt(4)).not.toContain("Barak");
+  });
+
   it("keeps the sourced lyrics available if the model returns no text", async () => {
     const fetchMock = vi
       .fn()

@@ -60,6 +60,7 @@ function Index() {
   const [selected, setSelected] = useState<string | null>(null);
   const backStack = useRef<MainLocation[]>([]);
   const auth = useAdminAuth();
+  const assistantKey = JSON.stringify(['cfa-music-chat', auth.activeChurchId, auth.email]);
   const queryClient = useQueryClient();
   const hidePast = useServerFn(hidePastServices);
   const [hidePastBusy, setHidePastBusy] = useState(false);
@@ -236,7 +237,7 @@ function Index() {
       {tab === 'churches' && <section id="tab-churches" className="tab-panel active" role="tabpanel"><ChurchesPage inline /></section>}
     </main>
     <footer className="app-footer"><div className="footer-mark"><Music2 className="icon" /></div><p>CFA ARTES · Ministerio de alabanza y adoración</p></footer>
-    <MusicAssistant rows={rows} year={period.year} />
+    <MusicAssistant key={assistantKey} memoryKey={assistantKey} rows={rows} year={period.year} />
     {selected && <ServiceViewer key={selected} date={selected} service={services[selected]} version={versions[selected] ?? null} isExample={examples[selected] ?? false} isAdmin={auth.multiTenantReady ? auth.isChurchAdmin : auth.isAdmin} churchId={auth.multiTenantReady ? auth.activeChurchId : null} legacyMode={!auth.multiTenantReady} onClose={() => setSelected(null)} onSaved={key => { const d = parseDate(key); setPeriod({ year: d.getFullYear(), month: d.getMonth() }); setSelected(key); }} />}
   </>;
 }
