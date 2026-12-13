@@ -14,6 +14,12 @@ import remarkGfm from "remark-gfm";
 import { longDate, MONTHS, parseDate, type Service } from "@/lib/cfa-data";
 import { useLibraryPeople, type LibrarySong } from "@/lib/library-data";
 import { listGlobalSongs } from "@/lib/tenant.functions";
+import {
+  findLyrics,
+  lyricQuery,
+  type LyricResult,
+  type LyricVersion,
+} from "@/lib/assistant-lyrics";
 
 const ASSISTANT_URL = "https://cfa-musicas-ai.aortegaalbares.workers.dev/chat";
 const MAX_QUESTION_LENGTH = 500;
@@ -33,6 +39,7 @@ type ChatMessage = {
   convocations?: ConvocationDetail[];
   showAssignments?: boolean;
   matchedNames?: string[];
+  versions?: LyricVersion[];
   topic?: AssistantTopic | undefined;
 };
 
@@ -454,6 +461,40 @@ async function askAssistant(prompt: string): Promise<string> {
 const redirectPrompt =
   "Como asistente de CFA Música, redacta en español una breve invitación amable a consultar sobre música o el uso de la página. La consulta estaba fuera de alcance. No la menciones.";
 
+const lyricInstructions: Record<LyricResult["status"], string> = {
+  local: "Presenta la letra encontrada en el repertorio que aparece debajo.",
+  external:
+    "Faltaba la letra en el repertorio. Presenta los resultados de LRCLIB que aparecen debajo, indicando que son aportes comunitarios.",
+  clarify: "Hay varios artistas para ese título. Pide que repita el título junto con el artista.",
+  missing:
+    "No hubo una letra coincidente en el repertorio ni en LRCLIB. Pide verificar el título y el artista.",
+  unavailable: "No hay letra local y la consulta a LRCLIB falló. Sugiere reintentar más tarde.",
+};
+
+function LyricCards({ versions }: { versions: LyricVersion[] }) {
+  return versions.map((version) => (
+    <details
+      className="music-assistant-lyrics"
+      key={version.recordId ?? version.title + version.artist + version.text.length}
+    >
+      <summary>
+        {[version.title, version.artist, version.album].filter(Boolean).join(" — ")} ·{" "}
+        {version.recordId ? "LRCLIB" : "Repertorio CFA"}
+      </summary>
+      {version.recordId && (
+        <a
+          href={`https://lrclib.net/api/get/${version.recordId}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Ver registro en LRCLIB
+        </a>
+      )}
+      <pre>{version.text}</pre>
+    </details>
+  ));
+}
+
 type LocalLookup = Pick<ChatMessage, "convocations" | "showAssignments" | "matchedNames"> & {
   instruction: string;
   needsName?: boolean;
@@ -545,15 +586,16 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
     const previous = messages.at(-1);
     const blocked = outsideScope(message);
     const greeting = isGreeting(message);
+    const lyrics = blocked ? undefined : lyricQuery(message);
     const detected = assistantTopic(message, previous?.topic);
     const nameReply =
       waitingForName && !greeting && !detected && /^[\p{L} ,.'-]{2,80}$/u.test(message);
     const local =
-      blocked || greeting
+      blocked || greeting || lyrics
         ? undefined
         : lookupConvocations(message, previous, nameReply, rows, year, people, assignedPeople);
     const topic =
-      blocked || local || greeting
+      blocked || local || greeting || lyrics
         ? undefined
         : (detected ??
           (matchesPageEntry(message, rows, catalogQuery.data ?? []) ? "site" : undefined));
@@ -562,10 +604,19 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
     setError("");
     setMessages((current) => [...current, { role: "user", content: message, topic }]);
     setSending(true);
+    let lyricResult: LyricResult | undefined;
     try {
       // Personal lookups send only the outcome, never the user's name or schedule.
       let prompt: string;
-      if (local) {
+      if (lyrics) {
+        const scheduleSongs = rows.flatMap((row) =>
+          row.content.sections.flatMap((section) => section.songs),
+        );
+        lyricResult = await findLyrics(lyrics, [...(catalogQuery.data ?? []), ...scheduleSongs]);
+        prompt =
+          "Asistente de CFA Música. Responde en una frase breve en español. No reproduzcas ni inventes letras, títulos ni enlaces. " +
+          lyricInstructions[lyricResult.status];
+      } else if (local) {
         prompt =
           "Asistente de CFA Música. Responde en español natural en una sola frase, sin inventar nombres, fechas ni detalles. " +
           local.instruction;
@@ -596,6 +647,7 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
         {
           role: "assistant",
           content: reply,
+          ...(lyricResult?.versions.length ? { versions: lyricResult.versions } : {}),
           topic: redirected ? undefined : topic,
           ...(local?.matchedNames ? { matchedNames: local.matchedNames } : {}),
           ...(local?.convocations
@@ -604,6 +656,11 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
         },
       ]);
     } catch (caught) {
+      if (lyricResult?.versions.length) {
+        const versions = lyricResult.versions;
+        setMessages((current) => [...current, { role: "assistant", content: "", versions }]);
+        return;
+      }
       setError(caught instanceof Error ? caught.message : "No se pudo consultar al asistente.");
     } finally {
       setSending(false);
@@ -685,7 +742,8 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
                 </article>
               ) : item.role === "assistant" ? (
                 <div key={`${item.role}-${index}`} className="music-assistant-message assistant">
-                  <AssistantText content={item.content} />
+                  {item.content && <AssistantText content={item.content} />}
+                  {item.versions && <LyricCards versions={item.versions} />}
                 </div>
               ) : (
                 <p key={`${item.role}-${index}`} className="music-assistant-message user">
@@ -769,8 +827,8 @@ export function MusicAssistant({ rows, year }: { rows: ServiceRow[]; year: numbe
             </button>
           </form>
           <p className="music-assistant-privacy">
-            Responde sobre música y sobre esta página. Las convocatorias se consultan localmente; no
-            se envían letras ni enlaces.
+            Convocatorias locales. Si falta una letra, se busca por título y artista en LRCLIB. Las
+            letras encontradas no se envían a la IA.
           </p>
         </section>
       )}

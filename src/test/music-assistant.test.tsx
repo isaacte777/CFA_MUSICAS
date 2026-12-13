@@ -37,6 +37,49 @@ function mockReplies(...replies: string[]) {
 }
 
 describe("MusicAssistant", () => {
+  it("keeps the sourced lyrics available if the model returns no text", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json([
+          {
+            id: 123,
+            trackName: "Libre Soy",
+            artistName: "Barak",
+            albumName: "En vivo",
+            plainLyrics: "Verso de prueba",
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(
+        Response.json(
+          { error: "El proveedor no devolvió una respuesta de texto" },
+          { status: 502 },
+        ),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MusicAssistant rows={[]} year={2026} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Abrir asistente de música" }));
+    const input = await screen.findByLabelText("Pregunta para el asistente");
+    await waitFor(() => expect(input).toBeEnabled());
+    fireEvent.change(input, {
+      target: { value: "puedes darme la letras de la musica de libre soy de barak" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
+    fireEvent.click(await screen.findByText(/Libre Soy — Barak — En vivo/));
+    expect(screen.getByText("Verso de prueba")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Ver registro en LRCLIB" })).toHaveAttribute(
+      "href",
+      "https://lrclib.net/api/get/123",
+    );
+    expect(fetchMock.mock.calls[1]?.[1].body).not.toContain("Verso de prueba");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("recognizes a misspelled roster name without inventing a convocation", async () => {
     const fetchMock = mockReplies(
       "¿Cuál es tu nombre en la lista?",

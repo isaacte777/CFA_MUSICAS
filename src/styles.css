@@ -3437,6 +3437,27 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+.music-assistant-lyrics {
+  margin-top: 0.75rem;
+  border-top: 1px solid currentColor;
+  padding-top: 0.5rem;
+  white-space: normal;
+}
+.music-assistant-lyrics summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.music-assistant-lyrics a {
+  display: inline-block;
+  margin-top: 0.5rem;
+  text-decoration: underline;
+}
+.music-assistant-lyrics pre {
+  white-space: pre-wrap;
+  font-size: 0.9em;
+  line-height: 1.6;
+  margin: 0.75rem 0 0;
+}
 .music-assistant-message.user {
   align-self: flex-end;
   background: var(--ink);
