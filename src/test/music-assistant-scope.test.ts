@@ -27,6 +27,7 @@ describe("límites del asistente", () => {
 
   it.each([
     "¿Cuál es la quinta justa de B?",
+    "¡Hola! ¿Cuál es la quinta justa de B?",
     "¿Cómo afino mi bajo?",
     "C - G - Am - F",
     "¿Qué es el vibrato?",

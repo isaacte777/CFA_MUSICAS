@@ -1,6 +1,3 @@
-export const SCOPE_NOTICE =
-  "Solo puedo ayudarte con temas de música y con esta página de CFA Música (calendario, convocatorias, canciones y cómo usarla).";
-
 export type AssistantTopic = "music" | "site";
 
 export function normalizeText(value: string): string {
@@ -10,6 +7,15 @@ export function normalizeText(value: string): string {
     .toLocaleLowerCase("es")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+export function isGreeting(message: string) {
+  const text = normalizeText(message)
+    .replace(/[¡!¿?.,:;👋\p{Emoji_Modifier}\s]+/gu, " ")
+    .trim();
+  return /^(?:hola+ |hey )?(?:hola+|hey|saludos|buen dia|buenos dias|buenas(?: tardes| noches)?|como estas|que tal|como va)$/.test(
+    text,
+  );
 }
 
 // A note, a day of the week or an action by itself is ambiguous in Spanish.
@@ -56,7 +62,10 @@ export function assistantTopic(question: string, previous?: AssistantTopic): Ass
   const questions = text.split(
     /(?:[?!.;]+\s*| y )(?=¿|como |que |cual |quien |donde |cuando |por que |dime |explicame )/,
   );
-  if (questions.length > 1 && questions.some((part) => !assistantTopic(part, previous)))
+  if (
+    questions.length > 1 &&
+    questions.some((part) => !isGreeting(part) && !assistantTopic(part, previous))
+  )
     return null;
   if (unrelated.test(text)) return null;
   if (
