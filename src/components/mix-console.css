@@ -7,7 +7,6 @@
 .mx-head,
 .mx-head > div,
 .mx-row,
-.mx-setup form,
 .mx-row > span,
 .mx-id,
 .mx-trim {
@@ -19,8 +18,7 @@
   margin-bottom: 14px;
 }
 .mix-workspace > nav button,
-.mx-console button,
-.mx-setup a {
+.mx-console button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -61,8 +59,7 @@
 }
 .mx-console button,
 .mx-console select,
-.mx-console input:not([type="range"]),
-.mx-setup a {
+.mx-console input:not([type="range"]) {
   color: #e4edf9;
   background: #232e3d;
   border: 1px solid var(--edge);
@@ -74,8 +71,7 @@
   opacity: 0.55;
   cursor: default;
 }
-.mx-console button[aria-pressed="true"],
-.mx-setup button {
+.mx-console button[aria-pressed="true"] {
   background: var(--cyan);
   border-color: transparent;
   color: #0e2533;
@@ -96,8 +92,7 @@
   border-bottom: 1px solid var(--edge);
 }
 .mx-head > div,
-.mx-row,
-.mx-setup form {
+.mx-row {
   flex-wrap: wrap;
 }
 .mx-symbol {
@@ -115,7 +110,18 @@
   height: 24px;
   width: 24px;
 }
+.mx-head > div:first-child {
+  min-width: 0;
+  flex: 1;
+  flex-wrap: nowrap;
+}
+.mx-head > div:first-child > div {
+  min-width: 0;
+}
 .mx-head h2 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font: 700 19px/1.3 system-ui;
   letter-spacing: -0.5px;
   color: #f5f8ff;
@@ -128,30 +134,15 @@
   font-size: 12px;
   line-height: 1.5;
 }
-.mx-setup,
 .mx-scenes,
 .mx-inspect {
   padding: 15px 18px;
   background: #192331;
   border-top: 1px solid var(--edge);
 }
-.mx-setup form {
-  align-items: flex-end;
-}
-.mx-setup label {
-  display: grid;
-  gap: 6px;
-  flex: 1;
-  min-width: min(220px, 100%);
-}
-.mx-setup p,
 .mx-scenes p,
 .mx-inspect p {
   margin: 12px 0 0;
-}
-.mx-setup a {
-  margin-top: 10px;
-  color: var(--cyan);
 }
 .mx-alert {
   background: #482529;
@@ -505,7 +496,6 @@
   }
   .mx-console button,
   .mx-console .mx-name,
-  .mx-setup a,
   .mx-scenes summary,
   .mx-overview summary {
     min-height: 42px;
@@ -515,7 +505,6 @@
   .mx-row,
   .mx-bank,
   .mx-inspect,
-  .mx-setup,
   .mx-scenes,
   .mx-overview {
     padding: 8px;
@@ -568,9 +557,6 @@
     min-height: 42px;
     max-width: 100%;
   }
-  .mx-setup label,
-  .mx-setup input,
-  .mx-setup button,
   .mx-scenes input,
   .mx-inspect input:not([type="range"]) {
     width: 100%;
@@ -681,8 +667,7 @@
 }
 @media (max-width: 600px) and (orientation: portrait), (max-width: 500px) {
   .mx-head .mx-symbol,
-  .mx-head button span,
-  .mx-head button[aria-expanded] svg:last-child {
+  .mx-head button span {
     display: none;
   }
   .mx-tools {
@@ -693,14 +678,6 @@
   }
   .mx-tools input[type="search"] {
     grid-column: 1/3;
-  }
-  .mx-setup form {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .mx-setup label {
-    min-width: 0;
-    grid-template-columns: minmax(0, 1fr);
   }
   .mix-workspace .pb-panel {
     padding: 12px;
@@ -774,5 +751,247 @@
   }
   .mx-overview {
     padding-block: 0;
+  }
+}
+
+/* Connection dialog */
+body:has(.mx-connect[open]) {
+  overflow: hidden;
+}
+.mx-connect {
+  --selected: #69e5ac;
+  width: min(460px, calc(100vw - 20px));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  background: #19212e;
+  color: #edf3fd;
+  border: 1px solid #46556b;
+  border-radius: 18px;
+  box-shadow: 0 22px 65px #0008;
+  font:
+    500 14px/1.4 system-ui,
+    sans-serif;
+}
+.mx-connect::backdrop {
+  background: rgb(4 8 15 / 74%);
+}
+.mx-connect form {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+.mx-connect-heading,
+.mx-connect-name,
+.mx-choices,
+.mx-connect-options,
+.mx-saved,
+.mx-connect-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mx-connect-heading,
+.mx-connect-footer {
+  padding: 10px 16px;
+  flex-shrink: 0;
+  background: #202b3b;
+}
+.mx-connect-heading {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--edge);
+}
+.mx-connect-heading h3 {
+  font: 650 19px/1.25 system-ui;
+  margin: 0;
+  color: inherit;
+}
+.mx-console .mx-connect button {
+  min-height: 44px;
+  min-width: 0;
+  padding: 6px 10px;
+  font-size: 14px;
+  line-height: 1.25;
+  border-color: #485569;
+  background: #293546;
+}
+.mx-connect .mx-connect-heading button {
+  width: 44px;
+  background: none;
+  border: 0;
+}
+.mx-connect-heading svg {
+  width: 24px;
+  height: 24px;
+}
+.mx-connect-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: auto;
+  overscroll-behavior: contain;
+  gap: 14px;
+  padding: 18px;
+}
+.mx-connect-name {
+  gap: 16px;
+}
+.mx-connect-name label {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.mx-connect label,
+.mx-connect legend {
+  display: grid;
+  gap: 6px;
+  color: #d6e1ef;
+  font-weight: 600;
+}
+.mx-console .mx-connect input:not([type="range"]) {
+  width: 100%;
+  font: 400 16px/1.35 system-ui;
+  min-height: 44px;
+  background: #0d141f;
+  border-color: #47556b;
+  color: white;
+}
+.mx-model {
+  font-size: 20px;
+  font-weight: 600;
+  text-align: center;
+}
+.mx-connect fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+}
+.mx-connect legend {
+  margin-bottom: 7px;
+}
+.mx-choices button {
+  position: relative;
+  flex: 1;
+}
+.mx-console .mx-choices button[aria-pressed="true"] {
+  background: #163c37;
+  color: #edfff6;
+  border-color: var(--selected);
+  box-shadow: inset 0 0 0 1px var(--selected);
+}
+.mx-console .mx-access button {
+  flex-direction: column;
+  padding: 6px 2px;
+  height: 94px;
+  font-size: clamp(12px, 3.45vw, 14px);
+}
+.mx-access svg {
+  height: 26px;
+  width: 26px;
+}
+.mx-access button[aria-pressed="true"] svg {
+  color: var(--selected);
+}
+.mx-access svg.mx-check {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  top: 6px;
+  right: 6px;
+}
+.mx-connect p {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+.mx-inputs {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+}
+.mx-connect .mx-inputs button {
+  padding-inline: 0;
+}
+.mx-connect-options {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.mx-connect-options details {
+  min-width: 0;
+}
+.mx-connect-options summary,
+.mx-connect-options a {
+  color: var(--cyan);
+  cursor: pointer;
+  padding-block: 10px;
+}
+.mx-connect-options a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mx-saved button:first-child {
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.mx-saved small {
+  color: #c2d3e7;
+}
+.mx-saved button:last-child {
+  width: 44px;
+}
+.mx-connect-footer {
+  flex-wrap: wrap;
+  border-top: 1px solid var(--edge);
+  padding-block: 14px;
+}
+.mx-connect-footer p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--selected);
+}
+.mx-connect-footer [role="alert"] {
+  color: #ffb8a9;
+}
+.mx-console .mx-connect-footer button {
+  flex: 1;
+  min-height: 48px;
+  padding-inline: 6px;
+}
+.mx-console .mx-connect-footer button[type="submit"] {
+  flex: 1.4;
+  background: var(--selected);
+  color: #0b2c24;
+  border-color: transparent;
+}
+@media (max-width: 400px), (max-height: 720px) {
+  .mx-connect-heading,
+  .mx-connect-footer {
+    padding: 6px 10px;
+  }
+  .mx-connect-body {
+    padding: 12px;
+    gap: 11px;
+  }
+  .mx-choices {
+    gap: 5px;
+  }
+  .mx-console .mx-access button {
+    height: 84px;
+  }
+  .mx-console .mx-connect-footer button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 360px) {
+  .mx-connect-footer svg {
+    display: none;
+  }
+  .mx-connect .mx-inputs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

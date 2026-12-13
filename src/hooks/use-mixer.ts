@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Desk, Parameter, Value } from "@/lib/mixer";
+import { mixerAddress } from "@/lib/mixer-connection";
 
 type Message =
   | ({ type: "layout" } & Pick<Desk, "channels" | "mixes" | "mix" | "admin">)
@@ -30,19 +31,17 @@ export function useMixer(monitorOnly: boolean) {
     setConnecting(false);
     setError(reason);
   }
-  function connect(address: string, token: string) {
+  function connect(address: string, token: string, personal = false) {
     disconnect();
+    const restricted = monitorOnly || personal;
     try {
-      const url = new URL(address);
-      if (url.protocol !== "wss:" && !(location.protocol === "http:" && url.protocol === "ws:"))
-        throw Error();
-      if (url.username || url.password || url.search || url.hash || url.pathname !== "/")
-        throw Error();
+      const url = mixerAddress(address);
+      if (!url) throw Error();
       if (token.trim().length < 24) {
         setError("Usa el código de console-pairing.json.");
         return;
       }
-      const socket = new WebSocket(url.href);
+      const socket = new WebSocket(url);
       ws.current = socket;
       setConnecting(true);
       const watchdog = () => {
@@ -55,7 +54,9 @@ export function useMixer(monitorOnly: boolean) {
       watchdog();
       socket.onopen = () => {
         if (ws.current === socket)
-          socket.send(JSON.stringify({ type: "consoleAuth", token: token.trim(), monitorOnly }));
+          socket.send(
+            JSON.stringify({ type: "consoleAuth", token: token.trim(), monitorOnly: restricted }),
+          );
       };
       socket.onclose = (event) => {
         if (ws.current !== socket) return;
@@ -81,7 +82,7 @@ export function useMixer(monitorOnly: boolean) {
         }
         if (msg.type === "error" || msg.type === "locked") setError(msg.message);
         if (msg.type === "layout") {
-          if (monitorOnly && msg.admin) {
+          if (restricted && msg.admin) {
             disconnect("Se requiere un código de monitor.");
             return;
           }

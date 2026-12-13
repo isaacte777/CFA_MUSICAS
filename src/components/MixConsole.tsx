@@ -1,10 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Cable,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Download,
   Lock,
   LockOpen,
   SlidersVertical,
@@ -13,11 +11,12 @@ import {
   Minus,
   Plus,
   Headphones,
-  Radio,
   RotateCcw,
   Maximize2,
   Minimize2,
 } from "lucide-react";
+import { MixerConnection } from "./MixerConnection";
+import type { MixerProfile } from "@/lib/mixer-connection";
 import { bridgeUrl } from "@/lib/playback-bridge";
 import { useMixer } from "@/hooks/use-mixer";
 import {
@@ -352,14 +351,24 @@ function Processor({
   );
 }
 
+function usePractice(admin: boolean) {
+  const [training, setTraining] = useState(() => rehearsal(admin));
+  const [snapshots, setSnapshots] = useState<{ name: string; values: Settings }[]>([]);
+  const [preset, setPreset] = useState("");
+  return { training, setTraining, snapshots, setSnapshots, preset, setPreset };
+}
+
 export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; active: boolean }) {
   const live = useMixer(monitorOnly);
-  const [training, setTraining] = useState(() => rehearsal(!monitorOnly));
   const [rehearsing, setRehearsing] = useState(true);
   const [setup, setSetup] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [address, setAddress] = useState(bridgeUrl);
-  const [token, setToken] = useState("");
+  const [profile, setProfile] = useState<MixerProfile>(() => ({
+    name: "",
+    address: bridgeUrl(),
+    access: monitorOnly ? "monitor" : "full",
+    inputs: [],
+  }));
   const [layer, setLayer] = useState("Entradas");
   const [favorites, setFavorites] = useState<number[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
@@ -380,29 +389,35 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
       inspector.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
   }, [selected]);
   const [search, setSearch] = useState("");
-  const [snapshots, setSnapshots] = useState<{ name: string; values: Settings }[]>([]);
-  const [preset, setPreset] = useState("");
+  const consolePractice = usePractice(!monitorOnly);
+  const monitorPractice = usePractice(false);
+  const { training, setTraining, snapshots, setSnapshots, preset, setPreset } =
+    monitorOnly || profile.access === "monitor" ? monitorPractice : consolePractice;
   const desk = rehearsing ? training : live.desk;
   const current = desk?.channels.find((c) => c.id === selected);
   const params = selected === null ? [] : rehearsalParams(selected);
   const defaults = Object.fromEntries(params.map((p) => [p.key, p.start]));
   const group = desk?.mixes.find((m) => m.id === desk.mix);
   const layers = [
+    ...(profile.access === "custom" ? ["Personalizada"] : []),
     "Entradas",
     ...(desk?.admin && desk.mix === -1 ? ["Salidas"] : []),
     "Favoritos",
     "Todos",
   ];
+  const inputs = desk?.channels.filter((c) => c.input) ?? [];
   const channels = desk?.channels.filter(
     (c) =>
       (desk.mix === -1 || c.input) &&
-      (layer === "Entradas"
-        ? c.input
-        : layer === "Salidas"
-          ? !c.input
-          : layer === "Favoritos"
-            ? favorites.includes(c.id)
-            : true) &&
+      (layer === "Personalizada"
+        ? c.input && profile.inputs.includes(inputs.indexOf(c) + 1)
+        : layer === "Entradas"
+          ? c.input
+          : layer === "Salidas"
+            ? !c.input
+            : layer === "Favoritos"
+              ? favorites.includes(c.id)
+              : true) &&
       (stripName(c, desk.values) + " " + c.group + " " + c.number)
         .toLowerCase()
         .includes(search.toLowerCase()),
@@ -410,7 +425,7 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
   useEffect(() => {
     if (!expanded) return;
     const exit = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setExpanded(false);
+      if (!setup && event.key === "Escape") setExpanded(false);
     };
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -419,7 +434,7 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
       document.body.style.overflow = overflow;
       document.removeEventListener("keydown", exit);
     };
-  }, [expanded]);
+  }, [expanded, setup]);
   const { arm } = live;
   useEffect(() => {
     if (!live.desk?.armed) return;
@@ -430,19 +445,20 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
     document.addEventListener("visibilitychange", lock);
     return () => document.removeEventListener("visibilitychange", lock);
   }, [active, live.desk?.armed, arm]);
-  function resetView() {
+  function resetView(view = profile) {
     setSelected(null);
-    setLayer("Entradas");
+    setLayer(view.access === "custom" ? "Personalizada" : "Entradas");
     setSearch("");
   }
-  function connect(e: FormEvent) {
-    e.preventDefault();
-    resetView();
-    setRehearsing(false);
+  function start(next: MixerProfile, token?: string) {
+    const personal = monitorOnly || next.access === "monitor";
+    resetView(next);
+    setProfile(next);
+    setRehearsing(!token);
     setSetup(false);
     setFavorites([]);
-    live.connect(address, token);
-    setToken("");
+    if (token) live.connect(next.address, token, personal);
+    else live.disconnect();
   }
   function switchMix(id: number) {
     resetView();
@@ -469,7 +485,7 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
             <SlidersVertical />
           </span>
           <div>
-            <h2>Yamaha DM3</h2>
+            <h2 title={profile.name}>{profile.name || "Yamaha DM3"}</h2>
             <small className="mx-long-status">
               {rehearsing
                 ? "Ensayo local · sin conexión a la mesa"
@@ -523,10 +539,9 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
               <span>Desconectar</span>
             </button>
           ) : (
-            <button aria-expanded={setup} onClick={() => setSetup(!setup)}>
+            <button aria-haspopup="dialog" onClick={() => setSetup(true)}>
               <Cable />
               Conectar
-              <ChevronDown />
             </button>
           )}
         </div>
@@ -536,63 +551,17 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
           {live.error}
         </div>
       )}
-      {setup && (
-        <div className="mx-setup">
-          <form onSubmit={connect}>
-            <label>
-              Puente local
-              <input
-                type="url"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                required
-                placeholder="wss://equipo:8787"
-              />
-            </label>
-            <label>
-              Código de {monitorOnly ? "monitor" : "consola"}
-              <input
-                autoComplete="off"
-                type="password"
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-                required
-              />
-            </label>
-            <button disabled={live.connecting}>
-              <Radio />
-              Conectar a la mesa
-            </button>
-          </form>
-          {monitorOnly ? (
-            <p>Pide al técnico la dirección y el código exclusivo de tu mezcla.</p>
-          ) : (
-            <>
-              <p>
-                En la computadora de sonido, abre Mixing Station con la DM3 y activa HTTP REST en el
-                puerto 8090. Inicia el puente 1.2 y usa el código de administración de
-                console-pairing.json. La guía de red y certificados está en el ZIP.
-              </p>
-              <a href={import.meta.env.BASE_URL + "downloads/cfa-playback-bridge.zip"} download>
-                <Download />
-                Descargar puente y guía
-              </a>
-            </>
-          )}
-        </div>
+      {setup && active && (
+        <MixerConnection
+          initial={profile}
+          monitorOnly={monitorOnly}
+          close={() => setSetup(false)}
+          start={start}
+        />
       )}
       {!desk && !live.connecting && (
         <div className="mx-row">
-          <button
-            onClick={() => {
-              live.disconnect();
-              resetView();
-              setFavorites([]);
-              setRehearsing(true);
-            }}
-          >
-            Volver al ensayo local
-          </button>
+          <button onClick={() => start(profile)}>Volver al ensayo local</button>
         </div>
       )}
       {desk && (
@@ -778,7 +747,7 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
                 </button>
                 <button
                   onClick={() => {
-                    setTraining(rehearsal(!monitorOnly));
+                    setTraining(rehearsal(training.admin));
                     resetView();
                   }}
                 >
