@@ -474,7 +474,7 @@ function buildPrompt(message: string, context: string, history: string): string 
     .join("\n\n");
 }
 
-async function askAssistant(prompt: string): Promise<string> {
+async function askAssistant(prompt: string, canRetry = true): Promise<string> {
   const body = JSON.stringify({ message: prompt });
   if (prompt.length > MAX_MESSAGE_LENGTH) {
     throw new Error("La pregunta y el contexto superan el límite del asistente.");
@@ -488,23 +488,31 @@ async function askAssistant(prompt: string): Promise<string> {
     headers: { "Content-Type": "application/json" },
     body,
   });
-  let payload: { reply?: unknown; error?: unknown };
-  try {
-    payload = (await response.json()) as { reply?: unknown; error?: unknown };
-  } catch {
-    throw new Error("El asistente devolvió una respuesta inválida.");
-  }
-  if (!response.ok) {
-    throw new Error(
-      typeof payload.error === "string" ? payload.error : "No se pudo consultar al asistente.",
-    );
-  }
-  const reply = payload.reply;
-  if (typeof reply !== "string")
-    throw new Error("El asistente no devolvió una respuesta de texto.");
+  const payload: { reply?: unknown; error?: unknown } | null = await response
+    .json()
+    .catch(() => null);
+  const reply = typeof payload?.reply === "string" ? payload.reply.trim() : "";
+  const error = typeof payload?.error === "string" ? payload.error : "";
+  if (response.ok && reply) return reply;
 
-  if (!reply.trim()) throw new Error("El asistente devolvió una respuesta vacía.");
-  return reply.trim();
+  // Retry empty generations once. Do not replay rate limits or rejected requests.
+  if (
+    response.ok ||
+    [502, 503, 504].includes(response.status) ||
+    (response.status >= 500 && /no devolvi[oó] una respuesta de texto/i.test(error))
+  ) {
+    if (canRetry) {
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      const compact = "Responde directamente con texto breve en español.\n" + prompt;
+      const fits =
+        compact.length <= MAX_MESSAGE_LENGTH &&
+        new TextEncoder().encode(JSON.stringify({ message: compact })).byteLength <=
+          MAX_REQUEST_BYTES;
+      return askAssistant(fits ? compact : prompt, false);
+    }
+    throw new Error("La IA no pudo responder esta vez.");
+  }
+  throw new Error(error || "No se pudo consultar al asistente.");
 }
 
 const redirectPrompt =
@@ -657,11 +665,12 @@ export function MusicAssistant({
     if (open && container) container.scrollTop = container.scrollHeight;
   }, [error, messages, open, sending]);
 
-  async function sendQuestion(rawMessage = question) {
+  async function sendQuestion(rawMessage = question, retry = false) {
     const message = rawMessage.trim();
     if (!message || sending) return;
 
-    const previous = messages.at(-1);
+    const conversation = retry ? messages.slice(0, -1) : messages;
+    const previous = conversation.at(-1);
     const blocked = outsideScope(message);
     const greeting = isGreeting(message);
     const request = message
@@ -690,9 +699,9 @@ export function MusicAssistant({
       else if (continuation) topic = previous?.topic;
     }
 
-    setQuestion("");
+    if (!retry) setQuestion("");
     setError("");
-    setMessages((current) => [...current, { role: "user", content: message, topic }]);
+    if (!retry) setMessages((current) => [...current, { role: "user", content: message, topic }]);
     setSending(true);
     let lyricResult: LyricResult | undefined;
     let songContext = previous?.songContext;
@@ -716,14 +725,20 @@ export function MusicAssistant({
           local.instruction;
       } else if (blocked) {
         prompt = redirectPrompt;
+      } else if (greeting) {
+        prompt =
+          "Eres el asistente de CFA Música. Responde al saludo en español con una frase breve. " +
+          (waitingForName
+            ? "Pide el nombre para la convocatoria pendiente."
+            : "Invita a consultar sobre música o la página.") +
+          "\nSaludo: " +
+          message;
       } else {
         const context =
           topic === "site" && !isWebsiteGuideQuestion(message)
             ? buildContext(rows, year, catalogQuery.data ?? [], message)
-            : greeting && waitingForName
-              ? "Tras saludar, pide el nombre para la convocatoria pendiente."
-              : "";
-        const historyTopic = greeting ? undefined : (topic ?? previous?.topic);
+            : "";
+        const historyTopic = topic ?? previous?.topic;
         if (
           historyTopic === "music" &&
           !continuation &&
@@ -740,10 +755,10 @@ export function MusicAssistant({
             : "";
         const details = song || context;
         const budget = MAX_MESSAGE_LENGTH - buildPrompt(request, details, "").length - 28;
-        const history = historyTopic ? recentHistory(messages, historyTopic, budget) : "";
+        const history = historyTopic ? recentHistory(conversation, historyTopic, budget) : "";
         prompt = buildPrompt(request, details, history);
       }
-      let reply = await askAssistant(prompt);
+      let reply = await askAssistant(prompt, !lyricResult?.versions.length);
       const invalid = (text: string) => /FUERA_DE_TEMA/i.test(text) || outsideScope(text);
       const redirected = invalid(reply);
       if (redirected) {
@@ -928,7 +943,14 @@ export function MusicAssistant({
             )}
             {error && (
               <p className="music-assistant-error" role="alert">
-                {error}
+                {error}{" "}
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={() => void sendQuestion(messages.at(-1)?.content, true)}
+                >
+                  Reintentar
+                </button>
               </p>
             )}
           </div>

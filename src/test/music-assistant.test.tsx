@@ -332,6 +332,48 @@ describe("MusicAssistant", () => {
     },
   );
 
+  it.each([false, true])(
+    "recovers a missing greeting without duplicating the turn (manual retry: %s)",
+    async (manual) => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json(
+            { error: "El proveedor no devolvió una respuesta de texto" },
+            { status: 502 },
+          ),
+        );
+      if (manual) fetchMock.mockResolvedValueOnce(Response.json({ reply: "  " }));
+      fetchMock.mockResolvedValueOnce(Response.json({ reply: "¡Hola! ¿Qué vas a ensayar hoy?" }));
+      vi.stubGlobal("fetch", fetchMock);
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <MusicAssistant rows={[]} year={2026} />
+        </QueryClientProvider>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Abrir asistente de música" }));
+      const input = await screen.findByLabelText("Pregunta para el asistente");
+      await waitFor(() => expect(input).toBeEnabled());
+      fireEvent.change(input, { target: { value: "hola" } });
+      fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
+      if (manual) {
+        const retry = await screen.findByRole("button", { name: "Reintentar" });
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        fireEvent.change(input, { target: { value: "Mi borrador" } });
+        fireEvent.click(retry);
+        expect(input).toHaveValue("Mi borrador");
+      }
+      expect(await screen.findByText("¡Hola! ¿Qué vas a ensayar hoy?")).toBeVisible();
+      expect(screen.getAllByText("hola")).toHaveLength(1);
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(fetchMock).toHaveBeenCalledTimes(manual ? 3 : 2);
+      for (const [, request] of fetchMock.mock.calls) {
+        expect(request.body).toContain("Saludo: hola");
+        expect(request.body).not.toContain("Guía de navegación");
+      }
+    },
+  );
+
   it("shows a service failure instead of a fallback greeting", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Servicio sin conexión")));
     const { container } = render(
