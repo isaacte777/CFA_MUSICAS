@@ -74,7 +74,13 @@ function Slider({
   const [drag, setDrag] = useState<number | null>(null);
   const last = useRef(-Infinity);
   const pending = useRef<number | null>(null);
-  const origin = useRef<{ id: number; y: number; value: number } | null>(null);
+  const origin = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    value: number;
+    axis?: "x" | "y";
+  } | null>(null);
   useEffect(() => {
     if (disabled) {
       origin.current = null;
@@ -112,8 +118,8 @@ function Slider({
         if (vertical) {
           // Use relative travel so tapping the track cannot jump to full volume.
           e.preventDefault();
-          e.currentTarget.focus({ preventScroll: true });
-          origin.current = { id: e.pointerId, y: e.clientY, value };
+          if (e.pointerType !== "touch") e.currentTarget.focus({ preventScroll: true });
+          origin.current = { id: e.pointerId, x: e.clientX, y: e.clientY, value };
         }
         e.currentTarget.setPointerCapture(e.pointerId);
         setDrag(value);
@@ -121,6 +127,16 @@ function Slider({
       onPointerMove={(e) => {
         const start = origin.current;
         if (!start || start.id !== e.pointerId || disabled) return;
+        // A horizontal swipe through the bank must never adjust a fader.
+        if (e.pointerType === "touch") {
+          const x = Math.abs(e.clientX - start.x),
+            y = Math.abs(e.clientY - start.y);
+          if (!start.axis) {
+            if (Math.max(x, y) < 7) return;
+            start.axis = y > 1.25 * x ? "y" : "x";
+          }
+          if (start.axis === "x") return;
+        }
         const delta =
           ((start.y - e.clientY) * (max - min)) / Math.max(1, e.currentTarget.clientHeight - 28);
         preview(Math.min(max, Math.max(min, start.value + delta)));
@@ -351,8 +367,13 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
   const inspector = useRef<HTMLElement>(null);
   function scrollBank(direction: number) {
     const el = bank.current;
-    if (el)
-      el.scrollBy({ left: direction * Math.max(96, el.clientWidth - 110), behavior: "smooth" });
+    const first = el?.querySelector<HTMLElement>(".mx-strip");
+    if (!el || !first) return;
+    const style = getComputedStyle(el);
+    const stride = first.getBoundingClientRect().width + parseFloat(style.columnGap);
+    const space = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const count = Math.max(1, Math.floor((space + parseFloat(style.columnGap) + 0.5) / stride));
+    el.scrollBy({ left: direction * count * stride, behavior: "smooth" });
   }
   useEffect(() => {
     if (selected !== null)
@@ -428,6 +449,10 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
     if (rehearsing) setTraining((prev) => ({ ...prev, mix: id }));
     else live.selectMix(id);
   }
+  function switchLayer(next: string) {
+    setLayer(next);
+    setSelected(null);
+  }
   function write(key: string, value: Value) {
     if (!desk?.armed) return;
     if (rehearsing) setTraining((prev) => ({ ...prev, values: { ...prev.values, [key]: value } }));
@@ -445,7 +470,7 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
           </span>
           <div>
             <h2>Yamaha DM3</h2>
-            <small>
+            <small className="mx-long-status">
               {rehearsing
                 ? "Ensayo local · sin conexión a la mesa"
                 : live.connecting
@@ -454,6 +479,17 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
                     ? "Sesión de Mixing Station · " +
                       (desk.admin ? "Administración" : "Monitor personal")
                     : "Consola desconectada"}
+            </small>
+            <small className="mx-short-status">
+              {rehearsing
+                ? "Ensayo local"
+                : live.connecting
+                  ? "Conectando…"
+                  : !desk
+                    ? "Sin conexión"
+                    : desk.armed
+                      ? "Cambios activos"
+                      : "Solo lectura"}
             </small>
           </div>
         </div>
@@ -466,20 +502,25 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
             {expanded ? <Minimize2 /> : <Maximize2 />}
           </button>
           {desk && !rehearsing && (
-            <button className={desk.armed ? "mx-danger" : ""} onClick={() => live.arm(!desk.armed)}>
+            <button
+              aria-label={desk.armed ? "Bloquear" : "Habilitar cambios"}
+              className={desk.armed ? "mx-danger" : ""}
+              onClick={() => live.arm(!desk.armed)}
+            >
               {desk.armed ? <LockOpen /> : <Lock />}
-              {desk.armed ? "Bloquear" : "Habilitar cambios"}
+              <span>{desk.armed ? "Bloquear" : "Habilitar cambios"}</span>
             </button>
           )}
           {!rehearsing && (desk || live.connecting) ? (
             <button
+              aria-label="Desconectar"
               onClick={() => {
                 live.disconnect();
                 resetView();
               }}
             >
               <X />
-              Desconectar
+              <span>Desconectar</span>
             </button>
           ) : (
             <button aria-expanded={setup} onClick={() => setSetup(!setup)}>
@@ -556,33 +597,6 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
       )}
       {desk && (
         <>
-          {!rehearsing && (
-            <details className="mx-overview">
-              <summary>Medición de canales · dBFS</summary>
-              <div>
-                {desk.channels.map((c) => {
-                  const levels = desk.meters[c.id];
-                  const peak = levels?.length ? Math.max(...levels) : null;
-                  return (
-                    <div key={c.id}>
-                      <span>{stripName(c, desk.values)}</span>
-                      <span className="mx-bar">
-                        <i
-                          style={{
-                            width:
-                              peak === null
-                                ? "0%"
-                                : Math.max(0, Math.min(100, ((peak + 60) * 100) / 60)) + "%",
-                          }}
-                        />
-                      </span>
-                      <output>{peak === null ? "—" : db(peak)}</output>
-                    </div>
-                  );
-                })}
-              </div>
-            </details>
-          )}
           <div className="mx-row mx-mixes">
             <span>
               <Headphones />
@@ -599,15 +613,33 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
               </button>
             ))}
           </div>
-          <div className="mx-row">
+          <div className="mx-row mx-tools">
+            <select
+              aria-label="Mezcla activa"
+              value={desk.mix}
+              onChange={(e) => switchMix(Number(e.target.value))}
+            >
+              {desk.mixes.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Vista de canales"
+              value={layer}
+              onChange={(e) => switchLayer(e.target.value)}
+            >
+              {layers.map((l) => (
+                <option key={l}>{l}</option>
+              ))}
+            </select>
             {layers.map((l) => (
               <button
                 key={l}
+                className="mx-layer"
                 aria-pressed={layer === l}
-                onClick={() => {
-                  setLayer(l);
-                  setSelected(null);
-                }}
+                onClick={() => switchLayer(l)}
               >
                 {l}
               </button>
@@ -696,6 +728,33 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
                 <p>El nivel y el paneo afectan únicamente a tu envío.</p>
               )}
             </section>
+          )}
+          {!rehearsing && (
+            <details className="mx-overview">
+              <summary>Medición de canales · dBFS</summary>
+              <div>
+                {desk.channels.map((c) => {
+                  const levels = desk.meters[c.id];
+                  const peak = levels?.length ? Math.max(...levels) : null;
+                  return (
+                    <div key={c.id}>
+                      <span>{stripName(c, desk.values)}</span>
+                      <span className="mx-bar">
+                        <i
+                          style={{
+                            width:
+                              peak === null
+                                ? "0%"
+                                : Math.max(0, Math.min(100, ((peak + 60) * 100) / 60)) + "%",
+                          }}
+                        />
+                      </span>
+                      <output>{peak === null ? "—" : db(peak)}</output>
+                    </div>
+                  );
+                })}
+              </div>
+            </details>
           )}
           {rehearsing && (
             <details className="mx-scenes">

@@ -8,6 +8,44 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe("DM3", () => {
+  it("cambia mezcla y vista desde los selectores móviles sin perder los ajustes", () => {
+    render(<MixConsole monitorOnly={false} active />);
+    const mix = screen.getByLabelText("Mezcla activa");
+    const layer = screen.getByLabelText("Vista de canales");
+    fireEvent.change(mix, { target: { value: "1" } });
+    expect(mix).toHaveDisplayValue("MIX 2");
+    fireEvent.click(screen.getByLabelText("Subir Bombo 1 dB"));
+    fireEvent.click(screen.getByLabelText("Favorito Bombo"));
+    fireEvent.change(layer, { target: { value: "Favoritos" } });
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    fireEvent.click(screen.getByLabelText("Pantalla completa"));
+    expect(screen.getByText("-29.0 dB")).toBeVisible();
+    fireEvent.click(screen.getByLabelText("Salir de pantalla completa"));
+    fireEvent.change(mix, { target: { value: "-1" } });
+    expect(layer).toHaveDisplayValue("Entradas");
+    expect(screen.getAllByRole("article")).toHaveLength(19);
+  });
+  it("ignora el movimiento lateral táctil sobre un fader", () => {
+    render(<MixConsole monitorOnly={false} active />);
+    const slider = screen.getByLabelText("Volumen Bombo");
+    const touch = (type: string, clientX = 110, clientY = 130) => {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY });
+      fireEvent(slider, Object.assign(event, { pointerType: "touch", pointerId: 2 }));
+    };
+    Object.defineProperties(slider, {
+      clientHeight: { value: 228 },
+      setPointerCapture: { value: vi.fn() },
+    });
+    touch("pointerdown");
+    touch("pointermove", 50, 120);
+    touch("pointerup");
+    const strip = within(screen.getAllByRole("article")[0]!);
+    expect(strip.getByText("-6.0 dB")).toBeVisible();
+    touch("pointerdown");
+    touch("pointermove", 110, 150);
+    touch("pointerup");
+    expect(strip.getByText("-10.7 dB")).toBeVisible();
+  });
   it("conserva el nivel en toda la escala", () => {
     for (const level of [-90, -76, -60, -55, -31, -20, -7, 0, 6, 10])
       expect(positionDb(dbPosition(level))).toBe(level);
