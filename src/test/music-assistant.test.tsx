@@ -217,6 +217,53 @@ describe("MusicAssistant", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("keeps rejected turns and calendar details out of musical follow-ups and filters unrelated replies", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ reply: "Una quinta justa abarca siete semitonos." }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ reply: "La capital de Francia es París." }),
+      })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ reply: "FUERA_DE_TEMA" }) });
+    vi.stubGlobal("fetch", fetchMock);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MusicAssistant
+          rows={[
+            { date: "2026-12-06", content: { roles: [], voces: ["Isaac Ortega"], sections: [] } },
+          ]}
+          year={2026}
+        />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Abrir asistente de música" }));
+    const input = await screen.findByLabelText("Pregunta para el asistente");
+    const send = (value: string) => {
+      fireEvent.change(input, { target: { value } });
+      fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
+    };
+    send("¿Dónde nació Isaac Newton?");
+    await screen.findByText(/Solo puedo ayudarte/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    send("¿Qué es una quinta justa?");
+    await screen.findByText(/siete semitonos/);
+    send("¿Y en Fa?");
+    await waitFor(() => expect(screen.getAllByText(/Solo puedo ayudarte/)).toHaveLength(2));
+    expect(screen.queryByText(/París/)).toBeNull();
+    expect(fetchMock.mock.calls[1]?.[1].body).toContain("siete semitonos");
+    send("Explícame los acordes");
+    await waitFor(() => expect(screen.getAllByText(/Solo puedo ayudarte/)).toHaveLength(3));
+    expect(screen.queryByText(/FUERA_DE_TEMA/)).toBeNull();
+    for (const [, request] of fetchMock.mock.calls) {
+      expect(request.body).not.toMatch(/Isaac|Newton|París|2026-12-06/);
+    }
+  });
+
   it("answers music questions and gives a concrete guide to the page", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
