@@ -47,3 +47,6 @@ use the editor.
 
 ## Header layout
 - Keep church selection and utility actions in separate header groups, with navigation on its own row and a stacked narrow-screen layout; this prevents variable admin controls from squeezing navigation labels.
+
+## Completing changes
+- After completing and verifying a task, commit only its changes, push to the current branch on GitHub, and verify the remote commit. Leave unrelated work untouched.
