@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
 import { command, createMidiSender } from './protocol.js';
+import { mixerSession } from './mixer.js';
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
 export function tokenMatches(input,expected) {
@@ -18,12 +19,12 @@ export function portNames(output) {
   return Array.from({length:output.getPortCount()},(_,id)=>({id,name:output.getPortName(id)}));
 }
 
-export function createBridge({ config, output=null, token, tls, log=console.log }) {
+export function createBridge({ config, output=null, token, tls, mixerCodes=[], log=console.log }) {
   let ready=false, sender=null, stopped=false;
   const clients=new Set(), pendingNotes=new Set();
   const send=(ws,value)=>{if(ws.readyState===WebSocket.OPEN) ws.send(JSON.stringify(value));};
   const status=()=>({type:'status',state:'connected',midiReady:ready,midiPortName:config.midi.outputPortName});
-  const broadcast=()=>{for(const ws of clients) if(ws.authenticated) send(ws,status());};
+  const broadcast=()=>{for(const ws of clients) if(ws.authenticated && !ws.mixer) send(ws,status());};
   function failed(error) {
     ready=false; sender=null;
     log(`[midi] Error: ${error.message}`);
@@ -73,11 +74,19 @@ export function createBridge({ config, output=null, token, tls, log=console.log 
       try {
         const value=JSON.parse(String(raw));
         if(!ws.authenticated){
+          if(value.type==='consoleAuth'){
+            const profile=mixerCodes.find(p=>tokenMatches(value.token,p.code));
+            if(!profile || (profile.id===null && value.monitorOnly===true)){ws.close(4001,'Código de consola incorrecto');return;}
+            ws.mixer=mixerSession({port:config.mixingStation.port,monitorId:profile.id,
+              send:data=>send(ws,data),close:()=>ws.close(4010,'Mesa desconectada')});
+            ws.authenticated=true;clearTimeout(expiry);return;
+          }
           if(value.type!=='auth' || !tokenMatches(value.token,token)){ws.close(4001,'Código incorrecto');return;}
           ws.authenticated=true;clearTimeout(expiry);send(ws,status());log('[ws] Cliente emparejado');return;
         }
         if(Date.now()-windowStart>1000){windowStart=Date.now();received=0;}
         if(++received>30)throw new Error('Demasiados comandos.');
+        if(ws.mixer){ws.mixer.command(value);return;}
         const parsed=command(value,config.assignments);
         if(seen.has(parsed.id))throw new Error('Comando duplicado.');
         seen.add(parsed.id);if(seen.size>256)seen.delete(seen.values().next().value);
@@ -87,7 +96,7 @@ export function createBridge({ config, output=null, token, tls, log=console.log 
         send(ws,{type:'echo',id:parsed.id,control:parsed.control,bytes});
       }catch(error){send(ws,{type:'error',message:error.message});}
     });
-    ws.on('close',()=>{clearTimeout(expiry);clients.delete(ws);log('[ws] Cliente desconectado');});
+    ws.on('close',()=>{clearTimeout(expiry);ws.mixer?.dispose();clients.delete(ws);log('[ws] Cliente desconectado');});
     ws.on('error',error=>log(`[ws] ${error.message}`));
   });
   const health=setInterval(()=>{for(const ws of clients){if(!ws.alive){ws.terminate();continue;}ws.alive=false;ws.ping();}if(ready && !config.midi.virtualPort){try{if(!portNames(output).some(p=>p.name===config.midi.outputPortName))failed(new Error('El puerto MIDI se desconectó.'));}catch(error){failed(error);}}openPort();},5000);
@@ -119,7 +128,22 @@ async function main(){
   if(!tls && config.host!=='127.0.0.1' && config.host!=='localhost')throw new Error('Para escuchar en la red local configura BRIDGE_TLS_CERT y BRIDGE_TLS_KEY.');
   let output=null;
   try{const midi=(await import('midi')).default;output=new midi.Output();console.log('[midi] Puertos disponibles:',portNames(output).map(p=>p.name).join(', '));}catch(error){console.error('[midi] No disponible. Reinstala midi y sus herramientas nativas:',error.message);}
-  const bridge=createBridge({config,output,token,tls});
+  const mixerCodes=[];
+  if(config.mixingStation?.enabled){
+    const {port,monitorMixIds=[]}=config.mixingStation;
+    if(!Number.isInteger(port)||port<1||port>65535||[config.httpPort,config.websocketPort].includes(port))throw Error('Puerto de Mixing Station inválido.');
+    const codesPath=path.join(directory,'console-pairing.json');
+    const saved=fs.existsSync(codesPath)?JSON.parse(fs.readFileSync(codesPath,'utf8')):[];
+    for(const id of [null,...new Set(monitorMixIds)]){
+      if(id!==null&&(!Number.isSafeInteger(id)||id<0))throw Error('ID de monitor inválido.');
+      const code=saved.find(p=>p.id===id)?.code ?? randomBytes(24).toString('hex');
+      if(typeof code!=='string'||code.length<24||code===token||mixerCodes.some(p=>p.code===code))throw Error('Código de consola inválido o repetido.');
+      mixerCodes.push({id,code});
+    }
+    fs.writeFileSync(codesPath,JSON.stringify(mixerCodes,null,2),{mode:0o600});
+    console.log('[mesa] Códigos privados en console-pairing.json. El ID null es para administración.');
+  }
+  const bridge=createBridge({config,output,token,tls,mixerCodes});
   const ports=await bridge.start();
   console.log(`[bridge] ${tls?'wss':'ws'}://${config.host}:${ports.websocketPort}; estado ${tls?'https':'http'}://${config.host}:${ports.httpPort}/status`);
   console.log(`[bridge] Código de emparejamiento en ${pairFile}. No lo publiques. Ctrl+C para cerrar.`);

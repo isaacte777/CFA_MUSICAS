@@ -1,6 +1,7 @@
 {
   "websocketPort": 8787,
   "httpPort": 8788,
+  "mixingStation": { "enabled": true, "port": 8090, "monitorMixIds": [] },
   "midi": {
     "outputPortName": "CFA Playback Bridge",
     "virtualPort": true
@@ -63,6 +64,7 @@
   },
   "host": "127.0.0.1",
   "allowedOrigins": [
+    "https://cfa-musicas.pages.dev",
     "http://localhost:8080",
     "http://127.0.0.1:8080",
     "https://id-preview--e225b66a-b444-402d-91f9-4f6818723dea.lovable.app"

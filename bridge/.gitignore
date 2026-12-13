@@ -1,5 +1,6 @@
 node_modules/
 pairing.txt
+console-pairing.json
 *.key
 *.pem
 .env

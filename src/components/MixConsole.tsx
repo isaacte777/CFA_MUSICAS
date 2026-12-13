@@ -1,0 +1,748 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  Cable,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Lock,
+  LockOpen,
+  SlidersVertical,
+  Star,
+  X,
+  Minus,
+  Plus,
+  Headphones,
+  Radio,
+  RotateCcw,
+  Maximize2,
+  Minimize2,
+} from "lucide-react";
+import { bridgeUrl } from "@/lib/playback-bridge";
+import { useMixer } from "@/hooks/use-mixer";
+import {
+  db,
+  dbPosition,
+  positionDb,
+  field,
+  stripName,
+  rehearsal,
+  rehearsalParams,
+  type Parameter,
+  type Settings,
+  type Value,
+  type Strip,
+  type Desk,
+} from "@/lib/mixer";
+
+function Meter({ levels }: { levels: number[] | undefined }) {
+  return (
+    <span
+      className="mx-meter"
+      aria-label={levels?.length ? "Pico " + db(Math.max(...levels)) + " dB" : "Sin medición"}
+    >
+      {(levels?.length ? levels : [-90]).map((level, i) => (
+        <span key={i}>
+          <i style={{ height: dbPosition(Math.min(level, 10)) + "%" }} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+// Follow the pointer immediately, but commit at most 16 changes per second.
+// Always release the local preview so only confirmed data stays on screen.
+function Slider({
+  value,
+  label,
+  set,
+  min,
+  max,
+  step,
+  disabled,
+  vertical = false,
+}: {
+  value: number;
+  label: string;
+  set: (v: number) => void;
+  min: number;
+  max: number;
+  step: number;
+  disabled: boolean;
+  vertical?: boolean;
+}) {
+  const [drag, setDrag] = useState<number | null>(null);
+  const last = useRef(-Infinity);
+  const pending = useRef<number | null>(null);
+  const origin = useRef<{ id: number; y: number; value: number } | null>(null);
+  useEffect(() => {
+    if (disabled) {
+      origin.current = null;
+      pending.current = null;
+      setDrag(null);
+    }
+  }, [disabled]);
+  function finish() {
+    origin.current = null;
+    if (!disabled && pending.current !== null) set(pending.current);
+    pending.current = null;
+    setDrag(null);
+  }
+  function preview(n: number) {
+    setDrag(n);
+    if (performance.now() - last.current >= 65) {
+      last.current = performance.now();
+      pending.current = null;
+      set(n);
+    } else pending.current = n;
+  }
+  return (
+    <input
+      type="range"
+      className={vertical ? "mx-fader" : "mx-slider"}
+      aria-label={label}
+      aria-orientation={vertical ? "vertical" : "horizontal"}
+      min={min}
+      max={max}
+      step={step}
+      disabled={disabled}
+      value={drag ?? value}
+      onPointerDown={(e) => {
+        if (disabled || e.button !== 0) return;
+        if (vertical) {
+          // Use relative travel so tapping the track cannot jump to full volume.
+          e.preventDefault();
+          e.currentTarget.focus({ preventScroll: true });
+          origin.current = { id: e.pointerId, y: e.clientY, value };
+        }
+        e.currentTarget.setPointerCapture(e.pointerId);
+        setDrag(value);
+      }}
+      onPointerMove={(e) => {
+        const start = origin.current;
+        if (!start || start.id !== e.pointerId || disabled) return;
+        const delta =
+          ((start.y - e.clientY) * (max - min)) / Math.max(1, e.currentTarget.clientHeight - 28);
+        preview(Math.min(max, Math.max(min, start.value + delta)));
+      }}
+      onPointerUp={finish}
+      onBlur={finish}
+      onPointerCancel={() => {
+        origin.current = null;
+        pending.current = null;
+        setDrag(null);
+      }}
+      onChange={(e) => {
+        const n = e.currentTarget.valueAsNumber;
+        if (drag === null) {
+          set(n);
+          return;
+        }
+        if (!vertical) preview(n);
+      }}
+    />
+  );
+}
+
+type Write = (key: string, value: Value) => void;
+function Channel({
+  c,
+  desk,
+  write,
+  favorite,
+  star,
+  choose,
+  selected,
+  practice,
+}: {
+  c: Strip;
+  desk: Desk;
+  write: Write;
+  favorite: boolean;
+  star: () => void;
+  choose: () => void;
+  selected: boolean;
+  practice: boolean;
+}) {
+  const title = stripName(c, desk.values);
+  const key = (what: "lvl" | "pan" | "on") => field(c.id, desk.mix, what);
+  const level = desk.values[key("lvl")],
+    pan = desk.values[key("pan")],
+    on = desk.values[key("on")];
+  const levelReady = typeof level === "number",
+    panReady = typeof pan === "number",
+    onReady = typeof on === "boolean";
+  const locked = !desk.armed;
+  const color = ["#63d4e9", "#74dfbd", "#b69bf8", "#f7b366", "#fa869c", "#8eabff"][
+    Math.floor(c.id / 4) % 6
+  ];
+  return (
+    <article
+      className={"mx-strip" + (selected ? " selected" : "") + (on === false ? " muted" : "")}
+      style={{ borderTopColor: color }}
+    >
+      <div className="mx-id">
+        <span style={{ color }}>
+          {c.group} {c.number}
+        </span>
+        <button aria-pressed={favorite} aria-label={"Favorito " + title} onClick={star}>
+          <Star fill={favorite ? "currentColor" : "none"} />
+        </button>
+      </div>
+      <button className="mx-name" onClick={choose} title={title} aria-label={"Ajustes de " + title}>
+        {title}
+      </button>
+      <div className="mx-pan">
+        <span>
+          {panReady
+            ? Math.abs(pan - 0.5) < 0.01
+              ? "C"
+              : (pan < 0.5 ? "L " : "R ") + Math.round(Math.abs(pan - 0.5) * 200)
+            : "—"}
+        </span>
+        <Slider
+          label={"Paneo " + title}
+          value={panReady ? pan : 0.5}
+          min={0}
+          max={1}
+          step={0.01}
+          set={(v) => write(key("pan"), v)}
+          disabled={!panReady || locked}
+        />
+      </div>
+      <div className="mx-track">
+        {[-60, -40, -30, -20, -10, -5, 0, 5, 10].map((n) => (
+          <span className="mx-graduation" key={n} style={{ bottom: dbPosition(n) + "%" }}>
+            {n > 0 ? "+" : ""}
+            {n}
+          </span>
+        ))}
+        <Slider
+          vertical
+          label={"Volumen " + title}
+          value={levelReady ? dbPosition(level) : 0}
+          min={0}
+          max={100}
+          step={0.1}
+          set={(v) => write(key("lvl"), positionDb(v))}
+          disabled={!levelReady || locked}
+        />
+        {!practice && <Meter levels={desk.meters[c.id]} />}
+      </div>
+      <output>{levelReady ? db(level) + " dB" : "—"}</output>
+      <div className="mx-trim">
+        {[-1, 1].map((d) => (
+          <button
+            key={d}
+            disabled={!levelReady || locked}
+            aria-label={(d < 0 ? "Bajar " : "Subir ") + title + " 1 dB"}
+            onClick={() => levelReady && write(key("lvl"), Math.max(-90, Math.min(10, level + d)))}
+          >
+            {d < 0 ? <Minus /> : <Plus />}
+          </button>
+        ))}
+      </div>
+      <button
+        className="mx-mute"
+        disabled={locked || !onReady}
+        aria-pressed={on === false}
+        aria-label={"Mute " + title}
+        onClick={() => write(key("on"), !on)}
+      >
+        {onReady ? "MUTE" : "—"}
+      </button>
+    </article>
+  );
+}
+
+function Processor({
+  params,
+  values,
+  write,
+  locked,
+}: {
+  params: Parameter[];
+  values: Settings;
+  write: Write;
+  locked: boolean;
+}) {
+  const groups = [...new Set(params.map((p) => p.label.split(" / ")[0]!))];
+  const [choice, setChoice] = useState("");
+  const group = groups.includes(choice) ? choice : groups[0];
+  if (!params.length)
+    return <p>Esta sesión aún no ha publicado parámetros de procesamiento para el canal.</p>;
+  return (
+    <>
+      <div className="mx-row">
+        {groups.map((g) => (
+          <button key={g} aria-pressed={g === group} onClick={() => setChoice(g)}>
+            {g}
+          </button>
+        ))}
+      </div>
+      <div className="mx-params">
+        {params
+          .filter((p) => p.label.split(" / ")[0] === group)
+          .map((p) => {
+            const v = values[p.key];
+            const label = p.label.split(" / ").slice(1).join(" · ") || p.label;
+            return (
+              <div key={p.key}>
+                <span>{label}</span>
+                {p.type === "boolean" ? (
+                  <button
+                    aria-pressed={v === true}
+                    disabled={locked || typeof v !== "boolean"}
+                    onClick={() => write(p.key, !v)}
+                  >
+                    {v === true ? "ON" : v === false ? "OFF" : "—"}
+                  </button>
+                ) : p.enums?.length ? (
+                  <select
+                    aria-label={label}
+                    disabled={locked || v === undefined}
+                    value={String(v)}
+                    onChange={(e) => write(p.key, Number(e.target.value))}
+                  >
+                    {p.enums.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <>
+                    <output>
+                      {typeof v === "number" ? Number(v.toFixed(3)) + " " + (p.unit ?? "") : "—"}
+                    </output>
+                    <Slider
+                      label={label}
+                      disabled={locked || typeof v !== "number"}
+                      value={typeof v === "number" ? v : p.min}
+                      min={p.min}
+                      max={p.max}
+                      step={
+                        p.delta && p.delta > 0 ? p.delta : Math.max((p.max - p.min) / 1000, 0.001)
+                      }
+                      set={(n) => write(p.key, n)}
+                    />
+                  </>
+                )}
+              </div>
+            );
+          })}
+      </div>
+    </>
+  );
+}
+
+export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; active: boolean }) {
+  const live = useMixer(monitorOnly);
+  const [training, setTraining] = useState(() => rehearsal(!monitorOnly));
+  const [rehearsing, setRehearsing] = useState(true);
+  const [setup, setSetup] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [address, setAddress] = useState(bridgeUrl);
+  const [token, setToken] = useState("");
+  const [layer, setLayer] = useState("Entradas");
+  const [favorites, setFavorites] = useState<number[]>([]);
+  const [selected, setSelected] = useState<number | null>(null);
+  const bank = useRef<HTMLDivElement>(null);
+  const inspector = useRef<HTMLElement>(null);
+  function scrollBank(direction: number) {
+    const el = bank.current;
+    if (el)
+      el.scrollBy({ left: direction * Math.max(96, el.clientWidth - 110), behavior: "smooth" });
+  }
+  useEffect(() => {
+    if (selected !== null)
+      inspector.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+  }, [selected]);
+  const [search, setSearch] = useState("");
+  const [snapshots, setSnapshots] = useState<{ name: string; values: Settings }[]>([]);
+  const [preset, setPreset] = useState("");
+  const desk = rehearsing ? training : live.desk;
+  const current = desk?.channels.find((c) => c.id === selected);
+  const params = selected === null ? [] : rehearsalParams(selected);
+  const defaults = Object.fromEntries(params.map((p) => [p.key, p.start]));
+  const group = desk?.mixes.find((m) => m.id === desk.mix);
+  const layers = [
+    "Entradas",
+    ...(desk?.admin && desk.mix === -1 ? ["Salidas"] : []),
+    "Favoritos",
+    "Todos",
+  ];
+  const channels = desk?.channels.filter(
+    (c) =>
+      (desk.mix === -1 || c.input) &&
+      (layer === "Entradas"
+        ? c.input
+        : layer === "Salidas"
+          ? !c.input
+          : layer === "Favoritos"
+            ? favorites.includes(c.id)
+            : true) &&
+      (stripName(c, desk.values) + " " + c.group + " " + c.number)
+        .toLowerCase()
+        .includes(search.toLowerCase()),
+  );
+  useEffect(() => {
+    if (!expanded) return;
+    const exit = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setExpanded(false);
+    };
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", exit);
+    return () => {
+      document.body.style.overflow = overflow;
+      document.removeEventListener("keydown", exit);
+    };
+  }, [expanded]);
+  const { arm } = live;
+  useEffect(() => {
+    if (!live.desk?.armed) return;
+    const lock = () => {
+      if (document.hidden || !active) arm(false);
+    };
+    lock();
+    document.addEventListener("visibilitychange", lock);
+    return () => document.removeEventListener("visibilitychange", lock);
+  }, [active, live.desk?.armed, arm]);
+  function resetView() {
+    setSelected(null);
+    setLayer("Entradas");
+    setSearch("");
+  }
+  function connect(e: FormEvent) {
+    e.preventDefault();
+    resetView();
+    setRehearsing(false);
+    setSetup(false);
+    setFavorites([]);
+    live.connect(address, token);
+    setToken("");
+  }
+  function switchMix(id: number) {
+    resetView();
+    if (rehearsing) setTraining((prev) => ({ ...prev, mix: id }));
+    else live.selectMix(id);
+  }
+  function write(key: string, value: Value) {
+    if (!desk?.armed) return;
+    if (rehearsing) setTraining((prev) => ({ ...prev, values: { ...prev.values, [key]: value } }));
+    else live.write(key, value);
+  }
+  return (
+    <section
+      className={expanded ? "mx-console mx-expanded" : "mx-console"}
+      aria-label="Mesa de mezcla"
+    >
+      <header className="mx-head">
+        <div>
+          <span className="mx-symbol">
+            <SlidersVertical />
+          </span>
+          <div>
+            <h2>Yamaha DM3</h2>
+            <small>
+              {rehearsing
+                ? "Ensayo local · sin conexión a la mesa"
+                : live.connecting
+                  ? "Sincronizando…"
+                  : desk
+                    ? "Sesión de Mixing Station · " +
+                      (desk.admin ? "Administración" : "Monitor personal")
+                    : "Consola desconectada"}
+            </small>
+          </div>
+        </div>
+        <div>
+          <button
+            aria-label={expanded ? "Salir de pantalla completa" : "Pantalla completa"}
+            title={expanded ? "Salir de pantalla completa" : "Pantalla completa"}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? <Minimize2 /> : <Maximize2 />}
+          </button>
+          {desk && !rehearsing && (
+            <button className={desk.armed ? "mx-danger" : ""} onClick={() => live.arm(!desk.armed)}>
+              {desk.armed ? <LockOpen /> : <Lock />}
+              {desk.armed ? "Bloquear" : "Habilitar cambios"}
+            </button>
+          )}
+          {!rehearsing && (desk || live.connecting) ? (
+            <button
+              onClick={() => {
+                live.disconnect();
+                resetView();
+              }}
+            >
+              <X />
+              Desconectar
+            </button>
+          ) : (
+            <button aria-expanded={setup} onClick={() => setSetup(!setup)}>
+              <Cable />
+              Conectar
+              <ChevronDown />
+            </button>
+          )}
+        </div>
+      </header>
+      {live.error && (
+        <div className="mx-alert" role="alert">
+          {live.error}
+        </div>
+      )}
+      {setup && (
+        <div className="mx-setup">
+          <form onSubmit={connect}>
+            <label>
+              Puente local
+              <input
+                type="url"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                required
+                placeholder="wss://equipo:8787"
+              />
+            </label>
+            <label>
+              Código de {monitorOnly ? "monitor" : "consola"}
+              <input
+                autoComplete="off"
+                type="password"
+                value={token}
+                onChange={(e) => setToken(e.target.value)}
+                required
+              />
+            </label>
+            <button disabled={live.connecting}>
+              <Radio />
+              Conectar a la mesa
+            </button>
+          </form>
+          {monitorOnly ? (
+            <p>Pide al técnico la dirección y el código exclusivo de tu mezcla.</p>
+          ) : (
+            <>
+              <p>
+                En la computadora de sonido, abre Mixing Station con la DM3 y activa HTTP REST en el
+                puerto 8090. Inicia el puente 1.2 y usa el código de administración de
+                console-pairing.json. La guía de red y certificados está en el ZIP.
+              </p>
+              <a href={import.meta.env.BASE_URL + "downloads/cfa-playback-bridge.zip"} download>
+                <Download />
+                Descargar puente y guía
+              </a>
+            </>
+          )}
+        </div>
+      )}
+      {!desk && !live.connecting && (
+        <div className="mx-row">
+          <button
+            onClick={() => {
+              live.disconnect();
+              resetView();
+              setFavorites([]);
+              setRehearsing(true);
+            }}
+          >
+            Volver al ensayo local
+          </button>
+        </div>
+      )}
+      {desk && (
+        <>
+          {!rehearsing && (
+            <details className="mx-overview">
+              <summary>Medición de canales · dBFS</summary>
+              <div>
+                {desk.channels.map((c) => {
+                  const levels = desk.meters[c.id];
+                  const peak = levels?.length ? Math.max(...levels) : null;
+                  return (
+                    <div key={c.id}>
+                      <span>{stripName(c, desk.values)}</span>
+                      <span className="mx-bar">
+                        <i
+                          style={{
+                            width:
+                              peak === null
+                                ? "0%"
+                                : Math.max(0, Math.min(100, ((peak + 60) * 100) / 60)) + "%",
+                          }}
+                        />
+                      </span>
+                      <output>{peak === null ? "—" : db(peak)}</output>
+                    </div>
+                  );
+                })}
+              </div>
+            </details>
+          )}
+          <div className="mx-row mx-mixes">
+            <span>
+              <Headphones />
+              {desk.admin ? "Mezcla" : "Monitor"}
+            </span>
+            {desk.mixes.map((m) => (
+              <button
+                key={m.id}
+                title={rehearsing ? m.name : m.name + " · ID " + m.id}
+                aria-pressed={desk.mix === m.id}
+                onClick={() => switchMix(m.id)}
+              >
+                {m.name}
+              </button>
+            ))}
+          </div>
+          <div className="mx-row">
+            {layers.map((l) => (
+              <button
+                key={l}
+                aria-pressed={layer === l}
+                onClick={() => {
+                  setLayer(l);
+                  setSelected(null);
+                }}
+              >
+                {l}
+              </button>
+            ))}
+            <input
+              aria-label="Buscar canal"
+              type="search"
+              placeholder="Buscar canal"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <button aria-label="Canales anteriores" onClick={() => scrollBank(-1)}>
+              <ChevronLeft />
+            </button>
+            <button aria-label="Canales siguientes" onClick={() => scrollBank(1)}>
+              <ChevronRight />
+            </button>
+          </div>
+          <div className="mx-bank" ref={bank} key={String(rehearsing) + desk.mix + layer}>
+            {channels?.map((c) => (
+              <Channel
+                key={c.id}
+                c={c}
+                desk={desk}
+                write={write}
+                practice={rehearsing}
+                favorite={favorites.includes(c.id)}
+                selected={selected === c.id}
+                star={() =>
+                  setFavorites((ids) =>
+                    ids.includes(c.id) ? ids.filter((i) => i !== c.id) : [...ids, c.id],
+                  )
+                }
+                choose={() => {
+                  setSelected(c.id);
+                  if (!rehearsing && desk.admin) live.inspect(c.id);
+                }}
+              />
+            ))}
+            {!channels?.length && (
+              <p>
+                {layer === "Favoritos"
+                  ? "Marca la estrella de un canal para tenerlo aquí."
+                  : "Sin canales en esta vista."}
+              </p>
+            )}
+          </div>
+          <p className="mx-caption">
+            {group?.name}
+            {!rehearsing && desk.admin ? " · ID " + desk.mix : ""} ·{" "}
+            {desk.mix === -1 ? "Nivel principal" : "Envíos a la mezcla seleccionada"} ·{" "}
+            {rehearsing
+              ? "Los cambios de ensayo no se envían a la mesa."
+              : desk.armed
+                ? "Cambios habilitados. Solo se muestran los valores recibidos."
+                : "Solo lectura. Los controles sin datos permanecen deshabilitados."}
+          </p>
+          {current && (
+            <section ref={inspector} className="mx-inspect" key={current.id}>
+              <div className="mx-row">
+                <strong>{stripName(current, desk.values)}</strong>
+                {rehearsing && desk.admin && (
+                  <input
+                    aria-label="Nombre del canal"
+                    maxLength={24}
+                    value={String(desk.values["ch." + current.id + ".cfg.name"] ?? "")}
+                    onChange={(e) => write("ch." + current.id + ".cfg.name", e.target.value)}
+                  />
+                )}
+                <button onClick={() => setSelected(null)}>
+                  <X />
+                  Cerrar canal
+                </button>
+              </div>
+              {desk.admin && desk.mix !== -1 && (
+                <p>El procesamiento del canal afecta también a la mezcla principal.</p>
+              )}
+              {desk.admin ? (
+                <Processor
+                  params={rehearsing ? params : desk.params}
+                  values={rehearsing ? { ...defaults, ...training.values } : desk.values}
+                  locked={!desk.armed}
+                  write={write}
+                />
+              ) : (
+                <p>El nivel y el paneo afectan únicamente a tu envío.</p>
+              )}
+            </section>
+          )}
+          {rehearsing && (
+            <details className="mx-scenes">
+              <summary>Escenas de ensayo · {snapshots.length}</summary>
+              <div className="mx-row">
+                <input
+                  aria-label="Nombre de escena"
+                  maxLength={36}
+                  placeholder="Nombre de escena"
+                  value={preset}
+                  onChange={(e) => setPreset(e.target.value)}
+                />
+                <button
+                  disabled={!preset.trim() || snapshots.some((p) => p.name === preset.trim())}
+                  onClick={() => {
+                    setSnapshots([...snapshots, { name: preset.trim(), values: training.values }]);
+                    setPreset("");
+                  }}
+                >
+                  Guardar escena
+                </button>
+                <button
+                  onClick={() => {
+                    setTraining(rehearsal(!monitorOnly));
+                    resetView();
+                  }}
+                >
+                  <RotateCcw />
+                  Reiniciar mezcla
+                </button>
+              </div>
+              {snapshots.map((s) => (
+                <div className="mx-row" key={s.name}>
+                  <strong>{s.name}</strong>
+                  <button onClick={() => setTraining({ ...training, values: s.values })}>
+                    Recuperar
+                  </button>
+                  <button onClick={() => setSnapshots(snapshots.filter((p) => p !== s))}>
+                    Eliminar
+                  </button>
+                </div>
+              ))}
+              <p>Solo durante este ensayo, sin modificar escenas de la consola.</p>
+            </details>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

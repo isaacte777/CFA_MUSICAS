@@ -2,9 +2,28 @@
 
 Panel web → WebSocket autenticado → Node.js/node-midi (RtMidi) → puerto del sistema → Network MIDI / RTP-MIDI → Playback en iPhone/iPad.
 
-No reproduce audio, no lee el estado real de Playback y no controla una consola de mezclas. La confirmación de envío acredita bytes entregados al puerto del ordenador, no recepción por Playback. Las capturas de Playback y de la consola son referencias; no se copian como controles de audio ficticios.
+El panel **Consola DM3** usa una conexión independiente. El puente habla con Mixing Station Desktop por WebSocket local. Mixing Station se conecta a la Yamaha por su red de control. El audio permanece en la consola. En la pestaña **Playback MIDI**, la confirmación acredita el envío al puerto del ordenador. No hay lectura del estado del reproductor.
 
-## Inicio rápido
+## Consola DM3 · primer ensayo
+
+1. Sin hardware, entra en **Playback → Consola DM3**. El ensayo local permite practicar faders, paneo, mute, procesamiento, favoritos y escenas temporales. Desliza horizontalmente para ver más canales. Arrastra el fader o usa los botones de 1 dB. Pulsa el nombre de un canal para editarlo. El ensayo no genera audio ni se aplica al conectar.
+2. Para controlar la mesa, conecta el puerto **NETWORK** de la DM3 al router. Usa la misma red de control en la computadora y en los móviles. Abre **Mixing Station Desktop** en la computadora del puente. Selecciona la DM3 por su IP de **For Mixer Control** y comprueba la sesión en la aplicación. Comprueba el modelo y el modo de conexión allí, ya que la web también puede recibir datos de una sesión sin hardware.
+3. Activa **HTTP REST** en la configuración global de Mixing Station y elige el puerto 8090. Para otro puerto, cambia también `mixingStation.port` en config.json. Revisa en la computadora la documentación y los parámetros en `http://127.0.0.1:8090/`. Mantén esta API accesible solo desde la computadora del puente, con las reglas del cortafuegos correspondientes. El puente usa la API local sin credenciales de Mixing Station. Si la sesión solo permite lectura o requiere contraseña para escribir, los cambios no se podrán aplicar.
+4. Con Node.js 20 o posterior, abre una terminal en la carpeta descomprimida. Ejecuta `npm install --omit=optional` para solo consola o `npm install` para incluir MIDI. Configura el certificado, la dirección y el origen según **HTTPS del sitio → WSS local** más abajo. Ejecuta `npm start`. La consola funciona incluso si falta MIDI. El sitio de producción de CFA ya figura en allowedOrigins.
+5. En **Conectar** escribe la dirección WSS del puente y el código de **console-pairing.json** cuya propiedad `id` es `null`. Es privado y permite administrar la mesa. El archivo pairing.txt es exclusivamente para MIDI. Nunca publiques ninguno. Al cambiar de mezcla la consola vuelve a solo lectura.
+6. Antes de un servicio, prueba con un canal sin señal y sin salida al público. Comprueba que nombre, fader, mute y medidores coincidan. Mueve el fader en la DM3 y observa el panel. Cuando lo hayas comprobado, habilita cambios y prueba un movimiento pequeño en sentido inverso. Comprueba el nivel en la mesa y vuelve a bloquear. Los parámetros sin datos quedan desactivados. Al perder la conexión hay que reconectar manualmente.
+
+### Monitores personales
+
+Con acceso de administración, selecciona cada envío y anota el ID que se muestra bajo los canales. El ID interno puede diferir del número impreso en la consola. Confirma la salida física de cada monitor y su modo de envío con el técnico. Edita `mixingStation.monitorMixIds` en config.json con los ID confirmados y reinicia el puente. La lista está vacía inicialmente. No incluyas salidas destinadas al público. Cambiar de mesa o de sesión requiere revisar esas asignaciones.
+
+El puente genera un código distinto por ID en console-pairing.json. Entrega al músico solo su código y la dirección WSS. Tras entrar con el PIN de músico, podrá abrir **Mi monitor** y emparejar un único envío. El puente valida cada escritura. Los códigos de monitor no dan acceso a LR, otros envíos, procesamiento de canal ni MIDI. Para revocar un monitor, quita su ID y reinicia. Para renovar todos los códigos de consola, detén el puente, retira el archivo privado y vuelve a iniciar.
+
+### Compatibilidad
+
+El puente usa la [API de escritorio de Mixing Station](https://mixingstation.app/docs/use-cases/apis/) con los parámetros de la familia 3.2. La mesa activa determina los canales, mezclas y parámetros disponibles. Se leen nombres, niveles, paneo, activación, medición y los grupos compatibles de procesamiento que publique el explorador de datos. El procesamiento por canal puede afectar a todas las mezclas. Para recuperar escenas físicas, editar el ruteo o gestionar otras funciones propias de la mesa, usa Mixing Station o la DM3. Consulta las [limitaciones de la DM3](https://mixingstation.app/docs/mixers/yamaha/dm/).
+
+## Inicio rápido para Playback MIDI
 
 1. Instala **Node.js 20+** en la PC/Mac de la misma red que el iPhone/iPad.
 2. Descomprime el paquete y, dentro de la carpeta del puente, ejecuta:
