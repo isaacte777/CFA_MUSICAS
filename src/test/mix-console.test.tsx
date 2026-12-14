@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within, act } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MixConsole } from "@/components/MixConsole";
+import { displayParameters, displayLevels, eqResponse } from "@/lib/dm3-display";
 import { dbPosition, positionDb, rehearsal } from "@/lib/mixer";
 
 import { mixerAddress, profileKey } from "@/lib/mixer-connection";
@@ -11,6 +12,58 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe("DM3", () => {
+  it("selecciona el canal y actualiza la curva de EQ sin cambiar otras entradas", () => {
+    render(<MixConsole active monitorOnly={false} />);
+    const display = within(screen.getByLabelText("Pantalla Yamaha DM3"));
+    const tap = (label: string) => fireEvent.click(display.getByLabelText(label));
+    tap("Banco DM3 siguiente");
+    expect(display.getByLabelText("Ver canal Voz 1")).toHaveAttribute("aria-pressed", "true");
+    tap("Banco DM3 anterior");
+    tap("Ver canal Caja");
+    tap("Seleccionar banda 2");
+    expect(display.getByText("450 Hz")).toBeVisible();
+    tap("Editar ecualizador");
+    const graph = display.getByRole("img", { name: /Respuesta estimada/ });
+    const original = graph.querySelector("polyline")!.getAttribute("points");
+    fireEvent.change(screen.getByLabelText("Banda 2 · Ganancia"), { target: { value: 6 } });
+    expect(graph.querySelector("polyline")!.getAttribute("points")).not.toEqual(original);
+    expect(display.getByText("+6.0 dB")).toBeVisible();
+    tap("Ver canal Bombo");
+    expect(
+      display
+        .getByRole("img", { name: /Respuesta estimada/ })
+        .querySelector("polyline")!
+        .getAttribute("points"),
+    ).toEqual(original);
+    tap("Editar compresor");
+    expect(screen.getByLabelText("Ratio")).toBeVisible();
+    tap("Ver canal Máster LR");
+    expect(display.getByLabelText("Ver canal Máster LR")).toHaveAttribute("aria-pressed", "true");
+    tap("Ver mezcla MIX 2");
+    expect(screen.getByLabelText("Mezcla activa")).toHaveDisplayValue("MIX 2");
+    fireEvent.click(screen.getByLabelText("Pantalla DM3"));
+    expect(screen.queryByLabelText("Pantalla Yamaha DM3")).toBeNull();
+  });
+  it("solo representa bandas completas y niveles recibidos en modo conectado", () => {
+    const desk = rehearsal(true);
+    const params = ["Frequency", "Gain", "Q"].map((field, i) => ({
+      key: "ch.2.eq.band.0." + field,
+      label: "EQ / Band 1 / " + field,
+      type: "float",
+      min: 0,
+      max: 20000,
+      unit: ["Hz", "dB", ""][i]!,
+    }));
+    const values = Object.fromEntries(params.map((p, i) => [p.key, [500, 5, 1][i]!]));
+    const { bands } = displayParameters(2, false, params, values);
+    expect(bands).toEqual([{ hz: 500, gain: 5, q: 1 }]);
+    expect(eqResponse(500, bands)).toBeCloseTo(5);
+    expect(displayParameters(2, false, params.slice(0, 2), values).bands).toHaveLength(0);
+    expect(displayParameters(1, false, params, values).bands).toHaveLength(0);
+    expect(displayLevels(desk, desk.channels[0]!, false)).toEqual([]);
+    desk.meters[0] = [-12, -9];
+    expect(displayLevels(desk, desk.channels[0]!, false)).toEqual([-12, -9]);
+  });
   it("cambia mezcla y vista desde los selectores móviles sin perder los ajustes", () => {
     render(<MixConsole monitorOnly={false} active />);
     const mix = screen.getByLabelText("Mezcla activa");
@@ -22,7 +75,7 @@ describe("DM3", () => {
     fireEvent.change(layer, { target: { value: "Favoritos" } });
     expect(screen.getAllByRole("article")).toHaveLength(1);
     fireEvent.click(screen.getByLabelText("Pantalla completa"));
-    expect(screen.getByText("-29.0 dB")).toBeVisible();
+    expect(within(screen.getAllByRole("article")[0]!).getByText("-29.0 dB")).toBeVisible();
     fireEvent.click(screen.getByLabelText("Salir de pantalla completa"));
     fireEvent.change(mix, { target: { value: "-1" } });
     expect(layer).toHaveDisplayValue("Entradas");
@@ -85,6 +138,7 @@ describe("DM3", () => {
   });
   it("permite al músico usar solo el monitor", () => {
     render(<MixConsole active monitorOnly />);
+    expect(screen.queryByLabelText("Pantalla Yamaha DM3")).toBeNull();
     expect(screen.queryByText("Principal LR")).toBeNull();
     expect(screen.queryByText("MIX 2")).toBeNull();
     fireEvent.click(screen.getByText("Conectar"));
@@ -235,7 +289,8 @@ describe("DM3", () => {
     });
     const up = screen.getByLabelText("Subir Voz solista 1 dB");
     expect(up).toBeDisabled();
-    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(send.mock.calls[1]![0])).toEqual({ type: "inspect", id: 0 });
     fireEvent.click(screen.getByText("Habilitar cambios"));
     push({ type: "armed", armed: true });
     fireEvent.click(up);
@@ -244,9 +299,9 @@ describe("DM3", () => {
       key: "ch.0.levelData.-1.lvl",
       value: -11,
     });
-    expect(screen.getByText("-12.0 dB")).toBeInTheDocument();
+    expect(within(screen.getAllByRole("article")[0]!).getByText("-12.0 dB")).toBeInTheDocument();
     push({ type: "update", mix, values: { "ch.0.levelData.-1.lvl": -11 } });
-    expect(screen.getByText("-11.0 dB")).toBeInTheDocument();
+    expect(within(screen.getAllByRole("article")[0]!).getByText("-11.0 dB")).toBeInTheDocument();
     view.rerender(<MixConsole active={false} monitorOnly={false} />);
     expect(JSON.parse(send.mock.calls.at(-1)?.[0])).toEqual({ type: "arm", value: false });
     view.unmount();

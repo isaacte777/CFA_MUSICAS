@@ -120,19 +120,8 @@ export function useMixer(monitorOnly: boolean) {
     ws.current.send(JSON.stringify(data));
   }, []);
   const arm = useCallback((value: boolean) => send({ type: "arm", value }), [send]);
-  return {
-    desk,
-    error,
-    connecting,
-    connect,
-    disconnect,
-    arm,
-    selectMix: (id: number) => {
-      inspected.current = null;
-      setDesk((old) => (old ? { ...old, armed: false } : null));
-      send({ type: "mix", id });
-    },
-    inspect: (id: number) => {
+  const inspect = useCallback(
+    (id: number) => {
       inspected.current = id;
       setDesk((old) =>
         old
@@ -148,6 +137,21 @@ export function useMixer(monitorOnly: boolean) {
           : null,
       );
       send({ type: "inspect", id });
+    },
+    [send],
+  );
+  return {
+    inspect,
+    desk,
+    error,
+    connecting,
+    connect,
+    disconnect,
+    arm,
+    selectMix: (id: number) => {
+      inspected.current = null;
+      setDesk((old) => (old ? { ...old, armed: false } : null));
+      send({ type: "mix", id });
     },
     write: (key: string, value: Value) => {
       if (desk?.armed) send({ type: "set", key, value });

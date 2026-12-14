@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Cable,
+  Monitor,
   ChevronLeft,
   ChevronRight,
   Lock,
@@ -15,6 +16,7 @@ import {
   Maximize2,
   Minimize2,
 } from "lucide-react";
+import { Dm3Display } from "./Dm3Display";
 import { MixerConnection } from "./MixerConnection";
 import type { MixerProfile } from "@/lib/mixer-connection";
 import { bridgeUrl } from "@/lib/playback-bridge";
@@ -193,6 +195,7 @@ function Channel({
   ];
   return (
     <article
+      data-strip={c.id}
       className={"mx-strip" + (selected ? " selected" : "") + (on === false ? " muted" : "")}
       style={{ borderTopColor: color }}
     >
@@ -271,18 +274,20 @@ function Channel({
 }
 
 function Processor({
+  initialGroup,
   params,
   values,
   write,
   locked,
 }: {
+  initialGroup: string | undefined;
   params: Parameter[];
   values: Settings;
   write: Write;
   locked: boolean;
 }) {
   const groups = [...new Set(params.map((p) => p.label.split(" / ")[0]!))];
-  const [choice, setChoice] = useState("");
+  const [choice, setChoice] = useState(initialGroup ?? "");
   const group = groups.includes(choice) ? choice : groups[0];
   if (!params.length)
     return <p>Esta sesión aún no ha publicado parámetros de procesamiento para el canal.</p>;
@@ -355,7 +360,8 @@ function usePractice(admin: boolean) {
   const [training, setTraining] = useState(() => rehearsal(admin));
   const [snapshots, setSnapshots] = useState<{ name: string; values: Settings }[]>([]);
   const [preset, setPreset] = useState("");
-  return { training, setTraining, snapshots, setSnapshots, preset, setPreset };
+  const [scene, setScene] = useState("Initial Data");
+  return { training, setTraining, snapshots, setSnapshots, preset, setPreset, scene, setScene };
 }
 
 export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; active: boolean }) {
@@ -371,6 +377,9 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
   }));
   const [layer, setLayer] = useState("Entradas");
   const [favorites, setFavorites] = useState<number[]>([]);
+  const [display, setDisplay] = useState(true);
+  const [focused, setFocused] = useState<number | null>(null);
+  const [processor, setProcessor] = useState<string>();
   const [selected, setSelected] = useState<number | null>(null);
   const bank = useRef<HTMLDivElement>(null);
   const inspector = useRef<HTMLElement>(null);
@@ -387,11 +396,11 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
   useEffect(() => {
     if (selected !== null)
       inspector.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
-  }, [selected]);
+  }, [selected, processor]);
   const [search, setSearch] = useState("");
   const consolePractice = usePractice(!monitorOnly);
   const monitorPractice = usePractice(false);
-  const { training, setTraining, snapshots, setSnapshots, preset, setPreset } =
+  const { training, setTraining, snapshots, setSnapshots, preset, setPreset, scene, setScene } =
     monitorOnly || profile.access === "monitor" ? monitorPractice : consolePractice;
   const desk = rehearsing ? training : live.desk;
   const current = desk?.channels.find((c) => c.id === selected);
@@ -422,6 +431,36 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
+  const focus = channels?.find((c) => c.id === focused) ?? channels?.[0];
+  const liveChannel =
+    active && desk?.admin && !rehearsing
+      ? (selected ?? (display ? focus?.id : undefined))
+      : undefined;
+  const { inspect } = live;
+  useEffect(() => {
+    if (liveChannel !== undefined) inspect(liveChannel);
+  }, [liveChannel, inspect, desk?.mix]);
+  function focusStrip(c: Strip) {
+    if (!channels?.includes(c)) {
+      setLayer("Todos");
+      setSearch("");
+    }
+    setFocused(c.id);
+    setSelected(null);
+  }
+  function showFader(c: Strip) {
+    focusStrip(c);
+    bank.current
+      ?.querySelector<HTMLElement>('[data-strip="' + c.id + '"]')
+      ?.scrollIntoView?.({ block: "nearest", inline: "center", behavior: "smooth" });
+  }
+  function editChannel(c: Strip, section?: string) {
+    setSelected(c.id);
+    setFocused(c.id);
+    setProcessor(section);
+    if (selected === c.id && processor === section)
+      inspector.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+  }
   useEffect(() => {
     if (!expanded) return;
     const exit = (event: KeyboardEvent) => {
@@ -452,6 +491,7 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
   }
   function start(next: MixerProfile, token?: string) {
     const personal = monitorOnly || next.access === "monitor";
+    setFocused(null);
     resetView(next);
     setProfile(next);
     setRehearsing(!token);
@@ -466,6 +506,7 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
     else live.selectMix(id);
   }
   function switchLayer(next: string) {
+    setFocused(null);
     setLayer(next);
     setSelected(null);
   }
@@ -510,6 +551,16 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
           </div>
         </div>
         <div>
+          {desk?.admin && (
+            <button
+              aria-label="Pantalla DM3"
+              title={display ? "Ocultar pantalla DM3" : "Mostrar pantalla DM3"}
+              aria-pressed={display}
+              onClick={() => setDisplay(!display)}
+            >
+              <Monitor />
+            </button>
+          )}
           <button
             aria-label={expanded ? "Salir de pantalla completa" : "Pantalla completa"}
             title={expanded ? "Salir de pantalla completa" : "Pantalla completa"}
@@ -566,6 +617,53 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
       )}
       {desk && (
         <>
+          {display && desk.admin && focus && channels && (
+            <Dm3Display
+              desk={desk}
+              practice={rehearsing}
+              channels={channels}
+              focus={focus}
+              scene={scene}
+              choose={focusStrip}
+              showFader={showFader}
+              edit={(g) => editChannel(focus, g)}
+              switchMix={switchMix}
+            />
+          )}
+          {current && (
+            <section ref={inspector} className="mx-inspect" key={current.id}>
+              <div className="mx-row">
+                <strong>{stripName(current, desk.values)}</strong>
+                {rehearsing && desk.admin && (
+                  <input
+                    aria-label="Nombre del canal"
+                    maxLength={24}
+                    value={String(desk.values["ch." + current.id + ".cfg.name"] ?? "")}
+                    onChange={(e) => write("ch." + current.id + ".cfg.name", e.target.value)}
+                  />
+                )}
+                <button onClick={() => setSelected(null)}>
+                  <X />
+                  Cerrar canal
+                </button>
+              </div>
+              {desk.admin && desk.mix !== -1 && (
+                <p>El procesamiento del canal afecta también a la mezcla principal.</p>
+              )}
+              {desk.admin ? (
+                <Processor
+                  key={processor}
+                  initialGroup={processor}
+                  params={rehearsing ? params : desk.params}
+                  values={rehearsing ? { ...defaults, ...training.values } : desk.values}
+                  locked={!desk.armed}
+                  write={write}
+                />
+              ) : (
+                <p>El nivel y el paneo afectan únicamente a tu envío.</p>
+              )}
+            </section>
+          )}
           <div className="mx-row mx-mixes">
             <span>
               <Headphones />
@@ -618,7 +716,10 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
               type="search"
               placeholder="Buscar canal"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSelected(null);
+                setSearch(e.target.value);
+              }}
             />
             <button aria-label="Canales anteriores" onClick={() => scrollBank(-1)}>
               <ChevronLeft />
@@ -636,16 +737,13 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
                 write={write}
                 practice={rehearsing}
                 favorite={favorites.includes(c.id)}
-                selected={selected === c.id}
+                selected={selected === c.id || (desk.admin && display && focus?.id === c.id)}
                 star={() =>
                   setFavorites((ids) =>
                     ids.includes(c.id) ? ids.filter((i) => i !== c.id) : [...ids, c.id],
                   )
                 }
-                choose={() => {
-                  setSelected(c.id);
-                  if (!rehearsing && desk.admin) live.inspect(c.id);
-                }}
+                choose={() => editChannel(c)}
               />
             ))}
             {!channels?.length && (
@@ -666,38 +764,6 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
                 ? "Cambios habilitados. Solo se muestran los valores recibidos."
                 : "Solo lectura. Los controles sin datos permanecen deshabilitados."}
           </p>
-          {current && (
-            <section ref={inspector} className="mx-inspect" key={current.id}>
-              <div className="mx-row">
-                <strong>{stripName(current, desk.values)}</strong>
-                {rehearsing && desk.admin && (
-                  <input
-                    aria-label="Nombre del canal"
-                    maxLength={24}
-                    value={String(desk.values["ch." + current.id + ".cfg.name"] ?? "")}
-                    onChange={(e) => write("ch." + current.id + ".cfg.name", e.target.value)}
-                  />
-                )}
-                <button onClick={() => setSelected(null)}>
-                  <X />
-                  Cerrar canal
-                </button>
-              </div>
-              {desk.admin && desk.mix !== -1 && (
-                <p>El procesamiento del canal afecta también a la mezcla principal.</p>
-              )}
-              {desk.admin ? (
-                <Processor
-                  params={rehearsing ? params : desk.params}
-                  values={rehearsing ? { ...defaults, ...training.values } : desk.values}
-                  locked={!desk.armed}
-                  write={write}
-                />
-              ) : (
-                <p>El nivel y el paneo afectan únicamente a tu envío.</p>
-              )}
-            </section>
-          )}
           {!rehearsing && (
             <details className="mx-overview">
               <summary>Medición de canales · dBFS</summary>
@@ -747,6 +813,7 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
                 </button>
                 <button
                   onClick={() => {
+                    setScene("Initial Data");
                     setTraining(rehearsal(training.admin));
                     resetView();
                   }}
@@ -758,7 +825,12 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
               {snapshots.map((s) => (
                 <div className="mx-row" key={s.name}>
                   <strong>{s.name}</strong>
-                  <button onClick={() => setTraining({ ...training, values: s.values })}>
+                  <button
+                    onClick={() => {
+                      setTraining({ ...training, values: s.values });
+                      setScene(s.name);
+                    }}
+                  >
                     Recuperar
                   </button>
                   <button onClick={() => setSnapshots(snapshots.filter((p) => p !== s))}>
