@@ -21,6 +21,10 @@ import { recordService, recordSavedServices } from '@/lib/library-data';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
 import { exportSheetAsImage, exportSheetAsPdf } from '@/lib/export-sheet';
 import { useServiceWeekend } from '@/hooks/use-service-weekend';
+import { useOnline } from '@/hooks/use-online';
+import { lastPublicCalendar, publicListsReady, readPublicLists, rememberCalendar } from '@/lib/offline-services';
+import { CloudCheck, WifiOff } from 'lucide-react';
+import './offline.css';
 
 export const Route = createFileRoute('/')({
   head: () => ({ meta: [
@@ -89,7 +93,35 @@ function Index() {
   const [hidePastBusy, setHidePastBusy] = useState(false);
   const [hidePastError, setHidePastError] = useState('');
   const [hidePastMessage, setHidePastMessage] = useState('');
-  const { data: rows } = useSuspenseQuery(servicesOptions(period.year, auth.multiTenantReady ? auth.activeChurchId : null, auth.isAdmin));
+  const online = useOnline();
+  const churchId = auth.multiTenantReady ? auth.activeChurchId : null;
+  // A remembered church selects a public copy only. It never grants access.
+  const savedChurch = !online && !churchId ? lastPublicCalendar() : null;
+  const options = servicesOptions(period.year, churchId, auth.isAdmin);
+  const { data: rows } = useSuspenseQuery(savedChurch ? {
+    ...options,
+    queryKey: ['offline-calendar', savedChurch.id, period.year],
+    queryFn: () => readPublicLists(period.year, savedChurch.id),
+  } : options);
+  const cachedAt = rows[0]?.cachedAt;
+  const offline = !online || Boolean(cachedAt);
+  const emptyLabel = offline ? 'Sin copia guardada' : 'Sin lista todavía';
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    setReady(false);
+    if (!offline && rows.some(row => !row.isExample && row.content.publishSchedule)) {
+      void publicListsReady(period.year, churchId).then(available => {
+        if (!cancelled) setReady(available);
+      });
+    }
+    return () => { cancelled = true; };
+  }, [offline, period.year, churchId, rows]);
+  useEffect(() => {
+    if (!offline && !auth.loading && !auth.error) {
+      rememberCalendar(auth.churches.find(item => item.id === churchId) ?? null);
+    }
+  }, [offline, auth.loading, auth.error, auth.churches, churchId]);
   useEffect(() => { if (auth.isAdmin && !auth.multiTenantReady) recordSavedServices(rows); }, [rows, auth.isAdmin, auth.multiTenantReady]);
   const services: Record<string, Service> = Object.fromEntries(rows.map(row => [row.date, row.content]));
   const versions = Object.fromEntries(rows.map(row => [row.date, row.updatedAt]));
@@ -236,7 +268,18 @@ function Index() {
       <SourceButton className="arrow-btn" aria-label="Siguiente" onClick={() => move(1)}><ChevronRight className="icon" /></SourceButton><SourceButton className="today-btn" onClick={today}><Clock className="icon" />Hoy</SourceButton>
     </div><div className="legend"><span className="legend-item"><i className="dot sunday" />Domingo</span><span className="legend-item"><i className="dot saturday" />Sábado</span><span className="legend-item"><Check className="legend-check" aria-hidden="true" />Con lista cargada</span></div></div></div>}
     <main className="app-main">
-      {auth.isAdmin && (tab === 'calendar' || tab === 'year') && <>
+      {offline && (tab === 'calendar' || tab === 'year') && (
+        <div className="offline-calendar" role="status">
+          <WifiOff aria-hidden="true" size={18} />
+          <span><strong>{online ? 'Sin sincronizar' : 'Sin conexión'}</strong>
+            {savedChurch && ` · ${savedChurch.name}`}
+            {cachedAt
+              ? ` · Copia del ${new Date(cachedAt).toLocaleString('es-PY', { dateStyle: 'short', timeStyle: 'short' })}`
+              : rows.length ? ' · Solo lectura' : ` · No hay listas guardadas de ${period.year} en este dispositivo.`}
+          </span>
+        </div>
+      )}
+      {!offline && auth.isAdmin && (tab === 'calendar' || tab === 'year') && <>
         <div className="calendar-admin-bar">
           <div><strong>Calendario de servicios</strong><span>Administrador</span></div>
           <div className="calendar-admin-actions">
@@ -263,7 +306,7 @@ function Index() {
               <ChevronRight className="icon cal-open" aria-hidden="true" />
             </span>
             <span className="cal-status">
-              {showStatus ? <span className="cal-loaded-label"><Check className="icon" />Lista cargada</span> : <span className="cal-empty-note">Sin lista todavía</span>}
+              {showStatus ? <span className="cal-loaded-label"><Check className="icon" />Lista cargada</span> : <span className="cal-empty-note">{emptyLabel}</span>}
               {auth.isAdmin && service && <span className="cal-count">{songs.length} {songs.length === 1 ? 'canción' : 'canciones'}</span>}
             </span>
             {auth.isAdmin && leads.length > 0 && <span className="cal-preview">{leads.slice(0,3).join(' · ')}</span>}
@@ -273,10 +316,10 @@ function Index() {
           const key = dateKey(date), service = services[key], songs = serviceSongs(service), dow = date.getDay() === 0 ? 'sunday' : 'saturday';
           const published = isServicePublished(service);
           const showStatus = Boolean(service && (auth.isAdmin || published));
-          const summary = auth.isAdmin
+          const summary = auth.isAdmin && !offline
             ? service ? `${songs.length} canciones · ${songs.slice(0,2).map(s => s.name).join(' · ')}` : 'Sin lista todavía'
             : null;
-          return <ServiceDayButton key={key} date={date} highlighted={weekend?.dates.has(key)} className={`m-day ${showStatus ? 'has-list' : ''}`} onClick={() => setSelected(key)}><span className="m-day-num">{date.getDate()}</span><span className="m-day-info"><span className={`m-day-dow ${dow}`}>{DAYS[date.getDay()]} · {MONTHS[period.month]}</span><span className="m-day-sub">{summary ?? (showStatus ? 'Lista cargada' : 'Sin lista todavía')}</span></span><span className={`m-day-status ${showStatus ? 'ok' : ''}`}>{showStatus ? <Check className="icon" /> : <ChevronRight className="icon" />}</span></ServiceDayButton>;
+          return <ServiceDayButton key={key} date={date} highlighted={weekend?.dates.has(key)} className={`m-day ${showStatus ? 'has-list' : ''}`} onClick={() => setSelected(key)}><span className="m-day-num">{date.getDate()}</span><span className="m-day-info"><span className={`m-day-dow ${dow}`}>{DAYS[date.getDay()]} · {MONTHS[period.month]}</span><span className="m-day-sub">{summary ?? (showStatus ? 'Lista cargada' : emptyLabel)}</span></span><span className={`m-day-status ${showStatus ? 'ok' : ''}`}>{showStatus ? <Check className="icon" /> : <ChevronRight className="icon" />}</span></ServiceDayButton>;
         })}</div>{!filtered.length && <p className="hint">No hay servicios que coincidan con los filtros seleccionados.</p>}
       </section>}
       {tab === 'year' && <section key={`y-${period.year}`} id="tab-year" className="tab-panel active" role="tabpanel"><div className="year-grid">{MONTHS.map((month,m) => {
@@ -292,6 +335,11 @@ function Index() {
           return <ServiceDayButton key={key} date={date} highlighted={weekend?.dates.has(key)} className="year-day" onClick={() => setSelected(key)}><span className={`yd-dot ${date.getDay() === 0 ? 'sunday' : 'saturday'}`} /><span className="yd-date">{DAYS[date.getDay()]?.slice(0,3)} {date.getDate()} {month.slice(0,3).toUpperCase()}</span>{auth.isAdmin && <><span className="yd-info">{scheduleInfo}</span><span className={`yd-badge ${service ? '' : 'empty'}`}>{scheduleBadge}</span></>}</ServiceDayButton>;
         })}</div></article>;
       })}</div></section>}
+      {!offline && ready && (tab === 'calendar' || tab === 'year') && (
+        <p className="offline-ready" role="status">
+          <CloudCheck size={16} aria-hidden="true" /> Listas publicadas disponibles sin conexión
+        </p>
+      )}
       {tab === 'repertorio' && <section id="tab-repertorio" className="tab-panel active" role="tabpanel"><RepertorioContent inline activeTab={repertoireTab} onActiveTabChange={setRepertoireTab} /></section>}
       {tab === 'playback' && <section id="tab-playback" className="tab-panel active" role="tabpanel"><PlaybackPanel inline year={period.year} /></section>}
       {tab === 'churches' && <section id="tab-churches" className="tab-panel active" role="tabpanel"><ChurchesPage inline /></section>}
@@ -305,11 +353,11 @@ function Index() {
         <span>Ministerio de alabanza y adoración</span>
       </p>
     </footer>
-    {selected && <ServiceViewer key={selected} date={selected} service={services[selected]} version={versions[selected] ?? null} isExample={examples[selected] ?? false} isAdmin={auth.multiTenantReady ? auth.isChurchAdmin : auth.isAdmin} churchId={auth.multiTenantReady ? auth.activeChurchId : null} legacyMode={!auth.multiTenantReady} onClose={() => setSelected(null)} onSaved={key => { const d = parseDate(key); setPeriod({ year: d.getFullYear(), month: d.getMonth() }); setSelected(key); }} />}
+    {selected && <ServiceViewer key={`${churchId}:${selected}`} offline={offline} date={selected} service={services[selected]} version={versions[selected] ?? null} isExample={examples[selected] ?? false} isAdmin={!offline && (auth.multiTenantReady ? auth.isChurchAdmin : auth.isAdmin)} churchId={auth.multiTenantReady ? auth.activeChurchId : null} legacyMode={!auth.multiTenantReady} onClose={() => setSelected(null)} onSaved={key => { const d = parseDate(key); setPeriod({ year: d.getFullYear(), month: d.getMonth() }); setSelected(key); }} />}
   </>;
 }
 
-function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, legacyMode, onClose, onSaved }: { date: string; service: Service | undefined; version: string | null; isExample: boolean; isAdmin: boolean; churchId: string | null; legacyMode: boolean; onClose: () => void; onSaved: (key: string) => void }) {
+function ServiceViewer({ offline, date, service, version, isExample, isAdmin, churchId, legacyMode, onClose, onSaved }: { offline: boolean; date: string; service: Service | undefined; version: string | null; isExample: boolean; isAdmin: boolean; churchId: string | null; legacyMode: boolean; onClose: () => void; onSaved: (key: string) => void }) {
   const [changed, setChanged] = useState(false);
   const [targetDate, setTargetDate] = useState(date);
   const [copyDate, setCopyDate] = useState('');
@@ -326,8 +374,8 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, l
   const [zoom, setZoom] = useState(1);
   const parsed = parseDate(targetDate);
   const [display, setDisplay] = useState<Service>(() => structuredClone(service ?? { roles: defaults.defaultRoles, voces: defaults.defaultVoces, sections: defaults.defaultSections, publishSchedule: false }));
-  const showSchedule = isAdmin || display.publishSchedule === true;
-  const sheetContent = showSchedule ? display : emptyServiceTemplate();
+  const showSchedule = isAdmin || service?.publishSchedule === true;
+  const sheetContent = isAdmin ? display : showSchedule && service ? service : emptyServiceTemplate();
   const lyricSongs = sheetContent.sections.flatMap(section => section.songs).filter(song => song.name);
   function lyricSongIndex(sectionIndex: number, songIndex: number) {
     const precedingSections = sheetContent.sections.slice(0, sectionIndex).reduce((count, section) => count + section.songs.filter(song => song.name).length, 0);
@@ -335,6 +383,13 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, l
     return precedingSections + precedingSongs;
   }
   const [editing, setEditing] = useState(isAdmin && !service);
+  const originalVersion = useRef(version);
+  useEffect(() => {
+    if (isAdmin && !changed && !editing && !busy) {
+      originalVersion.current = version;
+      setDisplay(structuredClone(service ?? { roles: defaults.defaultRoles, voces: defaults.defaultVoces, sections: defaults.defaultSections, publishSchedule: false }));
+    }
+  }, [isAdmin, service, version, changed, editing, busy]);
   async function persist(copy = false) {
     setError(''); setMessage(''); setBusy(true);
     try {
@@ -343,7 +398,7 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, l
       // save_service buscaría una fila que no existe y fallaría con "La lista cambió".
       const saveAsNew = copy || isExample;
       const content = saveAsNew ? { ...display, publishSchedule: false } : display;
-      const result = await save({ data: { date: copy ? copyDate : targetDate, content, originalDate: saveAsNew ? null : (service ? date : null), expectedUpdatedAt: saveAsNew ? null : version, churchId } });
+      const result = await save({ data: { date: copy ? copyDate : targetDate, content, originalDate: saveAsNew ? null : (originalVersion.current ? date : null), expectedUpdatedAt: saveAsNew ? null : originalVersion.current, churchId } });
       if (legacyMode) recordService(display);
       setChanged(false); setCopyOpen(false);
       await queryClient.invalidateQueries({ queryKey: ['services'] });
@@ -416,11 +471,11 @@ function ServiceViewer({ date, service, version, isExample, isAdmin, churchId, l
           <span className="ed-toggle-label">{editing ? 'Ver planilla' : 'Editar'}</span>
         </SourceButton>
       ) : (
-        <span className="viewer-mode">Modo lectura</span>
+        <span className="viewer-mode">{offline ? 'Copia local' : 'Modo lectura'}</span>
       )}
       <SourceButton className="pdf-tool" aria-label="Alejar" title="Alejar" onClick={() => scale(zoom/1.2)}><ZoomOut className="icon" /></SourceButton><span className="pdf-zoom-level">{Math.round(zoom*100)}%</span><SourceButton className="pdf-tool" aria-label="Acercar" title="Acercar" onClick={() => scale(zoom*1.2)}><ZoomIn className="icon" /></SourceButton><SourceButton className="pdf-tool fit" aria-label="Ver página completa" title="Ver página completa" onClick={fit}><Maximize className="icon" /><span className="fit-label">Página completa</span></SourceButton><SourceButton className="pdf-tool" aria-label="Exportar como imagen" title="Exportar lista como imagen" disabled={exporting} onClick={() => void doExport('image')}><Image className="icon" /></SourceButton><SourceButton className="pdf-tool" aria-label="Exportar como PDF" title="Exportar lista como PDF" disabled={exporting} onClick={() => void doExport('pdf')}><FileText className="icon" /></SourceButton><SourceButton className="pdf-tool" aria-label="Imprimir planilla" title="Imprimir / Guardar como PDF" onClick={() => window.print()}><Printer className="icon" /></SourceButton></div></div>
     {editing && isAdmin && <><div className="service-date-bar"><label htmlFor="service-date">Fecha del servicio</label><input id="service-date" type="date" value={targetDate} onChange={e => { setTargetDate(e.target.value); setChanged(true); }} /></div><ScheduleEditor value={display} onChange={value => { setDisplay(value); setChanged(true); setMessage(''); }} serviceYear={parsed.getFullYear()} /></>}
-    {!showSchedule && <div className="service-feedback" role="status">Sin lista todavía para esta fecha.</div>}
+    {!showSchedule && <div className="service-feedback" role="status">{offline ? 'No hay una copia guardada para esta fecha.' : 'Sin lista todavía para esta fecha.'}</div>}
     <div className="pdf-canvas" ref={canvas} hidden={editing}><div className="pdf-stage"><div ref={sheet} className="sheet pdf-page cfa-sheet" style={{ zoom }}>
       <div className="cfa-head"><img src={cfaLogoUrl} alt="CFA Artes" className="cfa-logo" /><div className="cfa-title" id="sheet-title">CALENDARIO {MONTHS[parsed.getMonth()]?.toUpperCase()}</div></div>
       <div className="cfa-date">{longDate(parsed).toUpperCase()}</div>

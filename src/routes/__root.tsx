@@ -134,14 +134,17 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch((err) => {
-          console.error('SW registration failed: ', err);
-        });
-      });
+    if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+      const scope = import.meta.env.BASE_URL;
+      void navigator.serviceWorker.register(`${scope}sw.js`, { scope, updateViaCache: 'none' })
+        .catch(err => console.warn('No se pudo preparar la página sin conexión.', err));
     }
-  }, []);
+    function reconnect() {
+      void queryClient.invalidateQueries({ queryKey: ['services'] });
+    }
+    window.addEventListener('online', reconnect);
+    return () => window.removeEventListener('online', reconnect);
+  }, [queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>

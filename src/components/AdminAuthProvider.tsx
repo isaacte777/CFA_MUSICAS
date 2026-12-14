@@ -84,12 +84,17 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   }
   useEffect(() => {
     void refresh();
+    function reconnect() { void refresh(); }
+    window.addEventListener('online', reconnect);
     const { data: { subscription } } = supabase.auth.onAuthStateChange(event => {
       if (!['SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED'].includes(event)) return;
       if (event !== 'SIGNED_OUT') void queryClient.invalidateQueries();
       setTimeout(() => void refresh(), 0);
     });
-    return () => subscription.unsubscribe();
+    return () => {
+      window.removeEventListener('online', reconnect);
+      subscription.unsubscribe();
+    };
   }, []);
   return <AuthContext.Provider value={{ ...state, setActiveChurch, refresh }}>{children}</AuthContext.Provider>;
 }

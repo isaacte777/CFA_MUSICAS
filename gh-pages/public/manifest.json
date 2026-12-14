@@ -2,7 +2,7 @@
   "name": "CFA Músicas · Calendario de Ministerio",
   "short_name": "CFA Músicas",
   "description": "Listas de canciones, músicos y voces de CFA Artes Caacupé.",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#171717",
   "theme_color": "#171717",

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type TouchEvent as ReactTouchEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { useOnline } from '@/hooks/use-online';
 import {
   ArrowUp,
   ChevronDown,
@@ -114,6 +115,7 @@ export function SongLyricsButton({ song, songs, songIndex }: { song: Song; songs
 }
 
 function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { song: Song; songs: Song[]; initialIndex: number; onClose: () => void }) {
+  const online = useOnline();
   const [songIndex, setSongIndex] = useState(initialIndex >= 0 && initialIndex < songs.length ? initialIndex : 0);
   const song = songs[songIndex] ?? initialSong;
   const [initialSettings] = useState(() => readSongSettings(song));
@@ -374,13 +376,15 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
 
       <div className="lyrics-body" ref={bodyRef} onWheel={() => setPlaying(false)} onTouchStart={onLyricsTouchStart} onTouchEnd={onLyricsTouchEnd} onTouchCancel={() => { swipeStart.current = null; }}>
         {link && <div className="lyrics-media">
-          {video
+          {!online
+            ? <p className="lyrics-novideo" role="status">{video ? 'El video de YouTube necesita internet.' : 'El enlace necesita internet.'}</p>
+            : video
             ? <SongVideoPanel video={video} name={song.name} onPlaybackChange={setYoutubePlayback} />
             : <p className="lyrics-novideo">El enlace de esta canción no es de YouTube, así que no se puede reproducir aquí.</p>}
           <div className="lyrics-meta">
             {song.lead && <span className="lyrics-chip"><strong>Voces</strong>{song.lead}</span>}
             {song.note && <span className="lyrics-chip"><strong>Nota</strong>{song.note}</span>}
-            <a className="lyrics-open" href={link} target="_blank" rel="noopener noreferrer"><ExternalLink className="icon" />{video ? 'Abrir en YouTube' : 'Abrir enlace'}</a>
+            {online && <a className="lyrics-open" href={link} target="_blank" rel="noopener noreferrer"><ExternalLink className="icon" />{video ? 'Abrir en YouTube' : 'Abrir enlace'}</a>}
           </div>
         </div>}
         <div className="lyrics-text-wrap" ref={textRef} data-font-size={fontSize} onScroll={() => setSelectedChord(null)}>
@@ -391,7 +395,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
                   <DrumSheetPagesViewer
                     links={drumPdfLinks}
                     songName={song.name}
-                    youtubePlayback={video ? youtubePlayback : undefined}
+                    youtubePlayback={online && video ? youtubePlayback : undefined}
                   />
                 )}
                 {waitingForSongsterrDrum && <p className="song-tab-viewer-status" role="status">Cargando la partitura de batería…</p>}
