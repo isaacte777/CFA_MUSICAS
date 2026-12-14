@@ -263,17 +263,17 @@
 }
 @media (min-width: 761px) {
   .app-header:has(.section-dock) {
-    background: #262626;
-    border-color: #373737;
-    box-shadow: 0 2px 6px #0000000d;
+    background: #242424;
+    border-color: #303030;
+    box-shadow: 0 2px 8px #0001;
   }
   .header-inner:has(.section-dock) {
-    grid-template-columns: minmax(max-content, 1fr) minmax(0, min(50vw, 520px)) minmax(max-content, 1fr);
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, min(53vw, 608px)) minmax(max-content, 1fr);
     grid-template-areas: "brand nav actions";
     padding: 6px clamp(16px, 2vw, 32px);
   }
   .header-inner:has(.section-dock) .brand-logo { width: 36px; height: 36px; }
-  .header-inner:has(.section-dock) .brand-text h1 { font-size: 18px; }
+  .header-inner:has(.section-dock) .brand-text h1 { font-size: clamp(16px, 1.8vw, 18px); }
   .header-inner:has(.section-dock) .brand-text p,
   .header-inner:has(.section-dock) .header-tools .admin-btn:not(.message-btn) span {
     display: none;
@@ -291,7 +291,27 @@
     color: var(--header-foreground);
   }
   .header-inner:has(.section-dock) .header-tools .message-btn:hover { background: var(--header-hover); }
-  .app-header:has(.section-dock) + .sub-bar .sub-bar-inner { padding-block: 8px; }
+  .app-header:has(.section-dock) + .sub-bar {
+    background: var(--paper);
+    & .sub-bar-inner { padding-block: 8px; }
+    & .period-label { min-width: 182px; }
+    & .period-month { font-size: 19px; }
+    & .period-year {
+      padding: 2px 8px;
+      font-size: 12px;
+      background: var(--canvas-2);
+      color: var(--ink-2);
+      border-color: transparent;
+    }
+    & .arrow-btn { width: 34px; height: 34px; border-radius: 50%; }
+    & .today-btn {
+      border-color: transparent;
+      border-radius: 20px;
+      padding: 7px 12px;
+      background: var(--canvas-2);
+    }
+    & .today-btn:hover { background: var(--line); }
+  }
 }
 @media (min-width: 761px) and (max-width: 900px) {
   .header-inner:has(.section-dock):has(.church-switcher) {
@@ -457,40 +477,53 @@
     scroll-padding-top: 64px;
   }
   .section-dock {
-    width: min(100%, 520px);
-    /* Leave room below the buttons for the descending icon. */
-    translate: 0 -3px;
-    --nav-bounce-y: 2px;
-    background: #303030;
-    border-radius: 14px;
-    box-shadow: inset 0 0 0 1px #ffffff0e;
+    width: min(100%, 608px);
+    container: section-nav / inline-size;
   }
-  .main-nav-tabs .nav-selection { top: 2px; }
-  .nav-selection::before { height: 2px; background: #ddd; }
+  .main-nav-tabs .nav-selection { inset-block: 1px; }
+  .nav-selection::before {
+    width: calc(100% - 8px);
+    height: 100%;
+    border-radius: 22px;
+    background: linear-gradient(#454545, #3c3c3c);
+    box-shadow: inset 0 0 0 1px #ffffff1c, 0 1px 2px #0001;
+  }
   .main-nav-tabs .nav-btn {
     position: relative;
-    flex-direction: column-reverse;
+    flex-direction: row;
+    justify-content: center;
+    gap: 7px;
     height: 44px;
     min-height: 44px;
-    border-radius: 12px;
-    color: #c9c9c9;
-    font-size: 12px;
+    border-radius: 22px;
+    color: #c6c6c6;
+    font-size: 13px;
   }
-  .main-nav-tabs .nav-label { translate: 0 4px; }
-  .main-nav-tabs .nav-symbol { width: 28px; height: 28px; }
+  .main-nav-tabs .nav-symbol { width: 32px; height: 32px; margin-left: -6px; }
   .main-nav-tabs .active .nav-symbol {
     color: #222;
     background: #f0f0f0;
-    box-shadow: 0 0 0 3px #262626, 0 3px 8px #0004;
-    translate: 0 6px;
+    box-shadow: 0 2px 4px #0003;
   }
-  .main-nav-tabs .nav-btn.active { color: #fafafa; font-weight: 700; }
-  .main-nav-tabs .nav-btn .icon { width: 17px; height: 17px; }
+  .main-nav-tabs .nav-btn.active { color: #fafafa; }
+  .main-nav-tabs .nav-btn .icon { width: 18px; height: 18px; }
+  /* The church selector and admin actions can narrow the available space. */
+  @container section-nav (max-width: 584px) {
+    .main-nav-tabs .nav-selection { inset-block: 4px; }
+    .nav-selection::before { width: calc(100% - 2px); }
+    .main-nav-tabs .nav-btn { font-size: 12px; gap: 4px; }
+    .main-nav-tabs .nav-symbol { width: 26px; height: 26px; margin-left: -2px; }
+    .main-nav-tabs .nav-btn .icon { width: 16px; height: 16px; }
+  }
+  @container section-nav (max-width: 510px) {
+    .main-nav-tabs [aria-controls="tab-year"] .nav-label { display: none; }
+    .main-nav-tabs .nav-short { display: inline; }
+  }
   body:has(.section-dock) .app-footer { padding-top: 24px; }
 }
 @media (min-width: 761px) and (hover: hover) {
   .main-nav-tabs .nav-btn:not(.active):hover { color: #fff; }
-  .main-nav-tabs .nav-btn:not(.active):hover .nav-symbol { translate: 0 2px; }
+  .main-nav-tabs .nav-btn:not(.active):hover .nav-symbol { background: #ffffff12; }
 }
 @media (max-width: 760px) and (hover: hover) {
   .main-nav-tabs .nav-btn:not(.active):hover { color: #111; }
@@ -665,10 +698,15 @@
       background-color 170ms ease, box-shadow 210ms ease;
   }
   .main-nav-tabs .nav-btn:active { scale: .92; transition-duration: 70ms; }
-  .main-nav-tabs .active .icon { animation: nav-bounce 380ms ease-out; }
-  .main-nav-tabs .active[aria-controls="tab-year"] .icon { animation-name: nav-grid; }
+  @media (min-width: 761px) {
+    .main-nav-tabs .active .nav-symbol { animation: nav-drop 400ms ease-out; }
+  }
+  @media (max-width: 760px) {
+    .main-nav-tabs .active .icon { animation: nav-bounce 380ms ease-out; }
+  }
+  .main-nav-tabs .active[aria-controls="tab-year"] .icon { animation: nav-grid 380ms ease-out; }
   .main-nav-tabs .active[aria-controls="tab-repertorio"] .icon {
-    animation-name: nav-books;
+    animation: nav-books 380ms ease-out;
     transform-origin: 50% 90%;
   }
   .main-nav-tabs .active .nav-wave path {
@@ -686,9 +724,15 @@
   35% { transform: rotate(-11deg); }
   70% { transform: rotate(5deg); }
 }
+@keyframes nav-drop {
+  0% { transform: translateY(-10px) scale(.85); }
+  55% { transform: translateY(2px) scale(1.04); }
+  80% { transform: translateY(-1px); }
+  100% { transform: none; }
+}
 @keyframes nav-bounce {
   0% { transform: scale(.86); }
-  55% { transform: translateY(var(--nav-bounce-y, -2px)) scale(1.1); }
+  55% { transform: translateY(-2px) scale(1.1); }
   100% { transform: none; }
 }
 @keyframes nav-pulse {
