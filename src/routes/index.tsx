@@ -20,6 +20,7 @@ import { MONTHS, DAYS, defaults, emptyServiceTemplate, weekendDays, serviceSongs
 import { recordService, recordSavedServices } from '@/lib/library-data';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
 import { exportSheetAsImage, exportSheetAsPdf } from '@/lib/export-sheet';
+import { useServiceWeekend } from '@/hooks/use-service-weekend';
 
 export const Route = createFileRoute('/')({
   head: () => ({ meta: [
@@ -38,6 +39,26 @@ function SourceButton(props: ComponentProps<typeof Button>) {
   return <Button variant="source" size="source" {...props} />;
 }
 
+function ServiceDayButton({ date, highlighted, children, ...props }: ComponentProps<typeof Button> & {
+  date: Date;
+  highlighted: boolean | undefined;
+}) {
+  return (
+    <SourceButton {...props} aria-label={longDate(date)} aria-description={highlighted ? 'Este fin de semana' : undefined}>
+      {children}
+      {highlighted && (
+        <svg className="weekend-halo" aria-hidden="true" focusable="false">
+          <rect width="100%" height="100%" pathLength="100" />
+          <g>
+            <rect className="halo-trail" width="100%" height="100%" pathLength="100" />
+            <rect className="halo-light" width="100%" height="100%" pathLength="100" />
+          </g>
+        </svg>
+      )}
+    </SourceButton>
+  );
+}
+
 function AnnouncementAction() {
   return (
     <SourceButton asChild className="admin-btn message-btn">
@@ -50,9 +71,11 @@ function AnnouncementAction() {
 }
 
 type Tab = 'calendar' | 'year' | 'repertorio' | 'playback' | 'churches';
-type MainLocation = { tab: Tab; period: { year: number; month: number }; dayFilter: 'sunday' | 'saturday'; repertoireTab: 'songs' | 'people' };
+type MainLocation = { tab: Tab; period: { year: number; month: number } | null; dayFilter: 'sunday' | 'saturday'; repertoireTab: 'songs' | 'people' };
 function Index() {
-  const [period, setPeriod] = useState({ year: 2026, month: 10 });
+  const weekend = useServiceWeekend();
+  const [browsingPeriod, setPeriod] = useState<MainLocation['period']>(null);
+  const period = browsingPeriod ?? weekend?.period ?? { year: 2026, month: 10 };
   const [tab, setTab] = useState<Tab>('calendar');
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [dayFilter, setDayFilter] = useState<'sunday' | 'saturday'>('sunday');
@@ -77,11 +100,10 @@ function Index() {
     return [...dates.values()].sort((a,b) => a.getTime() - b.getTime());
   }
   const [expanded, setExpanded] = useState<string | null>(null);
-  useEffect(() => { const now = new Date(); setPeriod({ year: now.getFullYear(), month: now.getMonth() }); }, []);
   function openTab(nextTab: Tab) {
     if (nextTab === tab) return;
     window.scrollTo({ top: 0, behavior: 'instant' });
-    backStack.current.push({ tab, period: { ...period }, dayFilter, repertoireTab });
+    backStack.current.push({ tab, period: browsingPeriod, dayFilter, repertoireTab });
     setTab(nextTab);
     setMobileToolsOpen(false);
   }
@@ -114,10 +136,10 @@ function Index() {
   const filtered = days.filter(d => (d.getDay() === 0 ? 'sunday' : d.getDay() === 6 ? 'saturday' : '') === dayFilter);
   const weekendDateCount = days.filter(d => d.getDay() === 0 || d.getDay() === 6).length;
   function move(delta: number) {
-    if (tab === 'year') { setPeriod(p => ({ ...p, year: p.year + delta })); return; }
-    setPeriod(p => { const next = new Date(p.year, p.month + delta, 1); return { year: next.getFullYear(), month: next.getMonth() }; });
+    const next = new Date(period.year, period.month + (tab === 'year' ? 12 * delta : delta), 1);
+    setPeriod({ year: next.getFullYear(), month: next.getMonth() });
   }
-  function today() { const now = new Date(); setPeriod({ year: now.getFullYear(), month: now.getMonth() }); }
+  function today() { setPeriod(null); }
   async function hidePastMonths() {
     setHidePastError('');
     setHidePastMessage('');
@@ -234,7 +256,7 @@ function Index() {
           const showSchedule = auth.isAdmin || published;
           const showStatus = Boolean(service && (auth.isAdmin || published));
           const leads = showSchedule ? [...new Set(songs.map(s => s.lead).filter(Boolean))] : [];
-          return <SourceButton key={key} className={`cal-cell day ${dow}`} aria-label={longDate(date)} onClick={() => setSelected(key)}>
+          return <ServiceDayButton key={key} date={date} highlighted={weekend?.dates.has(key)} className={`cal-cell day ${dow}`} onClick={() => setSelected(key)}>
             <span className="cal-day-heading">
               <span className="cal-daynum">{date.getDate()}</span>
               <span className="cal-day-title">{DAYS[date.getDay()]}<small>{MONTHS[period.month]} {period.year}</small></span>
@@ -245,7 +267,7 @@ function Index() {
               {auth.isAdmin && service && <span className="cal-count">{songs.length} {songs.length === 1 ? 'canción' : 'canciones'}</span>}
             </span>
             {auth.isAdmin && leads.length > 0 && <span className="cal-preview">{leads.slice(0,3).join(' · ')}</span>}
-          </SourceButton>;
+          </ServiceDayButton>;
         })}</div>
         <div className="cal-mobile-list" aria-label="Fines de semana del mes">{filtered.map(date => {
           const key = dateKey(date), service = services[key], songs = serviceSongs(service), dow = date.getDay() === 0 ? 'sunday' : 'saturday';
@@ -254,7 +276,7 @@ function Index() {
           const summary = auth.isAdmin
             ? service ? `${songs.length} canciones · ${songs.slice(0,2).map(s => s.name).join(' · ')}` : 'Sin lista todavía'
             : null;
-          return <SourceButton key={key} className={`m-day ${showStatus ? 'has-list' : ''}`} aria-label={longDate(date)} onClick={() => setSelected(key)}><span className="m-day-num">{date.getDate()}</span><span className="m-day-info"><span className={`m-day-dow ${dow}`}>{DAYS[date.getDay()]} · {MONTHS[period.month]}</span><span className="m-day-sub">{summary ?? (showStatus ? 'Lista cargada' : 'Sin lista todavía')}</span></span><span className={`m-day-status ${showStatus ? 'ok' : ''}`}>{showStatus ? <Check className="icon" /> : <ChevronRight className="icon" />}</span></SourceButton>;
+          return <ServiceDayButton key={key} date={date} highlighted={weekend?.dates.has(key)} className={`m-day ${showStatus ? 'has-list' : ''}`} onClick={() => setSelected(key)}><span className="m-day-num">{date.getDate()}</span><span className="m-day-info"><span className={`m-day-dow ${dow}`}>{DAYS[date.getDay()]} · {MONTHS[period.month]}</span><span className="m-day-sub">{summary ?? (showStatus ? 'Lista cargada' : 'Sin lista todavía')}</span></span><span className={`m-day-status ${showStatus ? 'ok' : ''}`}>{showStatus ? <Check className="icon" /> : <ChevronRight className="icon" />}</span></ServiceDayButton>;
         })}</div>{!filtered.length && <p className="hint">No hay servicios que coincidan con los filtros seleccionados.</p>}
       </section>}
       {tab === 'year' && <section key={`y-${period.year}`} id="tab-year" className="tab-panel active" role="tabpanel"><div className="year-grid">{MONTHS.map((month,m) => {
@@ -267,7 +289,7 @@ function Index() {
           const scheduleBadge = auth.isAdmin
             ? service ? `${songs.length} canciones` : 'vacía'
             : '';
-          return <SourceButton key={key} className="year-day" aria-label={longDate(date)} onClick={() => setSelected(key)}><span className={`yd-dot ${date.getDay() === 0 ? 'sunday' : 'saturday'}`} /><span className="yd-date">{DAYS[date.getDay()]?.slice(0,3)} {date.getDate()} {month.slice(0,3).toUpperCase()}</span>{auth.isAdmin && <><span className="yd-info">{scheduleInfo}</span><span className={`yd-badge ${service ? '' : 'empty'}`}>{scheduleBadge}</span></>}</SourceButton>;
+          return <ServiceDayButton key={key} date={date} highlighted={weekend?.dates.has(key)} className="year-day" onClick={() => setSelected(key)}><span className={`yd-dot ${date.getDay() === 0 ? 'sunday' : 'saturday'}`} /><span className="yd-date">{DAYS[date.getDay()]?.slice(0,3)} {date.getDate()} {month.slice(0,3).toUpperCase()}</span>{auth.isAdmin && <><span className="yd-info">{scheduleInfo}</span><span className={`yd-badge ${service ? '' : 'empty'}`}>{scheduleBadge}</span></>}</ServiceDayButton>;
         })}</div></article>;
       })}</div></section>}
       {tab === 'repertorio' && <section id="tab-repertorio" className="tab-panel active" role="tabpanel"><RepertorioContent inline activeTab={repertoireTab} onActiveTabChange={setRepertoireTab} /></section>}
