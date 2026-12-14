@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Cable,
-  SlidersHorizontal,
   VolumeX,
   ChevronLeft,
   ChevronRight,
@@ -17,6 +16,7 @@ import {
 } from "lucide-react";
 import { displayParameters, type BandControls } from "@/lib/dm3-display";
 import { Dm3Display } from "./Dm3Display";
+import { ChannelIcon, ChannelIcons } from "./ChannelIcon";
 import { MixerConnection } from "./MixerConnection";
 import type { MixerProfile } from "@/lib/mixer-connection";
 import { bridgeUrl } from "@/lib/playback-bridge";
@@ -219,8 +219,8 @@ function Channel({
         title={title}
         aria-label={"Ajustes de " + title}
       >
-        <span>{title}</span>
-        <SlidersHorizontal />
+        <ChannelIcon channel={c} name={title} />
+        <span className="mx-name-text">{title}</span>
       </button>
       <div className="mx-pan">
         <span>
@@ -453,6 +453,7 @@ function ChannelDialog({
         <span>
           {channel.group} {channel.number}
         </span>
+        <ChannelIcon channel={channel} name={name} editable />
         {practice && desk.admin ? (
           <input
             disabled={!desk.armed}
@@ -553,6 +554,7 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
   const { training, setTraining, snapshots, setSnapshots, preset, setPreset, scene, setScene } =
     monitorOnly || profile.access === "monitor" ? monitorPractice : consolePractice;
   const desk = rehearsing ? training : live.desk;
+  const iconScope = rehearsing ? "practice" : profile.address;
   const current = desk?.channels.find((c) => c.id === selected);
   const params = selected === null || !rehearsing ? [] : rehearsalParams(selected);
   const display =
@@ -739,7 +741,7 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
         </div>
       )}
       {desk && (
-        <>
+        <ChannelIcons key={iconScope} scope={iconScope}>
           {active && current && channels && (
             <ChannelDialog
               desk={desk}
@@ -994,7 +996,7 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
               </details>
             )}
           </div>
-        </>
+        </ChannelIcons>
       )}
     </section>
   );

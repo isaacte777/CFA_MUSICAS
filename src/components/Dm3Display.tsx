@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import {
-  AudioLines,
   ChevronLeft,
   ChevronRight,
   Headphones,
@@ -12,6 +11,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import { MixerPoint, type Axis, type PointActions } from "./MixerPoint";
+import { ChannelIcon } from "./ChannelIcon";
 import { db, field, stripName, type Desk, type Strip } from "@/lib/mixer";
 import {
   displayLevels,
@@ -410,7 +410,10 @@ export function Dm3Display({
       aria-pressed={focus.id === c.id}
       onClick={() => choose(c)}
     >
-      <span>{caption(c)}</span>
+      <span className="dm-caption">
+        <ChannelIcon channel={c} name={name(c)} />
+        {caption(c)}
+      </span>
       <b>{level(c)}</b>
       <strong>{name(c)}</strong>
     </button>
@@ -508,7 +511,7 @@ export function Dm3Display({
               : "—"}
           </MixerPoint>
           <button onClick={() => edit()} aria-label="Procesamiento del canal">
-            <AudioLines />
+            <ChannelIcon channel={focus} name={name(focus)} />
             {name(focus)}
           </button>
           <MixerPoint

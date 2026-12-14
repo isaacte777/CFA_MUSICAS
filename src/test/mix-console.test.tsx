@@ -26,11 +26,53 @@ function touchPoint(point: HTMLElement) {
 }
 
 afterEach(() => {
+  localStorage.removeItem("cfa.dm3.icons.v1.practice");
   localStorage.removeItem(profileKey(false));
   cleanup();
   vi.unstubAllGlobals();
 });
 describe("DM3", () => {
+  it("distingue los instrumentos, sigue el nombre y recuerda el icono elegido por canal", () => {
+    const view = render(<MixConsole active monitorOnly={false} />);
+    const icon = (name: string) =>
+      screen
+        .getByLabelText("Ajustes de " + name, { selector: "button" })
+        .querySelector(".mx-instrument");
+    for (const [name, source] of Object.entries({
+      Bombo: "Bombo",
+      Caja: "Caja",
+      "Hi-hat": "Hi-hat",
+      Toms: "Toms",
+      Bajo: "Bajo",
+      Guitarra: "Guitarra",
+      "Teclado L": "Teclado",
+      "Voz 2": "Voces",
+      "Pistas R": "Pistas",
+      Click: "Click",
+      Guía: "Guía",
+      "Retorno 1": "Retorno",
+    })) {
+      expect(icon(name)).toHaveAttribute("title", source);
+      expect(icon(name)?.querySelector("svg")).toBeInTheDocument();
+    }
+    fireEvent.click(screen.getByLabelText("Ajustes de Bajo"));
+    const rename = (value: string) =>
+      fireEvent.change(screen.getByLabelText("Nombre del canal"), { target: { value } });
+    rename("PLATILLOS R");
+    expect(icon("PLATILLOS R")).toHaveAttribute("title", "Platillos");
+    rename("Ana");
+    expect(icon("Ana")).toHaveAttribute("title", "Audio");
+    fireEvent.change(screen.getByLabelText("Icono de Ana"), { target: { value: "Voces" } });
+    expect(icon("Ana")).toHaveAttribute("title", "Voces");
+    expect(within(screen.getByLabelText("Ver canal Ana")).getByTitle("Voces")).toBeVisible();
+    expect(icon("Guitarra")).toHaveAttribute("title", "Guitarra");
+    view.unmount();
+    render(<MixConsole active monitorOnly={false} />);
+    expect(icon("Bajo")).toHaveAttribute("title", "Voces");
+    fireEvent.click(screen.getByLabelText("Ajustes de Bajo"));
+    fireEvent.change(screen.getByLabelText("Icono de Bajo"), { target: { value: "" } });
+    expect(icon("Bajo")).toHaveAttribute("title", "Bajo");
+  });
   it("cierra una sola vez al terminar la animación y respeta la reducción de movimiento", () => {
     const motion = vi.fn(() => ({ matches: true }));
     vi.stubGlobal("matchMedia", motion);
@@ -415,6 +457,15 @@ describe("DM3", () => {
     fireEvent.click(screen.getByLabelText("Ajustes de Voz solista"));
     expect(send).toHaveBeenCalledTimes(2);
     expect(JSON.parse(send.mock.calls[1]![0])).toEqual({ type: "inspect", id: 0 });
+    const source = screen.getByLabelText("Icono de Voz solista");
+    expect(
+      within(screen.getByLabelText("Ajustes de Voz solista", { selector: "button" })).getByTitle(
+        "Voces",
+      ),
+    ).toBeVisible();
+    fireEvent.change(source, { target: { value: "Micrófono" } });
+    expect(send).toHaveBeenCalledTimes(2);
+    fireEvent.change(source, { target: { value: "" } });
     const key = "ch.0.eq.band.1.";
     const publishBand = (band: number) => {
       for (const param of [

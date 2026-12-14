@@ -252,6 +252,21 @@
   flex: 1.5;
   color: #f4f4f4;
 }
+.mx-console .dm-input .mx-instrument svg {
+  width: 2.1em;
+  height: 2.1em;
+  color: white;
+}
+.dm-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  white-space: nowrap;
+}
+.mx-console .dm-caption .mx-instrument svg {
+  width: 1.3em;
+  height: 1.3em;
+}
 .dm-input span {
   font-size: 0.78em;
   color: #c5c5c5;
