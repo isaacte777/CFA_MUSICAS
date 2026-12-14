@@ -263,9 +263,9 @@
 }
 @media (min-width: 761px) {
   .header-inner:has(.section-dock) {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "brand actions";
-    padding: 9px clamp(16px, 2vw, 32px);
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, min(50vw, 520px)) minmax(max-content, 1fr);
+    grid-template-areas: "brand nav actions";
+    padding: 14px clamp(16px, 2vw, 32px) 8px;
   }
   .header-inner:has(.section-dock) .brand-logo { width: 42px; height: 42px; }
   .header-inner:has(.section-dock) .brand-text p,
@@ -278,6 +278,14 @@
     min-height: 42px;
     padding: 0;
     border-radius: 50%;
+  }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .header-inner:has(.section-dock):has(.church-switcher) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand actions" "nav nav";
+    row-gap: 14px;
+    padding-top: 8px;
   }
 }
 @media (max-width: 760px) {
@@ -304,21 +312,11 @@
     height: 40px;
     border-radius: 50%;
   }
-}
-
-/* Shared floating navigation. Leave room to reach the final row of content. */
-@media screen {
   html:has(.section-dock) {
     --dock-space: calc(98px + env(safe-area-inset-bottom, 0px));
     --footer-inset: max(16px, (100% - 472px) / 2);
-    --chat-size: 46px;
     --chat-bottom: calc(var(--dock-space) + 6px);
     scroll-padding-bottom: var(--dock-space);
-  }
-  .app-header:has(.section-dock) {
-    animation: none;
-    transform: none;
-    z-index: 55;
   }
   .section-dock {
     position: fixed;
@@ -326,6 +324,18 @@
     inset: auto 0 calc(12px + env(safe-area-inset-bottom, 0px));
     grid-area: auto;
     width: min(480px, calc(100% - 24px));
+  }
+}
+
+/* The same controls sit in the desktop header and float below the content on mobile. */
+@media screen {
+  html:has(.section-dock) { --chat-size: 46px; }
+  .app-header:has(.section-dock) {
+    animation: none;
+    transform: none;
+    z-index: 55;
+  }
+  .section-dock {
     margin: 0 auto;
     padding: 0 4px;
     border: 1px solid #dedede;
@@ -449,17 +459,18 @@
   }
 }
 @media screen and (min-width: 761px) {
-  html:has(.section-dock) { --footer-inset: clamp(16px, 2vw, 32px); }
-  .section-dock { width: 520px; }
-  .main-nav-tabs .nav-btn { font-size: 13px; }
-}
-/* On wide screens the brand, dock and chat fit side by side. */
-@media screen and (min-width: 1160px) {
-  html:has(.section-dock) { --chat-bottom: 24px; }
-  body:has(.section-dock) .app-footer {
-    padding-top: 34px;
-    padding-right: calc(50% + 270px);
+  html:has(.section-dock) {
+    --footer-inset: clamp(16px, 2vw, 32px);
+    --chat-bottom: 24px;
+    scroll-padding-top: 90px;
   }
+  .section-dock { width: min(100%, 520px); border-radius: 22px; }
+  .main-nav-tabs .nav-btn { height: 58px; font-size: clamp(11px, 1.25vw, 13px); }
+  .main-nav-tabs .nav-symbol { width: 38px; height: 38px; }
+  .main-nav-tabs .active .nav-symbol { translate: 0 -7px; }
+  .main-nav-tabs .nav-btn .icon { width: 20px; height: 20px; }
+  .main-nav-tabs .nav-selection { bottom: 4px; }
+  body:has(.section-dock) .app-footer { padding-top: 24px; }
 }
 @media (hover: hover) {
   .main-nav-tabs .nav-btn:not(.active):hover { color: #111; }
@@ -468,10 +479,8 @@
     translate: 0 -3px;
   }
 }
-@media (max-width: 1159px) {
-  body:has(.section-dock) .music-assistant-toggle[aria-expanded="true"] { visibility: hidden; }
-}
 @media (max-width: 760px) {
+  body:has(.section-dock) .music-assistant-toggle[aria-expanded="true"] { visibility: hidden; }
   body:has(.section-dock) .music-assistant-panel {
     bottom: calc(12px + env(safe-area-inset-bottom));
     height: min(560px, calc(100dvh - 32px - env(safe-area-inset-bottom)));
@@ -590,9 +599,11 @@
   .mobile-header-tools .admin-btn.message-btn:hover { background: var(--header-selected); }
   .mobile-header-tools .message-btn > span { display: none; }
 }
-@media (max-height: 500px), (min-width: 761px) and (max-height: 650px) {
+@media (max-width: 760px) and (max-height: 500px) {
   html:has(.section-dock) { --dock-space: calc(70px + env(safe-area-inset-bottom, 0px)); }
   .section-dock { bottom: calc(5px + env(safe-area-inset-bottom)); }
+}
+@media (max-height: 500px), (min-width: 761px) and (max-height: 650px) {
   .main-nav-tabs .nav-btn { height: 52px; min-height: 52px; }
   .main-nav-tabs .nav-symbol { width: 32px; height: 32px; }
   .main-nav-tabs .active .nav-symbol { translate: 0 -7px; }
