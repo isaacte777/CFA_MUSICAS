@@ -56,17 +56,20 @@ function Meters({ levels, stereo = false }: { levels: number[]; stereo?: boolean
 }
 
 function Equalizer({
+  index,
+  setIndex,
   bands,
   open,
   cutoff,
   hpf,
 }: {
+  index: number;
+  setIndex: (index: number) => void;
   bands: Band[];
   open: (() => void) | undefined;
   cutoff: number | undefined;
   hpf: (() => void) | undefined;
 }) {
-  const [index, setIndex] = useState(0);
   const selected = bands[index] ?? bands[0];
   const line = Array.from({ length: 181 }, (_, i) => {
     const hz = 20 * Math.pow(1000, i / 180);
@@ -239,6 +242,8 @@ export function Dm3Display({
   switchMix,
   showFader,
   scene,
+  band,
+  selectBand,
 }: {
   desk: Desk;
   practice: boolean;
@@ -249,6 +254,8 @@ export function Dm3Display({
   switchMix: (id: number) => void;
   showFader: (c: Strip) => void;
   scene: string;
+  band: number;
+  selectBand: (index: number) => void;
 }) {
   const { values, mix } = desk;
   const name = (c: Strip) => stripName(c, values);
@@ -358,6 +365,8 @@ export function Dm3Display({
         </div>
         <Equalizer
           key={focus.id}
+          index={band}
+          setIndex={selectBand}
           bands={params.bands}
           open={params.eq ? () => edit(params.eq) : undefined}
           hpf={params.hpf ? () => edit(params.hpf) : undefined}

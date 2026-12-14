@@ -14,6 +14,10 @@ afterEach(() => {
 describe("DM3", () => {
   it("selecciona el canal y actualiza la curva de EQ sin cambiar otras entradas", () => {
     render(<MixConsole active monitorOnly={false} />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByLabelText("Ajustes de Bajo"));
+    expect(screen.getByRole("dialog", { name: "Ajustes de Bajo" })).toBeVisible();
+    expect(screen.getByLabelText("Ver canal Bajo")).toHaveAttribute("aria-pressed", "true");
     const display = within(screen.getByLabelText("Pantalla Yamaha DM3"));
     const tap = (label: string) => fireEvent.click(display.getByLabelText(label));
     tap("Banco DM3 siguiente");
@@ -22,6 +26,8 @@ describe("DM3", () => {
     tap("Ver canal Caja");
     tap("Seleccionar banda 2");
     expect(display.getByText("450 Hz")).toBeVisible();
+    expect(screen.getByLabelText("Banda 2")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByLabelText("Banda 1 · Ganancia")).toBeNull();
     tap("Editar ecualizador");
     const graph = display.getByRole("img", { name: /Respuesta estimada/ });
     const original = graph.querySelector("polyline")!.getAttribute("points");
@@ -41,8 +47,28 @@ describe("DM3", () => {
     expect(display.getByLabelText("Ver canal Máster LR")).toHaveAttribute("aria-pressed", "true");
     tap("Ver mezcla MIX 2");
     expect(screen.getByLabelText("Mezcla activa")).toHaveDisplayValue("MIX 2");
-    fireEvent.click(screen.getByLabelText("Pantalla DM3"));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByLabelText("Pantalla Yamaha DM3")).toBeNull();
+  });
+  it("vuelve a los faders sin perder la búsqueda, los ajustes o el modo de pantalla completa", () => {
+    render(<MixConsole active monitorOnly={false} />);
+    const search = screen.getByLabelText("Buscar canal");
+    fireEvent.change(search, { target: { value: "bajo" } });
+    fireEvent.click(screen.getByLabelText("Pantalla completa"));
+    fireEvent.click(screen.getByLabelText("Ajustes de Bajo"));
+    fireEvent.click(screen.getByLabelText("Banda 4"));
+    fireEvent.change(screen.getByLabelText("Banda 4 · Ganancia"), { target: { value: -4 } });
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent(screen.getByRole("dialog"), new Event("cancel"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByLabelText("Salir de pantalla completa")).toBeVisible();
+    expect(search).toHaveValue("bajo");
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    fireEvent.click(screen.getByLabelText("Ajustes de Bajo"));
+    fireEvent.click(screen.getByLabelText("Banda 4"));
+    expect(screen.getByLabelText("Banda 4 · Ganancia")).toHaveValue("-4");
+    fireEvent.click(screen.getByLabelText("Ver nivel del canal"));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
   it("solo representa bandas completas y niveles recibidos en modo conectado", () => {
     const desk = rehearsal(true);
@@ -126,6 +152,7 @@ describe("DM3", () => {
     press("Ajustes de Bombo");
     fireEvent.change(screen.getByLabelText("Banda 1 · Ganancia"), { target: { value: 3 } });
     expect(screen.getByText("3 dB")).toBeInTheDocument();
+    press("Cerrar canal");
     fireEvent.click(screen.getByText(/Escenas de ensayo/));
     fireEvent.change(screen.getByLabelText("Nombre de escena"), { target: { value: "Prueba" } });
     press("Guardar escena");
@@ -141,6 +168,11 @@ describe("DM3", () => {
     expect(screen.queryByLabelText("Pantalla Yamaha DM3")).toBeNull();
     expect(screen.queryByText("Principal LR")).toBeNull();
     expect(screen.queryByText("MIX 2")).toBeNull();
+    fireEvent.click(screen.getByLabelText("Ajustes de Bajo"));
+    expect(screen.getByLabelText("Nivel del envío")).toBeEnabled();
+    expect(screen.queryByLabelText("Pantalla Yamaha DM3")).toBeNull();
+    expect(screen.queryByLabelText("Editar ecualizador")).toBeNull();
+    fireEvent.click(screen.getByLabelText("Cerrar ventana"));
     fireEvent.click(screen.getByText("Conectar"));
     expect(screen.getByLabelText("Código de monitor")).toBeVisible();
     expect(screen.getByText("Completo")).toBeDisabled();
@@ -289,8 +321,11 @@ describe("DM3", () => {
     });
     const up = screen.getByLabelText("Subir Voz solista 1 dB");
     expect(up).toBeDisabled();
+    expect(send).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByLabelText("Ajustes de Voz solista"));
     expect(send).toHaveBeenCalledTimes(2);
     expect(JSON.parse(send.mock.calls[1]![0])).toEqual({ type: "inspect", id: 0 });
+    fireEvent.click(screen.getByLabelText("Cerrar canal"));
     fireEvent.click(screen.getByText("Habilitar cambios"));
     push({ type: "armed", armed: true });
     fireEvent.click(up);
