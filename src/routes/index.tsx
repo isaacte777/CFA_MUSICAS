@@ -277,7 +277,14 @@ function Index() {
       {tab === 'churches' && <section id="tab-churches" className="tab-panel active" role="tabpanel"><ChurchesPage inline /></section>}
       <MusicAssistant key={assistantKey} memoryKey={assistantKey} rows={rows} year={period.year} />
     </main>
-    <footer className="app-footer"><div className="footer-mark"><Music2 className="icon" /></div><p>CFA ARTES · Ministerio de alabanza y adoración</p></footer>
+    <footer className="app-footer">
+      <div className="footer-mark" aria-hidden="true"><Music2 className="icon" /></div>
+      <p>
+        <span className="footer-name">CFA ARTES</span>
+        <span className="footer-divider" aria-hidden="true"> · </span>
+        <span>Ministerio de alabanza y adoración</span>
+      </p>
+    </footer>
     {selected && <ServiceViewer key={selected} date={selected} service={services[selected]} version={versions[selected] ?? null} isExample={examples[selected] ?? false} isAdmin={auth.multiTenantReady ? auth.isChurchAdmin : auth.isAdmin} churchId={auth.multiTenantReady ? auth.activeChurchId : null} legacyMode={!auth.multiTenantReady} onClose={() => setSelected(null)} onSaved={key => { const d = parseDate(key); setPeriod({ year: d.getFullYear(), month: d.getMonth() }); setSelected(key); }} />}
   </>;
 }

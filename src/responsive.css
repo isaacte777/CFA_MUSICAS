@@ -285,6 +285,9 @@
   /* The primary mobile navigation floats independently of the header. */
   html:has(.section-dock) {
     --dock-space: calc(98px + env(safe-area-inset-bottom, 0px));
+    --footer-inset: max(16px, (100% - 472px) / 2);
+    --chat-size: 46px;
+    --chat-bottom: calc(var(--dock-space) + 6px);
     scroll-padding-bottom: var(--dock-space);
   }
   .app-header:has(.section-dock) {
@@ -381,12 +384,51 @@
     outline: 2px solid #242424;
     outline-offset: -3px;
   }
-  body:has(.section-dock) .app-footer { margin-bottom: var(--dock-space); }
+  /* Reserve the right end of the footer for the floating chat button. */
+  .app-footer:has(.footer-name) { display: flex; }
+  body:has(.section-dock) .app-footer {
+    align-items: center;
+    gap: 11px;
+    margin-inline: var(--footer-inset);
+    padding: 14px calc(var(--chat-size) + 12px) var(--chat-bottom) 0;
+    background: transparent;
+    text-align: left;
+    text-wrap: pretty;
+    letter-spacing: normal;
+  }
+  body:has(.section-dock) .footer-mark {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: none;
+  }
+  body:has(.section-dock) .app-footer p {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: var(--chat-size);
+    gap: 2px;
+    font-size: clamp(11.5px, 3.4vw, 12px);
+    line-height: 1.4;
+    color: #616161;
+  }
+  .footer-name {
+    font-size: 13px;
+    font-weight: 750;
+    letter-spacing: .055em;
+    color: var(--ink);
+  }
+  .footer-divider { display: none; }
   body:has(.section-dock) .music-assistant-toggle {
-    bottom: calc(var(--dock-space) + 6px);
-    right: 16px;
-    width: 46px;
-    height: 46px;
+    bottom: var(--chat-bottom);
+    right: var(--footer-inset);
+    width: var(--chat-size);
+    height: var(--chat-size);
     box-shadow: 0 4px 14px #0002;
   }
   body:has(.section-dock) .music-assistant-panel {
@@ -520,6 +562,10 @@
 @media (max-width: 430px) {
   .main-nav-tabs [aria-controls="tab-year"] .nav-label { display: none; }
   .main-nav-tabs .nav-short { display: inline; }
+}
+@media (max-width: 350px) {
+  body:has(.section-dock) .app-footer { gap: 8px; }
+  body:has(.section-dock) .footer-mark { width: 32px; height: 32px; }
 }
 @media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
   .nav-selection {
