@@ -1,3 +1,29 @@
+.pb-mobile-tip { display: none; }
+
+@media screen and (max-width: 760px) {
+  /* Keep the controls still when the tip disappears. */
+  .app-main:has(> #tab-playback), .pb-page-main {
+    --pb-tip-space: 30px;
+    padding-top: var(--pb-tip-space);
+  }
+  #tab-playback, .pb-page-main { position: relative; }
+  .pb-mobile-tip {
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--pb-tip-space);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: #595959;
+    font-size: clamp(11px, 3.2vw, 12px);
+    line-height: 1.25;
+    pointer-events: none;
+  }
+  #tab-playback > .pb-mobile-tip { top: calc(-1 * var(--pb-tip-space)); }
+}
+
 /* Playback owns these colors locally so the calendar keeps its site theme. */
 .mix-workspace,
 .pb-access {
@@ -171,6 +197,9 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .pb-mobile-tip {
+    animation: pb-fade 180ms ease-out, pb-fade 300ms ease-in 4.7s reverse forwards;
+  }
   .mix-workspace :is(button, select, input:not([type="range"])),
   .pb-access :is(button, a, input) {
     transition:
