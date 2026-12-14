@@ -20,7 +20,8 @@ import { MONTHS, DAYS, defaults, emptyServiceTemplate, weekendDays, serviceSongs
 import { recordService, recordSavedServices } from '@/lib/library-data';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
 import { exportSheetAsImage, exportSheetAsPdf } from '@/lib/export-sheet';
-import { useServiceWeekend } from '@/hooks/use-service-weekend';
+import { useServiceWeekend, weekendDateForYear } from '@/hooks/use-service-weekend';
+import { WeekendJump } from '@/components/WeekendJump';
 import { useOnline } from '@/hooks/use-online';
 import { lastPublicCalendar, publicListsReady, readPublicLists, rememberCalendar } from '@/lib/offline-services';
 import { CloudCheck, WifiOff } from 'lucide-react';
@@ -81,6 +82,7 @@ function Index() {
   const [browsingPeriod, setPeriod] = useState<MainLocation['period']>(null);
   const period = browsingPeriod ?? weekend?.period ?? { year: 2026, month: 10 };
   const [tab, setTab] = useState<Tab>('calendar');
+  const jumpDate = tab === 'year' ? weekendDateForYear(weekend, period.year) : undefined;
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [dayFilter, setDayFilter] = useState<'sunday' | 'saturday'>('sunday');
   const [repertoireTab, setRepertoireTab] = useState<'songs' | 'people'>('songs');
@@ -332,9 +334,10 @@ function Index() {
           const scheduleBadge = auth.isAdmin
             ? service ? `${songs.length} canciones` : 'vacía'
             : '';
-          return <ServiceDayButton key={key} date={date} highlighted={weekend?.dates.has(key)} className="year-day" onClick={() => setSelected(key)}><span className={`yd-dot ${date.getDay() === 0 ? 'sunday' : 'saturday'}`} /><span className="yd-date">{DAYS[date.getDay()]?.slice(0,3)} {date.getDate()} {month.slice(0,3).toUpperCase()}</span>{auth.isAdmin && <><span className="yd-info">{scheduleInfo}</span><span className={`yd-badge ${service ? '' : 'empty'}`}>{scheduleBadge}</span></>}</ServiceDayButton>;
+          return <ServiceDayButton key={key} date={date} highlighted={weekend?.dates.has(key)} id={`year-day-${key}`} className="year-day" onClick={() => setSelected(key)}><span className={`yd-dot ${date.getDay() === 0 ? 'sunday' : 'saturday'}`} /><span className="yd-date">{DAYS[date.getDay()]?.slice(0,3)} {date.getDate()} {month.slice(0,3).toUpperCase()}</span>{auth.isAdmin && <><span className="yd-info">{scheduleInfo}</span><span className={`yd-badge ${service ? '' : 'empty'}`}>{scheduleBadge}</span></>}</ServiceDayButton>;
         })}</div></article>;
       })}</div></section>}
+      {jumpDate && <WeekendJump key={jumpDate} date={jumpDate} />}
       {!offline && ready && (tab === 'calendar' || tab === 'year') && (
         <p className="offline-ready" role="status">
           <CloudCheck size={16} aria-hidden="true" /> Listas publicadas disponibles sin conexión

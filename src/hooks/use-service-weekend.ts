@@ -25,8 +25,17 @@ export function serviceWeekend(now: Date) {
   return {
     period: { year, month },
     dates: new Set([key(sunday - 1), key(sunday)]),
+    mainDate: key(weekday === 0 ? sunday : sunday - 1),
     untilMidnight: 86_400_000 - elapsed,
   };
+}
+
+export function weekendDateForYear(weekend: ReturnType<typeof serviceWeekend> | null, year: number) {
+  if (!weekend) return;
+  const prefix = `${year}-`;
+  if (weekend.mainDate.startsWith(prefix)) return weekend.mainDate;
+  // A weekend can span two annual calendars.
+  return [...weekend.dates].find(date => date.startsWith(prefix));
 }
 
 export function useServiceWeekend() {
