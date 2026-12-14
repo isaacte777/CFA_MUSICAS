@@ -149,6 +149,7 @@
   backdrop-filter: none;
 }
 .main-nav-tabs { gap: 10px; }
+.main-nav-tabs .nav-wave, .nav-selection, .nav-short { display: none; }
 .nav-btn {
   border: 1px solid var(--header-border);
   border-radius: 8px;
@@ -280,7 +281,63 @@
   .brand-text h1 { font-size: 17px; }
   .brand-text p { display: none; }
   .main-nav { width: 100%; grid-column: auto; }
-  .main-nav-tabs { gap: 6px; }
+  .main-nav-tabs {
+    position: relative;
+    isolation: isolate;
+    gap: 0;
+    padding-block: 4px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, #303030, #252525);
+    box-shadow: inset 0 1px 0 #ffffff12, inset 0 0 0 1px #ffffff0a;
+  }
+  .nav-selection:not([hidden]) {
+    position: absolute;
+    display: block;
+    pointer-events: none;
+    inset: 4px auto 4px 0;
+    width: 25%;
+  }
+  .nav-selection::before {
+    content: "";
+    position: absolute;
+    inset: 0 3px;
+    border-radius: 14px;
+    background: linear-gradient(#fff, #e9e9e9);
+    box-shadow: 0 2px 6px #0004, inset 0 0 0 1px #fff9;
+  }
+  /* Keep labels legible even as the light selection slides across them. */
+  .main-nav-tabs .nav-btn {
+    min-height: 56px;
+    padding: 6px 0;
+    gap: 5px;
+    background: transparent;
+    border: 0;
+    border-radius: 14px;
+    box-shadow: none;
+    color: #f1f1f1;
+    mix-blend-mode: difference;
+    font-size: clamp(10px, 2.95vw, 12px);
+    letter-spacing: -.02em;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    transform: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .main-nav-tabs .nav-btn.active { color: white; }
+  .main-nav-tabs .nav-btn .icon {
+    width: 21px;
+    height: 21px;
+    opacity: 1;
+    stroke-width: 1.7;
+  }
+  .main-nav-tabs .nav-btn.active .icon { stroke-width: 2.1; }
+  .main-nav-tabs .nav-btn[aria-controls="tab-playback"] .icon:first-child { display: none; }
+  .main-nav-tabs .nav-wave { display: block; }
+  .app-header .main-nav-tabs .nav-btn:focus-visible {
+    outline: 2px solid white;
+    outline-offset: -4px;
+  }
   .nav-label { display: inline; }
   .nav-btn { flex-direction: column; min-height: 50px; padding: 6px 3px; gap: 4px; font-size: 11px; white-space: normal; line-height: 1.2; }
   .nav-btn .icon { width: 15px; height: 15px; }
@@ -392,6 +449,51 @@
   }
   .mobile-header-tools .admin-btn.message-btn:hover { background: var(--header-selected); }
   .mobile-header-tools .message-btn > span { display: none; }
+}
+@media (max-width: 430px) {
+  .main-nav-tabs [aria-controls="tab-year"] .nav-label { display: none; }
+  .main-nav-tabs .nav-short { display: inline; }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .nav-selection {
+    transition: transform 340ms cubic-bezier(.22, .85, .25, 1);
+  }
+  .main-nav-tabs .nav-btn { transition: scale 160ms ease-out; }
+  .main-nav-tabs .nav-btn:active { scale: .92; transition-duration: 70ms; }
+  .main-nav-tabs .active .icon { animation: nav-lift 380ms ease-out; }
+  .main-nav-tabs .active[aria-controls="tab-year"] .icon { animation-name: nav-grid; }
+  .main-nav-tabs .active[aria-controls="tab-repertorio"] .icon {
+    animation-name: nav-books;
+    transform-origin: 50% 90%;
+  }
+  .main-nav-tabs .active .nav-wave path {
+    transform-origin: center;
+    animation: nav-pulse 450ms ease-in-out;
+  }
+  .main-nav-tabs .nav-wave path:nth-child(even) { animation-delay: 75ms; }
+}
+@keyframes nav-grid {
+  from { transform: rotate(-90deg) scale(.82); }
+  to { transform: none; }
+}
+@keyframes nav-books {
+  0%, 100% { transform: none; }
+  35% { transform: rotate(-11deg); }
+  70% { transform: rotate(5deg); }
+}
+@keyframes nav-lift {
+  0% { transform: scale(.86); }
+  55% { transform: translateY(-2px) scale(1.1); }
+  100% { transform: none; }
+}
+@keyframes nav-pulse {
+  0%, 100% { transform: scaleY(1); }
+  35% { transform: scaleY(.4); }
+  65% { transform: scaleY(1.12); }
+}
+@media (max-width: 760px) and (forced-colors: active) {
+  .main-nav-tabs .nav-btn { mix-blend-mode: normal; }
+  .main-nav-tabs .nav-btn.active { border: 2px solid Highlight; }
 }
 @media (prefers-reduced-motion: reduce) {
   .header-actions, .mobile-tools-toggle .icon { transition: none; }
