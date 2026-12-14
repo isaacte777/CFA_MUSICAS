@@ -185,7 +185,7 @@ function Index() {
       <SourceButton className="arrow-btn" aria-label="Anterior" onClick={() => move(-1)}><ChevronLeft className="icon" /></SourceButton>
       <div key={`${period.year}-${period.month}`} className="period-label">{tab !== 'year' && <span className="period-month">{MONTHS[period.month]}</span>}<span className="period-year">{period.year}</span></div>
       <SourceButton className="arrow-btn" aria-label="Siguiente" onClick={() => move(1)}><ChevronRight className="icon" /></SourceButton><SourceButton className="today-btn" onClick={today}><Clock className="icon" />Hoy</SourceButton>
-    </div><div className="legend"><span className="legend-item"><i className="dot sunday" />Domingo</span><span className="legend-item"><i className="dot saturday" />Sábado</span><span className="legend-item"><i className="dot filled" />Con lista cargada</span></div></div></div>}
+    </div><div className="legend"><span className="legend-item"><i className="dot sunday" />Domingo</span><span className="legend-item"><i className="dot saturday" />Sábado</span><span className="legend-item"><Check className="legend-check" aria-hidden="true" />Con lista cargada</span></div></div></div>}
     <main className="app-main">
       {auth.isAdmin && (tab === 'calendar' || tab === 'year') && <>
         <div className="calendar-admin-bar">
@@ -200,14 +200,25 @@ function Index() {
         {hidePastError && <p className="form-error" role="alert">{hidePastError}</p>}
         {hidePastMessage && <p className="form-success" role="status">{hidePastMessage}</p>}
       </>}
-      {tab === 'calendar' && <section key={`c-${period.year}-${period.month}`} id="tab-calendar" className="tab-panel active" role="tabpanel"><div className="cal-month-heading"><h2>{MONTHS[period.month]}</h2><span>{weekendDateCount} {weekendDateCount === 1 ? 'fecha' : 'fechas'}</span></div><div className="cal-filter-bar"><div className="day-toggle" role="group" aria-label="Filtrar por día"><SourceButton className={`filter-btn primary ${dayFilter === 'sunday' ? 'active' : ''}`} aria-pressed={dayFilter === 'sunday'} onClick={() => setDayFilter('sunday')}><span className="dot sunday" />Domingos</SourceButton><SourceButton className={`filter-btn ${dayFilter === 'saturday' ? 'active' : ''}`} aria-pressed={dayFilter === 'saturday'} onClick={() => setDayFilter('saturday')}><span className="dot saturday" />Sábados</SourceButton></div></div>
+      {tab === 'calendar' && <section key={`c-${period.year}-${period.month}`} id="tab-calendar" className="tab-panel active" role="tabpanel"><div className="cal-toolbar"><div className="cal-month-heading"><h2>Servicios del mes</h2><span>{weekendDateCount} {weekendDateCount === 1 ? 'fecha' : 'fechas'}</span></div><div className="cal-filter-bar"><div className="day-toggle" role="group" aria-label="Filtrar por día"><SourceButton className={`filter-btn ${dayFilter === 'sunday' ? 'active' : ''}`} aria-pressed={dayFilter === 'sunday'} onClick={() => setDayFilter('sunday')}><span className="dot sunday" />Domingos</SourceButton><SourceButton className={`filter-btn ${dayFilter === 'saturday' ? 'active' : ''}`} aria-pressed={dayFilter === 'saturday'} onClick={() => setDayFilter('saturday')}><span className="dot saturday" />Sábados</SourceButton></div></div></div>
         <div className="calendar-grid">{filtered.map(date => {
           const key = dateKey(date), service = services[key], songs = serviceSongs(service), dow = date.getDay() === 0 ? 'sunday' : 'saturday';
           const published = isServicePublished(service);
           const showSchedule = auth.isAdmin || published;
           const showStatus = Boolean(service && (auth.isAdmin || published));
           const leads = showSchedule ? [...new Set(songs.map(s => s.lead).filter(Boolean))] : [];
-          return <SourceButton key={key} className={`cal-cell day ${dow}`} aria-label={longDate(date)} onClick={() => setSelected(key)}><div className="cal-day-heading"><span className="cal-daynum">{date.getDate()}</span><span className={`cal-day-title ${dow}`}>{DAYS[date.getDay()]} · {date.getDate()} de {MONTHS[period.month]}</span>{showStatus && <span className="cal-loaded-indicator" title="Lista cargada"><Check className="icon" /></span>}</div>{showStatus && <span className="cal-loaded-label">Lista cargada</span>}{auth.isAdmin ? service ? <div className="cal-preview"><strong>{songs.length} canciones</strong>{leads.slice(0,3).join(' · ')}</div> : <div className="cal-empty-note">Sin lista todavía</div> : null}</SourceButton>;
+          return <SourceButton key={key} className={`cal-cell day ${dow}`} aria-label={longDate(date)} onClick={() => setSelected(key)}>
+            <span className="cal-day-heading">
+              <span className="cal-daynum">{date.getDate()}</span>
+              <span className="cal-day-title">{DAYS[date.getDay()]}<small>{MONTHS[period.month]} {period.year}</small></span>
+              <ChevronRight className="icon cal-open" aria-hidden="true" />
+            </span>
+            <span className="cal-status">
+              {showStatus ? <span className="cal-loaded-label"><Check className="icon" />Lista cargada</span> : <span className="cal-empty-note">Sin lista todavía</span>}
+              {auth.isAdmin && service && <span className="cal-count">{songs.length} {songs.length === 1 ? 'canción' : 'canciones'}</span>}
+            </span>
+            {auth.isAdmin && leads.length > 0 && <span className="cal-preview">{leads.slice(0,3).join(' · ')}</span>}
+          </SourceButton>;
         })}</div>
         <div className="cal-mobile-list" aria-label="Fines de semana del mes">{filtered.map(date => {
           const key = dateKey(date), service = services[key], songs = serviceSongs(service), dow = date.getDay() === 0 ? 'sunday' : 'saturday';
@@ -216,7 +227,7 @@ function Index() {
           const summary = auth.isAdmin
             ? service ? `${songs.length} canciones · ${songs.slice(0,2).map(s => s.name).join(' · ')}` : 'Sin lista todavía'
             : null;
-          return <SourceButton key={key} className={`m-day ${showStatus ? 'has-list' : ''}`} aria-label={longDate(date)} onClick={() => setSelected(key)}><span className="m-day-num">{date.getDate()}</span><span className="m-day-info"><span className={`m-day-dow ${dow}`}>{DAYS[date.getDay()]} · {date.getDate()} de {MONTHS[period.month]}</span>{summary && <span className="m-day-sub">{summary}</span>}</span><span className={`m-day-status ${showStatus ? 'ok' : ''}`}>{showStatus ? <Check className="icon" /> : <ChevronRight className="icon" />}</span></SourceButton>;
+          return <SourceButton key={key} className={`m-day ${showStatus ? 'has-list' : ''}`} aria-label={longDate(date)} onClick={() => setSelected(key)}><span className="m-day-num">{date.getDate()}</span><span className="m-day-info"><span className={`m-day-dow ${dow}`}>{DAYS[date.getDay()]} · {MONTHS[period.month]}</span><span className="m-day-sub">{summary ?? (showStatus ? 'Lista cargada' : 'Sin lista todavía')}</span></span><span className={`m-day-status ${showStatus ? 'ok' : ''}`}>{showStatus ? <Check className="icon" /> : <ChevronRight className="icon" />}</span></SourceButton>;
         })}</div>{!filtered.length && <p className="hint">No hay servicios que coincidan con los filtros seleccionados.</p>}
       </section>}
       {tab === 'year' && <section key={`y-${period.year}`} id="tab-year" className="tab-panel active" role="tabpanel"><div className="year-grid">{MONTHS.map((month,m) => {

@@ -94,7 +94,7 @@
 .mini-text strong, .mini-text small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mini-text small { opacity: .7; }
 .mini-eq { display: flex; gap: 3px; align-items: flex-end; height: 18px; flex: none; }
-.mini-eq i { width: 3px; height: 6px; background: var(--song-go, #2aa); border-radius: 2px; animation: eq 1s ease-in-out infinite; }
+.mini-eq i { width: 3px; height: 6px; background: var(--song-go, var(--ink)); border-radius: 2px; animation: eq 1s ease-in-out infinite; }
 .mini-eq i:nth-child(2) { animation-delay: -.3s; } .mini-eq i:nth-child(3) { animation-delay: -.6s; } .mini-eq i:nth-child(4) { animation-delay: -.15s; }
 @keyframes eq { 0%, 100% { height: 4px; } 50% { height: 18px; } }
 @keyframes miniIn { from { opacity: .4; transform: scale(.96); } to { opacity: 1; transform: none; } }
@@ -119,7 +119,7 @@
 }
 
 
-/* Blue header, neutral controls and separate navigation/tool groups. */
+/* Graphite header, neutral controls and separate navigation/tool groups. */
 .app-header {
   background: var(--navy);
   color: var(--header-foreground);
@@ -256,8 +256,15 @@
   .header-actions { gap: 5px; }
   .header-tools { gap: 4px; }
   .brand-text p { display: none; }
-  .nav-btn { gap: 0; padding: 8px 4px; }
-  .nav-label { display: none; }
+  .main-nav-tabs { gap: 6px; }
+  .nav-btn { flex-direction: column; gap: 4px; padding: 6px 3px; font-size: 11px; line-height: 1.2; }
+}
+@media (min-width: 761px) and (max-width: 940px) {
+  .header-inner:has(.church-switcher, .admin-actions) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand actions" "nav nav";
+  }
+  .header-inner:has(.church-switcher, .admin-actions) .nav-btn { flex-direction: row; }
 }
 @media (max-width: 760px) {
   .header-inner {

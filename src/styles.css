@@ -75,73 +75,73 @@
 :root {
   --radius: 0.625rem;
   --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
+  --foreground: oklch(0.129 0 0);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
+  --card-foreground: oklch(0.129 0 0);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
+  --popover-foreground: oklch(0.129 0 0);
+  --primary: oklch(0.208 0 0);
+  --primary-foreground: oklch(0.984 0 0);
+  --secondary: oklch(0.968 0 0);
+  --secondary-foreground: oklch(0.208 0 0);
+  --muted: oklch(0.968 0 0);
+  --muted-foreground: oklch(0.554 0 0);
+  --accent: oklch(0.968 0 0);
+  --accent-foreground: oklch(0.208 0 0);
+  --destructive: oklch(0.577 0 0);
+  --destructive-foreground: oklch(0.984 0 0);
+  --border: oklch(0.929 0 0);
+  --input: oklch(0.929 0 0);
+  --ring: oklch(0.704 0 0);
+  --chart-1: oklch(0.646 0 0);
+  --chart-2: oklch(0.6 0 0);
+  --chart-3: oklch(0.398 0 0);
+  --chart-4: oklch(0.828 0 0);
+  --chart-5: oklch(0.769 0 0);
+  --sidebar: oklch(0.984 0 0);
+  --sidebar-foreground: oklch(0.129 0 0);
+  --sidebar-primary: oklch(0.208 0 0);
+  --sidebar-primary-foreground: oklch(0.984 0 0);
+  --sidebar-accent: oklch(0.968 0 0);
+  --sidebar-accent-foreground: oklch(0.208 0 0);
+  --sidebar-border: oklch(0.929 0 0);
+  --sidebar-ring: oklch(0.704 0 0);
 }
 
 .dark {
   color-scheme: dark;
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
+  --background: oklch(0.129 0 0);
+  --foreground: oklch(0.984 0 0);
+  --card: oklch(0.208 0 0);
+  --card-foreground: oklch(0.984 0 0);
+  --popover: oklch(0.208 0 0);
+  --popover-foreground: oklch(0.984 0 0);
+  --primary: oklch(0.929 0 0);
+  --primary-foreground: oklch(0.208 0 0);
+  --secondary: oklch(0.279 0 0);
+  --secondary-foreground: oklch(0.984 0 0);
+  --muted: oklch(0.279 0 0);
+  --muted-foreground: oklch(0.704 0 0);
+  --accent: oklch(0.279 0 0);
+  --accent-foreground: oklch(0.984 0 0);
+  --destructive: oklch(0.704 0 0);
+  --destructive-foreground: oklch(0.984 0 0);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
+  --ring: oklch(0.551 0 0);
+  --chart-1: oklch(0.488 0 0);
+  --chart-2: oklch(0.696 0 0);
+  --chart-3: oklch(0.769 0 0);
+  --chart-4: oklch(0.627 0 0);
+  --chart-5: oklch(0.645 0 0);
+  --sidebar: oklch(0.208 0 0);
+  --sidebar-foreground: oklch(0.984 0 0);
+  --sidebar-primary: oklch(0.488 0 0);
+  --sidebar-primary-foreground: oklch(0.984 0 0);
+  --sidebar-accent: oklch(0.279 0 0);
+  --sidebar-accent-foreground: oklch(0.984 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
+  --sidebar-ring: oklch(0.551 0 0);
 }
 
 @layer base {
@@ -155,106 +155,106 @@
   }
 }
 
-/* CFA source palette, retained during repository migration. */
+/* CFA neutral palette. Preserve lightness and alpha across surfaces. */
 :root {
-  --source-tone-1: oklch(0.20041 0.01918 266.022);
-  --source-tone-2: oklch(0.38832 0.02453 260.107);
-  --source-tone-3: oklch(0.60436 0.02190 260.157);
-  --source-tone-4: oklch(0.74947 0.01715 262.736);
-  --source-tone-5: oklch(1.00000 0.00000 89.876);
-  --source-tone-6: oklch(0.97295 0.00287 264.542);
-  --source-tone-7: oklch(0.94873 0.00578 264.532);
-  --source-tone-8: oklch(0.92711 0.00749 260.732);
-  --source-tone-9: oklch(0.87813 0.01055 261.787);
-  --source-tone-10: oklch(0.24731 0.02048 264.095);
-  --source-tone-11: oklch(0.25143 0.05012 265.035);
-  --source-tone-12: oklch(0.29863 0.06308 265.408);
-  --source-tone-13: oklch(0.36512 0.07522 264.206);
-  --source-tone-14: oklch(0.49060 0.12831 258.661);
-  --source-tone-15: oklch(0.95577 0.01540 257.197);
-  --source-tone-16: oklch(0.88042 0.03621 257.393);
-  --source-tone-17: oklch(0.43501 0.11404 260.567);
-  --source-tone-18: oklch(0.46448 0.04575 297.692);
-  --source-tone-19: oklch(0.49121 0.08135 161.542);
-  --source-tone-20: oklch(0.95123 0.01410 162.469);
-  --source-tone-21: oklch(0.49260 0.13597 23.520);
-  --source-tone-22: oklch(0.95385 0.01528 22.399);
-  --source-tone-23: oklch(0.59802 0.10074 86.403);
-  --source-tone-24: oklch(0.20041 0.01918 266.022 / 0.05);
-  --source-tone-25: oklch(0.20041 0.01918 266.022 / 0.07);
-  --source-tone-26: oklch(0.20041 0.01918 266.022 / 0.22);
-  --source-tone-27: oklch(0.97276 0.00574 264.533);
-  --source-tone-28: oklch(1.00000 0.00000 89.876 / 0.08);
-  --source-tone-29: oklch(0.20041 0.01918 266.022 / 0.18);
-  --source-tone-30: oklch(0.97893 0.00287 264.542);
-  --source-tone-31: oklch(0.20041 0.01918 266.022 / 0.1);
-  --source-tone-32: oklch(1.00000 0.00000 89.876);
-  --source-tone-33: oklch(0.97276 0.00574 264.533 / 0.55);
-  --source-tone-34: oklch(1.00000 0.00000 89.876 / 0.07);
-  --source-tone-35: oklch(0.97276 0.00574 264.533 / 0.72);
-  --source-tone-36: oklch(1.00000 0.00000 89.876 / 0.1);
-  --source-tone-37: oklch(1.00000 0.00000 89.876 / 0.22);
-  --source-tone-38: oklch(0.97276 0.00574 264.533 / 0.9);
-  --source-tone-39: oklch(1.00000 0.00000 89.876 / 0.4);
-  --source-tone-40: oklch(0.94095 0.01561 86.426);
-  --source-tone-41: oklch(0.41803 0.06570 86.929);
-  --source-tone-42: oklch(1.00000 0.00000 89.876 / 0.5);
-  --source-tone-43: oklch(0.20041 0.01918 266.022 / 0.15);
-  --source-tone-44: oklch(0.55102 0.02336 264.364);
-  --source-tone-45: oklch(0.48820 0.21717 264.376);
-  --source-tone-46: oklch(0.54615 0.21521 262.881);
-  --source-tone-47: oklch(0.54615 0.21521 262.881 / 0.05);
-  --source-tone-48: oklch(0.54134 0.24659 293.009);
-  --source-tone-49: oklch(0.54134 0.24659 293.009 / 0.05);
-  --source-tone-50: oklch(0.00000 0.00000 0.000 / 0.05);
-  --source-tone-51: oklch(0.49121 0.08135 161.542 / 0.14);
-  --source-tone-52: oklch(0.98789 0.00286 264.542);
-  --source-tone-53: oklch(0.49121 0.08135 161.542 / 0.22);
-  --source-tone-54: oklch(0.97276 0.00574 264.533 / 0.6);
-  --source-tone-55: oklch(1.00000 0.00000 89.876 / 0.14);
-  --source-tone-56: oklch(0.49121 0.08135 161.542 / 0.25);
-  --source-tone-57: oklch(0.88954 0.03150 22.642);
-  --source-tone-58: oklch(0.49060 0.12831 258.661 / 0.12);
-  --source-tone-59: oklch(0.25143 0.05012 265.035 / 0.2);
-  --source-tone-60: oklch(0.91958 0.02671 23.371);
-  --source-tone-61: oklch(0.82266 0.05360 22.645);
-  --source-tone-62: oklch(0.36609 0.01534 259.811);
-  --source-tone-63: oklch(0.30412 0.01384 261.709);
-  --source-tone-64: oklch(0.22979 0.01069 260.684);
-  --source-tone-65: oklch(0.93637 0.00458 258.325);
-  --source-tone-66: oklch(0.88137 0.00759 260.732);
-  --source-tone-67: oklch(1.00000 0.00000 89.876 / 0.12);
-  --source-tone-68: oklch(1.00000 0.00000 89.876 / 0.2);
-  --source-tone-69: oklch(0.84728 0.01065 261.787);
-  --source-tone-70: oklch(0.65450 0.01827 259.421);
-  --source-tone-71: oklch(0.00000 0.00000 0.000 / 0.28);
-  --source-tone-72: oklch(1.00000 0.00000 89.876 / 0.09);
-  --source-tone-73: oklch(1.00000 0.00000 89.876 / 0.04);
-  --source-tone-74: oklch(0.00000 0.00000 0.000 / 0.35);
-  --source-tone-75: oklch(0.00000 0.00000 0.000 / 0.4);
-  --source-tone-76: oklch(0.84418 0.01066 261.787);
-  --source-tone-77: oklch(0.21634 0.01331 258.369 / 0.92);
-  --source-tone-78: oklch(1.00000 0.00000 89.876 / 0.15);
-  --source-tone-79: oklch(1.00000 0.00000 89.876 / 0.25);
-  --source-tone-80: oklch(0.20041 0.01918 266.022 / 0.55);
-  --source-tone-81: oklch(0.27950 0.03685 260.031);
-  --source-tone-82: oklch(0.81713 0.02214 245.907);
-  --source-tone-83: oklch(0.37170 0.03916 257.287);
-  --source-tone-84: oklch(0.44553 0.03745 257.281);
-  --source-tone-85: oklch(0.49060 0.12831 258.661 / 0.13);
-  --source-tone-86: oklch(0.93324 0.02353 256.103);
-  --source-tone-87: oklch(0.94095 0.01561 86.426 / 0.12);
-  --source-tone-88: oklch(0.89680 0.03945 87.567);
-  --source-tone-89: oklch(0.94095 0.01561 86.426 / 0.28);
-  --source-tone-90: oklch(0.80273 0.07697 87.027);
-  --source-tone-91: oklch(1.00000 0.00000 89.876 / 0.18);
-  --source-tone-92: oklch(0.92678 0.01333 262.378);
-  --source-tone-93: oklch(1.00000 0.00000 89.876 / 0.16);
-  --source-tone-94: oklch(0.49260 0.13597 23.520 / 0.3);
-  --source-tone-95: oklch(0.85807 0.05047 21.234);
-  --source-tone-96: oklch(0.85807 0.05047 21.234 / 0.4);
-  --source-tone-97: oklch(0.20041 0.01918 266.022 / 0.75);
-  --source-tone-98: oklch(0.00000 0.00000 0.000);
+  --source-tone-1: oklch(0.21 0 0);
+  --source-tone-2: oklch(0.36 0 0);
+  --source-tone-3: oklch(0.49 0 0);
+  --source-tone-4: oklch(0.53 0 0);
+  --source-tone-5: oklch(1 0 0);
+  --source-tone-6: oklch(0.975 0 0);
+  --source-tone-7: oklch(0.945 0 0);
+  --source-tone-8: oklch(0.9 0 0);
+  --source-tone-9: oklch(0.82 0 0);
+  --source-tone-10: oklch(0.24731 0 0);
+  --source-tone-11: oklch(0.205 0 0);
+  --source-tone-12: oklch(0.263 0 0);
+  --source-tone-13: oklch(0.34 0 0);
+  --source-tone-14: oklch(0.3 0 0);
+  --source-tone-15: oklch(0.946 0 0);
+  --source-tone-16: oklch(0.82 0 0);
+  --source-tone-17: oklch(0.235 0 0);
+  --source-tone-18: oklch(0.46 0 0);
+  --source-tone-19: oklch(0.32 0 0);
+  --source-tone-20: oklch(0.946 0 0);
+  --source-tone-21: oklch(0.285 0 0);
+  --source-tone-22: oklch(0.942 0 0);
+  --source-tone-23: oklch(0.46 0 0);
+  --source-tone-24: oklch(0.20041 0 0 / 0.05);
+  --source-tone-25: oklch(0.20041 0 0 / 0.07);
+  --source-tone-26: oklch(0.20041 0 0 / 0.22);
+  --source-tone-27: oklch(0.97276 0 0);
+  --source-tone-28: oklch(1 0 0 / 0.08);
+  --source-tone-29: oklch(0.20041 0 0 / 0.18);
+  --source-tone-30: oklch(0.97893 0 0);
+  --source-tone-31: oklch(0.20041 0 0 / 0.1);
+  --source-tone-32: oklch(1 0 0);
+  --source-tone-33: oklch(0.97276 0 0 / 0.55);
+  --source-tone-34: oklch(1 0 0 / 0.07);
+  --source-tone-35: oklch(0.97276 0 0 / 0.72);
+  --source-tone-36: oklch(1 0 0 / 0.1);
+  --source-tone-37: oklch(1 0 0 / 0.22);
+  --source-tone-38: oklch(0.97276 0 0 / 0.9);
+  --source-tone-39: oklch(1 0 0 / 0.4);
+  --source-tone-40: oklch(0.94095 0 0);
+  --source-tone-41: oklch(0.41803 0 0);
+  --source-tone-42: oklch(1 0 0 / 0.5);
+  --source-tone-43: oklch(0.20041 0 0 / 0.15);
+  --source-tone-44: oklch(0.49 0 0);
+  --source-tone-45: oklch(0.235 0 0);
+  --source-tone-46: oklch(0.26 0 0);
+  --source-tone-47: oklch(0.54615 0 0 / 0.05);
+  --source-tone-48: oklch(0.52 0 0);
+  --source-tone-49: oklch(0.54134 0 0 / 0.05);
+  --source-tone-50: oklch(0 0 0 / 0.05);
+  --source-tone-51: oklch(0.49121 0 0 / 0.14);
+  --source-tone-52: oklch(0.98789 0 0);
+  --source-tone-53: oklch(0.49121 0 0 / 0.22);
+  --source-tone-54: oklch(0.97276 0 0 / 0.6);
+  --source-tone-55: oklch(1 0 0 / 0.14);
+  --source-tone-56: oklch(0.49121 0 0 / 0.25);
+  --source-tone-57: oklch(0.88954 0 0);
+  --source-tone-58: oklch(0.4906 0 0 / 0.12);
+  --source-tone-59: oklch(0.25143 0 0 / 0.2);
+  --source-tone-60: oklch(0.91958 0 0);
+  --source-tone-61: oklch(0.82266 0 0);
+  --source-tone-62: oklch(0.36609 0 0);
+  --source-tone-63: oklch(0.30412 0 0);
+  --source-tone-64: oklch(0.22979 0 0);
+  --source-tone-65: oklch(0.93637 0 0);
+  --source-tone-66: oklch(0.88137 0 0);
+  --source-tone-67: oklch(1 0 0 / 0.12);
+  --source-tone-68: oklch(1 0 0 / 0.2);
+  --source-tone-69: oklch(0.84728 0 0);
+  --source-tone-70: oklch(0.6545 0 0);
+  --source-tone-71: oklch(0 0 0 / 0.28);
+  --source-tone-72: oklch(1 0 0 / 0.09);
+  --source-tone-73: oklch(1 0 0 / 0.04);
+  --source-tone-74: oklch(0 0 0 / 0.35);
+  --source-tone-75: oklch(0 0 0 / 0.4);
+  --source-tone-76: oklch(0.84418 0 0);
+  --source-tone-77: oklch(0.21634 0 0 / 0.92);
+  --source-tone-78: oklch(1 0 0 / 0.15);
+  --source-tone-79: oklch(1 0 0 / 0.25);
+  --source-tone-80: oklch(0.20041 0 0 / 0.55);
+  --source-tone-81: oklch(0.2795 0 0);
+  --source-tone-82: oklch(0.81713 0 0);
+  --source-tone-83: oklch(0.3717 0 0);
+  --source-tone-84: oklch(0.44553 0 0);
+  --source-tone-85: oklch(0.4906 0 0 / 0.13);
+  --source-tone-86: oklch(0.93324 0 0);
+  --source-tone-87: oklch(0.94095 0 0 / 0.12);
+  --source-tone-88: oklch(0.8968 0 0);
+  --source-tone-89: oklch(0.94095 0 0 / 0.28);
+  --source-tone-90: oklch(0.80273 0 0);
+  --source-tone-91: oklch(1 0 0 / 0.18);
+  --source-tone-92: oklch(0.92678 0 0);
+  --source-tone-93: oklch(1 0 0 / 0.16);
+  --source-tone-94: oklch(0.4926 0 0 / 0.3);
+  --source-tone-95: oklch(0.85807 0 0);
+  --source-tone-96: oklch(0.85807 0 0 / 0.4);
+  --source-tone-97: oklch(0.20041 0 0 / 0.75);
+  --source-tone-98: oklch(0 0 0);
 }
 /* ═══════════════════════════════════════════════
    CFA Músicas · Calendario de Ministerio
@@ -262,15 +262,15 @@
    ═══════════════════════════════════════════════ */
 
 :root {
-  /* Neutral header controls on the existing blue background. */
+  /* Graphite header and navigation. */
   --header-foreground: oklch(0.98 0 0);
-  --header-muted: oklch(0.80 0 0);
+  --header-muted: oklch(0.8 0 0);
   --header-control: oklch(1 0 0 / 0.06);
   --header-hover: oklch(1 0 0 / 0.12);
-  --header-border: oklch(1 0 0 / 0.22);
+  --header-border: oklch(1 0 0 / 0.16);
   --header-selected: oklch(0.96 0 0);
   --header-selected-foreground: oklch(0.22 0 0);
-  --header-shadow: 0 8px 24px oklch(0 0 0 / 0.16);
+  --header-shadow: 0 3px 14px oklch(0 0 0 / 0.09);
 
   /* Paleta sobria y elegante */
   --ink: var(--source-tone-1);
@@ -324,6 +324,7 @@ body {
   font-family: var(--font);
   background: var(--canvas);
   color: var(--ink);
+  accent-color: var(--ink);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow-x: hidden;
@@ -602,9 +603,9 @@ code {
   border-bottom: 1px solid var(--line);
 }
 .sub-bar-inner {
-  max-width: 1360px;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 12px 28px;
+  padding: 12px 26px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -682,18 +683,8 @@ code {
 }
 .dot.sunday { background: var(--sunday); }
 .dot.saturday { background: var(--saturday); }
-.dot.filled {
-  background: transparent;
-  border: 1.5px solid var(--ok);
-  position: relative;
-}
-.dot.filled::after {
-  content: "";
-  position: absolute;
-  inset: 1.5px;
-  background: var(--ok);
-  border-radius: 50%;
-}
+.dot.saturday, .year-day .yd-dot.saturday { border-radius: 2px; }
+.legend-check { width: 14px; height: 14px; stroke-width: 2.5; color: var(--ink); }
 
 /* ─────────── MAIN / TABS ─────────── */
 .app-main {
@@ -720,92 +711,77 @@ code {
 .hint.center { text-align: center; }
 
 /* ─────────── CALENDARIO ─────────── */
-.cal-month-heading {
+.cal-toolbar, .cal-month-heading {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: 12px;
-  margin-bottom: 12px;
 }
+.cal-toolbar { justify-content: space-between; margin-bottom: 18px; flex-wrap: wrap; }
 .cal-month-heading h2 {
   margin: 0;
   color: var(--ink);
-  font-size: 18px;
+  font-size: clamp(20px, 2vw, 25px);
+  letter-spacing: -.035em;
   font-weight: 700;
 }
 .cal-month-heading span {
-  color: var(--ink-3);
-  font-size: 13px;
+  color: var(--ink-2);
+  font-size: 12px;
   font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 18px;
+  background: var(--canvas-2);
 }
-.cal-filter-bar {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 20px;
-}
-/* Segmented day toggle: Domingo (primary) | Sábado */
 .day-toggle {
-  display: inline-flex;
-  gap: 4px;
-  padding: 5px;
-  background: var(--line);
-  border-radius: 999px;
-  box-shadow: inset 0 1px 2px var(--source-tone-29);
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  background: var(--canvas-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
 }
 .filter-btn {
-  background: var(--paper);
+  background: transparent;
   border: none;
-  color: var(--ink-3);
-  padding: 9px 26px;
-  border-radius: 999px;
-  font-size: 14px;
+  color: var(--ink-2);
+  padding: 9px 18px;
+  border-radius: 9px;
+  font-size: 13px;
   font-weight: 600;
-  cursor: pointer;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
   white-space: nowrap;
 }
-.filter-btn:hover {
-  color: var(--ink-2);
-}
-.filter-btn:active {
-  transform: scale(0.97);
-}
+.filter-btn:hover { background: var(--paper); }
 .filter-btn.active {
   background: var(--navy);
-  color: var(--source-tone-32);
-  box-shadow: 0 3px 10px var(--source-tone-26);
+  color: var(--paper);
+  box-shadow: 0 2px 6px var(--source-tone-25);
 }
-.filter-btn .dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  display: inline-block;
-  flex: none;
-}
-.filter-btn .dot.saturday { background: var(--source-tone-44); }
-.filter-btn .dot.sunday { background: var(--source-tone-45); }
-.filter-btn.active .dot.saturday, .filter-btn.active .dot.sunday { background: var(--source-tone-32); }
-/* Domingo es el botón principal: se mantiene destacado como tal */
-.filter-btn.primary {
-  font-weight: 700;
-  letter-spacing: 0.01em;
-}
-.filter-btn.primary:not(.active) {
-  color: var(--navy);
-  box-shadow: inset 0 0 0 1.5px var(--navy);
-}
-.filter-btn.primary:not(.active):hover {
-  color: var(--navy-2);
-  box-shadow: inset 0 0 0 1.5px var(--navy-2);
+.filter-btn .dot { flex: none; background: currentColor; box-shadow: none; }
+@media (max-width: 640px) {
+  .cal-toolbar { flex-direction: column; align-items: stretch; margin-bottom: 12px; }
+  .cal-month-heading { justify-content: space-between; }
+  .day-toggle .filter-btn { flex: 1; min-width: 0; padding-inline: 6px; }
 }
 
 .calendar-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+}
+@media (min-width: 980px) {
+  .calendar-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 780px) and (max-width: 1219px) {
+  .calendar-grid:has(> :nth-child(5)) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .calendar-grid:has(> :nth-child(5)) > .day { grid-column: span 2; }
+  .calendar-grid:has(> :nth-child(5)) > .day:nth-child(n+4) { grid-column: span 3; }
+}
+@media (min-width: 1220px) {
+  .calendar-grid:has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 .cal-weekday {
   text-align: center;
@@ -837,80 +813,90 @@ code {
   transform: translateY(-3px);
 }
 
-.cal-day-heading {
+.cal-cell.day {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 18px;
+  gap: 0;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  box-shadow: var(--shadow-xs);
+}
+.cal-day-heading, .cal-status {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
-.cal-daynum {
-  font-family: var(--font-display);
-  flex: 0 0 42px;
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1;
+.cal-daynum, .m-day .m-day-num {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  background: var(--navy);
+  color: var(--paper);
+  border-radius: 12px;
+  font: 650 22px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.045em;
+}
+.cal-cell.saturday .cal-daynum, .m-day:has(.saturday) .m-day-num {
+  background: var(--canvas-2);
   color: var(--ink);
-  text-align: center;
 }
 .cal-day-title {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  color: var(--ink-2);
-  font-size: 12.5px;
+  font-size: 15px;
   font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.4;
+  color: var(--ink);
 }
-.cal-day-title.sunday { color: var(--sunday); }
-.cal-day-title.saturday { color: var(--saturday); }
-.cal-loaded-indicator {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-.cal-loaded-indicator .icon { width: 15px; height: 15px; }
-.cal-loaded-label {
+.cal-day-title small {
   display: block;
-  margin-top: 8px;
-  color: var(--ok);
-  font-size: 12px;
-  font-weight: 600;
-}
-.cal-cell.sunday {
-  border-left: 5px solid var(--source-tone-46);
-  background: linear-gradient(135deg, var(--source-tone-47) 0%, var(--paper) 45%);
-}
-.cal-cell.saturday {
-  border-left: 5px solid var(--source-tone-48);
-  background: linear-gradient(135deg, var(--source-tone-49) 0%, var(--paper) 45%);
-}
-
-.cal-preview {
-  margin-top: 10px;
-  font-size: 11.5px;
   color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 500;
+}
+.cal-open { color: var(--ink-3); }
+.cal-status {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.cal-loaded-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.cal-loaded-label .icon, .m-day .m-day-status.ok {
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+}
+.cal-loaded-label .icon { width: 17px; height: 17px; padding: 3px; stroke-width: 3; }
+.cal-count, .cal-empty-note, .cal-preview {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.cal-preview {
+  display: block;
+  margin-top: 9px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
   line-height: 1.5;
 }
-.cal-preview strong {
-  color: var(--ink-2);
-  display: block;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0;
-  margin-bottom: 1px;
-}
-.cal-empty-note {
-  margin-top: 10px;
-  font-size: 11px;
-  color: var(--ink-4);
-  font-style: italic;
-}
+
 .cal-filled-mark {
   position: absolute;
   top: 14px;
@@ -1091,7 +1077,7 @@ code {
   font-weight: 700;
   letter-spacing: 0.02em;
   /* Título claramente distinguido del fondo navy: blanco cálido + sombra suave */
-  color: oklch(0.985 0.012 75);
+  color: oklch(0.985 0 0);
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
   overflow-wrap: anywhere;
 }
@@ -1101,7 +1087,7 @@ code {
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: oklch(0.97 0.008 264);
+  color: oklch(0.97 0 0);
   background: rgb(255 255 255 / 0.14);
   border: 1px solid rgb(255 255 255 / 0.22);
   padding: 4px 10px;
@@ -1936,18 +1922,6 @@ code {
   border-top: 1px solid var(--line);
   position: relative;
 }
-/* Acento superior navy central: da elegancia y une el footer al contenido */
-.app-footer::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 56px;
-  height: 2px;
-  background: var(--navy);
-  border-radius: 0 0 2px 2px;
-}
 .footer-mark {
   width: 34px;
   height: 34px;
@@ -1985,16 +1959,8 @@ code {
   min-height: 68px;
 }
 .m-day:active { transform: scale(0.985); background: var(--source-tone-52); }
-.m-day.has-list { border-color: var(--accent-line); }
-.m-day-num {
-  font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1;
-  min-width: 42px;
-  text-align: center;
-  color: var(--ink);
-}
+.m-day.has-list { box-shadow: var(--shadow-xs); }
+
 .m-day-info { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .m-day-dow {
   font-size: 12.5px;
@@ -2022,7 +1988,7 @@ code {
   flex-shrink: 0;
 }
 .m-day-status .icon { width: 15px; height: 15px; }
-.m-day-status.ok { background: var(--ok-soft); color: var(--ok); }
+
 
 /* ─────────── RESPONSIVE ─────────── */
 
@@ -2066,7 +2032,7 @@ code {
 
   .calendar-grid { gap: 7px; }
   .cal-cell { min-height: 96px; padding: 9px 10px; }
-  .cal-preview { display: none; }
+  .cal-cell.day { padding: 14px; }
   .cal-daynum { font-size: 18px; }
 
   /* La planilla NUNCA cambia de disposición: siempre layout escritorio */
@@ -2327,7 +2293,6 @@ code {
   .today-btn { padding: 8px 10px; font-size: 12px; }
 
   .m-day { padding: 12px 13px; gap: 11px; }
-  .m-day-num { font-size: 23px; min-width: 36px; }
   .m-day-dow { font-size: 12px; }
 
   /* Planilla: sin cambios de layout (misma disposición siempre) */
@@ -2366,7 +2331,6 @@ code {
   .period-label { flex-direction: column; align-items: center; gap: 2px; min-width: 90px; }
   .app-main { padding: 12px 10px 26px; }
   .settings-card { padding: 18px 13px; }
-  .m-day-num { font-size: 21px; min-width: 32px; }
 
   /* Año: todo muy compacto, sin desbordes */
   .year-grid { gap: 12px; }
@@ -2447,7 +2411,6 @@ code {
 :root { --background: var(--canvas); --foreground: var(--ink); --primary: var(--navy); --primary-foreground: var(--paper); --muted: var(--canvas-2); --muted-foreground: var(--ink-3); --border: var(--line); --ring: var(--accent); --card: var(--paper); --card-foreground: var(--ink); --font-sans: var(--font); }
 
 /* React controls retain the imported source layout. */
-.cal-cell.day { display: block; text-align: left; white-space: normal; width: 100%; }
 .m-day { justify-content: flex-start; white-space: normal; }
 .month-item-head { width: 100%; border: 0; background: transparent; text-align: left; justify-content: flex-start; white-space: normal; }
 .year-day { width: 100%; background: transparent; text-align: left; justify-content: flex-start; }
@@ -2466,7 +2429,7 @@ code {
 
 /* Planilla estilo hoja de cálculo (referencia calendario-cfa) */
 .pdf-page.cfa-sheet { width: 960px; border-radius: 0; overflow: visible; background: var(--paper); padding: 0; font-family: Arial, Helvetica, sans-serif; color: var(--source-tone-81); border: 1px solid var(--source-tone-81); }
-.cfa-sheet { --cfa-line: 1px solid var(--source-tone-81); --cfa-teal: oklch(0.75 0.035 210); }
+.cfa-sheet { --cfa-line: 1px solid var(--source-tone-81); --cfa-teal: oklch(0.75 0 0); }
 .cfa-head { background: var(--cfa-teal); display: grid; grid-template-columns: 31% 1fr 31%; align-items: center; min-height: 68px; border-bottom: var(--cfa-line); }
 .cfa-logo { height: 40px; width: auto; justify-self: center; mix-blend-mode: multiply; }
 .cfa-title { text-align: center; font-weight: 700; font-size: 16px; }
@@ -2584,7 +2547,7 @@ code {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: oklch(0.25 0.02 230 / 0.55);
+  background: oklch(0.25 0 0 / 0.55);
   backdrop-filter: blur(2px);
 }
 .ed-modal {
@@ -2824,7 +2787,7 @@ code {
 @media print, (prefers-reduced-motion: reduce) { .tab-panel.active, .period-label { animation: none !important; } }
 
 /* Link "Escuchar" de cada canción */
-:root { --song-go: oklch(0.45 0.07 210); }
+:root { --song-go: oklch(0.45 0 0); }
 .ed-song .ed-link { grid-column: 1 / -2; }
 @media (max-width: 860px) { .ed-song .ed-link { grid-column: 1 / -1; } }
 .cfa-song { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -2854,7 +2817,7 @@ code {
 .church-page h4 { margin-top: 20px; font-size: 14px; }
 .church-page p { margin: 7px 0 0; color: var(--ink-3); font-size: 14px; line-height: 1.55; }
 .church-page-head a { color: var(--accent); font-size: 13px; font-weight: 700; text-decoration: none; }
-.church-card, .church-subcard { min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); box-shadow: 0 10px 28px rgb(20 30 44 / 5%); }
+.church-card, .church-subcard { min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); box-shadow: 0 10px 28px oklch(0 0 0 / 5%); }
 .church-card + .church-card { margin-top: 18px; }
 .church-form { display: grid; grid-template-columns: minmax(0,1fr); gap: 9px; margin-top: 16px; }
 .church-form label, .church-inline-form label { color: var(--ink-2); font-size: 13px; font-weight: 700; }
@@ -2904,9 +2867,9 @@ code {
 
 /* Administration controls share the imported palette and typography. */
 :root {
-  --editor-heading: oklch(0.75 0.035 210);
+  --editor-heading: oklch(0.75 0 0);
   --google-background: oklch(1 0 0);
-  --google-border: oklch(0.56 0.005 150);
+  --google-border: oklch(0.56 0 0);
   --google-foreground: oklch(0.24 0 0);
 }
 .calendar-admin-bar { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 16px; margin-bottom: 22px; }
@@ -2935,7 +2898,7 @@ code {
 .google-sign-in { color: var(--google-foreground); background: var(--google-background); border: 1px solid var(--google-border); }
 .google-sign-in svg, .social-button svg { width: 18px; height: 18px; flex-shrink: 0; }
 .form-error, .form-success { margin-top: 14px !important; padding: 10px 12px; border-radius: 8px; text-align: left; overflow-wrap: anywhere; }
-.form-error { background: var(--danger-soft); color: var(--danger) !important; }
+.form-error { border-inline-start: 3px solid var(--danger); background: var(--danger-soft); color: var(--danger) !important; }
 .form-success { background: var(--ok-soft); color: var(--ok) !important; }
 .account-email { margin: 10px 0 16px !important; overflow-wrap: anywhere; }
 .account-note { margin: 20px 0 !important; }
@@ -3509,6 +3472,10 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .music-assistant-form button:disabled { opacity: .5; cursor: not-allowed; }
 .music-assistant-privacy { margin: 0; padding: 0 14px 12px; color: var(--ink-4); font-size: 10.5px; line-height: 1.4; }
 @media (max-width: 640px) {
+  body:has(.music-assistant-toggle) .app-footer {
+    padding-inline: 74px;
+    text-wrap: balance;
+  }
   .music-assistant-toggle { right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); width: 52px; height: 52px; }
   .music-assistant-panel {
     right: 10px;
