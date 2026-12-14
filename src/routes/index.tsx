@@ -233,7 +233,7 @@ function Index() {
         })}</div></article>;
       })}</div></section>}
       {tab === 'repertorio' && <section id="tab-repertorio" className="tab-panel active" role="tabpanel"><RepertorioContent inline activeTab={repertoireTab} onActiveTabChange={setRepertoireTab} /></section>}
-      {tab === 'playback' && <section id="tab-playback" className="tab-panel active" role="tabpanel"><PlaybackPanel inline /></section>}
+      {tab === 'playback' && <section id="tab-playback" className="tab-panel active" role="tabpanel"><PlaybackPanel inline year={period.year} /></section>}
       {tab === 'churches' && <section id="tab-churches" className="tab-panel active" role="tabpanel"><ChurchesPage inline /></section>}
       <MusicAssistant key={assistantKey} memoryKey={assistantKey} rows={rows} year={period.year} />
     </main>

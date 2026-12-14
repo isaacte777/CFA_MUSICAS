@@ -165,7 +165,7 @@ export function PlaybackAccess({ children, musicianChildren }: { children: React
 
         <form className="pb-access-form" onSubmit={submitPin}>
           <label htmlFor="playback-access-pin">Código de acceso para músicos</label>
-          <p className="pb-access-hint">Ingresa el código de 7 dígitos para mostrar solo los controles.</p>
+          <p className="pb-access-hint">Ingresa el código de 7 dígitos para abrir tu monitor y ensayar con secuencias.</p>
           <div className="pb-access-pin-row">
             <input
               id="playback-access-pin"
