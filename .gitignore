@@ -48,3 +48,6 @@ test-results/
 # Python
 **/__pycache__/
 *.pyc
+
+# Hossana project files
+hossana_project/
