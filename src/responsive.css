@@ -565,6 +565,7 @@
 }
 @media (max-width: 350px) {
   body:has(.section-dock) .app-footer { gap: 8px; }
+  body:has(.section-dock) .app-footer p { letter-spacing: -.012em; }
   body:has(.section-dock) .footer-mark { width: 32px; height: 32px; }
 }
 @media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
