@@ -2429,7 +2429,14 @@ code {
 
 /* Planilla estilo hoja de cálculo (referencia calendario-cfa) */
 .pdf-page.cfa-sheet { width: 960px; border-radius: 0; overflow: visible; background: var(--paper); padding: 0; font-family: Arial, Helvetica, sans-serif; color: var(--source-tone-81); border: 1px solid var(--source-tone-81); }
-.cfa-sheet { --cfa-line: 1px solid var(--source-tone-81); --cfa-teal: oklch(0.75 0 0); }
+.cfa-sheet {
+  /* Paleta original de la planilla, independiente del tema de la página. */
+  --source-tone-81: oklch(0.27950 0.03685 260.031);
+  --ink-3: oklch(0.60436 0.02190 260.157);
+  --song-go: oklch(0.45 0.07 210);
+  --cfa-line: 1px solid var(--source-tone-81);
+  --cfa-teal: oklch(0.75 0.035 210);
+}
 .cfa-head { background: var(--cfa-teal); display: grid; grid-template-columns: 31% 1fr 31%; align-items: center; min-height: 68px; border-bottom: var(--cfa-line); }
 .cfa-logo { height: 40px; width: auto; justify-self: center; mix-blend-mode: multiply; }
 .cfa-title { text-align: center; font-weight: 700; font-size: 16px; }
