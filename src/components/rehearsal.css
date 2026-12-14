@@ -3,7 +3,7 @@
   min-height: 0;
   overflow: auto;
   scrollbar-width: thin;
-  background: #161616;
+  background: var(--black);
   border-radius: 16px;
   color-scheme: dark;
 }
@@ -12,7 +12,7 @@
 }
 .rh {
   padding: clamp(12px, 1.6vw, 26px);
-  color: #fafafa;
+  color: var(--white);
   max-width: 1550px;
   margin: auto;
   font: 500 14px/1.4 system-ui;
@@ -40,22 +40,22 @@
   font-size: 10px;
   letter-spacing: 0.12em;
   font-weight: 700;
-  color: #bbb;
+  color: var(--white);
 }
 .rh p,
 .rh details {
-  color: #bbb;
+  color: var(--white);
   font-size: 13px;
   margin-top: 12px;
 }
 .rh summary {
   cursor: pointer;
-  color: #eee;
+  color: var(--white);
   font-weight: 600;
 }
 .rh p[role="status"] {
   padding: 8px 12px;
-  background: #363636;
+  background: var(--blue);
   color: white;
   border-radius: 8px;
 }
@@ -89,22 +89,22 @@
   width: 44px;
   height: 44px;
   padding: 9px;
-  background: #303030;
-  border: 1px solid #4a4a4a;
+  background: var(--black);
+  border: 1px solid var(--blue);
   border-radius: 12px;
 }
 .rh label,
 .rh-bpm {
   font-size: 12px;
-  color: #ccc;
+  color: var(--white);
   font-weight: 600;
 }
 .rh :is(button, select, input:not([type="range"])) {
   font: 600 13px/1.2 system-ui;
-  color: #f4f4f4;
+  color: var(--white);
   border-radius: 8px;
-  background: #303030;
-  border: 1px solid #484848;
+  background: var(--black);
+  border: 1px solid var(--blue);
   padding: 8px 12px;
   min-height: 38px;
   min-width: 0;
@@ -117,16 +117,16 @@
   touch-action: manipulation;
 }
 .rh button:enabled:hover {
-  border-color: #ccc;
+  border-color: var(--white);
 }
 .rh button:disabled {
   opacity: 0.45;
   cursor: default;
 }
 .rh :is(button.rh-primary, button[aria-pressed="true"]) {
-  color: #151515;
-  background: #f3f3f3;
-  border-color: #eee;
+  color: var(--black);
+  background: var(--white);
+  border-color: var(--white);
 }
 .rh select {
   max-width: min(260px, 100%);
@@ -134,10 +134,10 @@
 }
 .rh input:not([type="range"]),
 .rh select {
-  background: #181818;
+  background: var(--black);
 }
 .rh input[type="range"] {
-  accent-color: #e8e8e8;
+  accent-color: var(--white);
   cursor: pointer;
   min-width: 0;
   height: 32px;
@@ -150,8 +150,8 @@
 }
 .rh-editor,
 .rh-player {
-  border: 1px solid #414141;
-  background: #222;
+  border: 1px solid var(--blue);
+  background: var(--black);
   border-radius: 13px;
   padding: clamp(10px, 1.1vw, 18px);
   margin: 16px 0 0;
@@ -189,7 +189,7 @@
 }
 .rh-transport output span {
   font-size: 15px;
-  color: #bbb;
+  color: var(--white);
 }
 .rh button.rh-play {
   border-radius: 50%;
@@ -204,7 +204,7 @@
 .rh-wave {
   position: relative;
   height: clamp(80px, 14vh, 168px);
-  background: #151515;
+  background: var(--black);
   border-radius: 8px;
   display: flex;
   align-items: center;
@@ -239,7 +239,7 @@
 }
 .rh-range {
   background: #ffffff10;
-  border-inline: 2px solid #ccc;
+  border-inline: 2px solid var(--white);
 }
 .rh-mix-head {
   margin: 18px 0 10px;
@@ -253,8 +253,8 @@
   gap: 10px;
 }
 .rh-track {
-  background: linear-gradient(145deg, #303030, #232323);
-  border: 1px solid #444;
+  background: var(--black);
+  border: 1px solid var(--blue);
   border-radius: 11px;
   padding: 12px;
 }
@@ -272,7 +272,7 @@
 .rh-track output {
   margin-left: auto;
   font-size: 12px;
-  color: #ccc;
+  color: var(--white);
 }
 .rh-track svg {
   width: 21px;
@@ -290,7 +290,7 @@
   margin-top: 10px;
 }
 .rh details {
-  border-top: 1px solid #363636;
+  border-top: 1px solid var(--blue);
   padding-top: 12px;
 }
 @media (max-width: 720px) {

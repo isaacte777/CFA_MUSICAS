@@ -22,7 +22,8 @@
   justify-content: center;
   gap: .4rem;
   margin: 1rem 0 0;
-  color: var(--ok);
+  color: var(--ink);
   font-size: .8rem;
   text-align: center;
 }
+.offline-ready svg { color: var(--blue); }

@@ -16,7 +16,7 @@
     align-items: center;
     gap: 6px;
     margin: 0;
-    color: #595959;
+    color: var(--ink);
     font-size: clamp(11px, 3.2vw, 12px);
     line-height: 1.25;
     pointer-events: none;
@@ -24,35 +24,11 @@
   #tab-playback > .pb-mobile-tip { top: calc(-1 * var(--pb-tip-space)); }
 }
 
-/* Playback owns these colors locally so the calendar keeps its site theme. */
 .mix-workspace,
 .pb-access {
-  --paper: #fff;
-  --canvas: #f5f5f5;
-  --canvas-2: #ededed;
-  --line: #dedede;
-  --line-strong: #c4c4c4;
-  --ink: #202020;
-  --ink-2: #404040;
-  --ink-3: #606060;
-  --navy: #242424;
-  --accent: #262626;
-  --accent-soft: #ededed;
-  --accent-line: #adadad;
-  --danger: #444;
-  --danger-soft: #f5f5f5;
-  --ok: #303030;
-  --gold: #505050;
-  --card: #fff;
-  --primary: #242424;
-  --primary-foreground: #fff;
-  --foreground: #202020;
-  --muted-foreground: #606060;
-  --background: #fff;
-  --ring: #777;
-  --border: #ddd;
-  --input: #ccc;
-  --destructive: #333;
+  --primary: var(--blue);
+  --input: var(--black);
+  --destructive: var(--black);
   --pb-ease: cubic-bezier(0.2, 0.75, 0.22, 1);
 }
 
@@ -62,11 +38,11 @@
 .mix-workspace > nav button:focus-visible,
 .pb-access :focus-visible,
 .mx-midi-slot :focus-visible {
-  outline: 2px solid #555;
+  outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
 .mx-solo > nav button:focus-visible {
-  outline-color: #eee;
+  outline-color: var(--white);
 }
 .pb-access-error {
   font-weight: 600;
@@ -81,10 +57,10 @@
   border-color: var(--ink);
 }
 .mx-console button:active:not(:disabled) {
-  border-color: #eee;
+  border-color: var(--white);
 }
 .mx-console .mx-trim button:not(:disabled):active {
-  background: #494949;
+  background: var(--blue);
 }
 .mx-console[aria-busy="true"] .mx-symbol {
   position: relative;
@@ -103,21 +79,21 @@
 
 @media (hover: hover) {
   .mix-workspace > nav button:not([aria-pressed="true"]):hover {
-    border-color: #919191;
-    box-shadow: 0 2px 6px #0001;
+    border-color: var(--blue);
+    color: var(--blue);
   }
   .mx-console .mx-strip:hover {
-    border-color: #777;
-    border-top-color: #ccc;
+    border-color: var(--white);
+    border-top-color: var(--white);
   }
   .mx-console .mx-name:hover {
-    background: #0c0c0c;
+    background: var(--black);
   }
   .mx-console .mx-name:hover svg {
     color: white;
   }
   .mx-console .mx-trim button:enabled:hover {
-    background: #424242;
+    background: var(--blue);
   }
   .mx-console .mx-id button:hover {
     color: white;

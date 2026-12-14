@@ -34,6 +34,7 @@ async function capture(node: HTMLElement): Promise<HTMLCanvasElement> {
         .cfa-date, .cfa-title { font-size: 16px !important; }
       `;
       clonedDocument.head.append(captureStyles);
+      clonedNode.setAttribute('data-export', '');
       clonedNode.style.zoom = '1';
       clonedNode.querySelectorAll('.song-lyrics').forEach((button) => button.remove());
     },

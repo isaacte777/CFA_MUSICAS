@@ -155,7 +155,7 @@ export function MixinConsolePanel() {
       {/* Top App Bar */}
       <div style={{ background: '#18181b', borderBottom: '1px solid #27272a', padding: '12px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%)', display: 'grid', placeItems: 'center', color: '#fff', boxShadow: '0 4px 14px rgba(14, 165, 233, 0.4)' }}>
+          <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'var(--blue)', display: 'grid', placeItems: 'center', color: '#fff' }}>
             <Sliders className="icon" style={{ width: '20px', height: '20px' }} />
           </div>
           <div>

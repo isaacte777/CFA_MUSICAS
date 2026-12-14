@@ -155,34 +155,13 @@
   }
 }
 
-/* CFA · Indigo ink with lavender, peach and mint surfaces. */
+/* Three solid colors for the site, including selected and focus states. */
 :root {
-  --source-tone-1: oklch(0.293 0.048 275);
-  --source-tone-2: oklch(0.38 0.043 274);
-  --source-tone-3: oklch(0.474 0.036 273);
-  --source-tone-4: oklch(0.505 0.037 273);
-  --source-tone-5: oklch(1 0 0);
-  --source-tone-6: oklch(0.982 0.009 281);
-  --source-tone-7: oklch(0.945 0.021 280);
-  --source-tone-8: oklch(0.901 0.024 277);
-  --source-tone-9: oklch(0.813 0.041 278);
-  --source-tone-10: oklch(0.277 0.043 273);
-  --source-tone-11: oklch(0.365 0.09 276);
-  --source-tone-12: oklch(0.413 0.106 279);
-  --source-tone-13: oklch(0.455 0.114 276);
-  --source-tone-14: oklch(0.476 0.144 279);
-  --source-tone-15: oklch(0.933 0.037 282);
-  --source-tone-16: oklch(0.833 0.07 279);
-  --source-tone-17: oklch(0.413 0.118 272);
-  --source-tone-18: oklch(0.434 0.105 43);
-  --source-tone-19: oklch(0.394 0.086 172);
-  --source-tone-20: oklch(0.931 0.055 167);
-  --source-tone-21: oklch(0.469 0.167 16);
-  --source-tone-22: oklch(0.948 0.032 16);
-  --source-tone-23: oklch(0.489 0.099 62);
-  --source-tone-24: oklch(0.346 0.091 275 / 0.06);
-  --source-tone-25: oklch(0.346 0.091 275 / 0.09);
-  --source-tone-26: oklch(0.346 0.091 275 / 0.2);
+  --blue: oklch(0.49 0.19 262);
+  --black: oklch(0 0 0);
+  --white: oklch(1 0 0);
+  --source-tone-24: transparent;
+  --source-tone-26: oklch(0 0 0 / 0.2);
   --source-tone-27: oklch(0.97276 0 0);
   --source-tone-28: oklch(1 0 0 / 0.08);
   --source-tone-29: oklch(0.20041 0 0 / 0.18);
@@ -198,7 +177,7 @@
   --source-tone-39: oklch(1 0 0 / 0.4);
   --source-tone-40: oklch(0.94095 0 0);
   --source-tone-41: oklch(0.41803 0 0);
-  --source-tone-42: oklch(1 0 0 / 0.5);
+  --source-tone-42: transparent;
   --source-tone-43: oklch(0.20041 0 0 / 0.15);
   --source-tone-44: oklch(0.49 0 0);
   --source-tone-45: oklch(0.235 0 0);
@@ -219,21 +198,21 @@
   --source-tone-60: oklch(0.91958 0 0);
   --source-tone-61: oklch(0.82266 0 0);
   --source-tone-62: oklch(0.36609 0 0);
-  --source-tone-63: oklch(0.30412 0 0);
-  --source-tone-64: oklch(0.22979 0 0);
-  --source-tone-65: oklch(0.93637 0 0);
-  --source-tone-66: oklch(0.88137 0 0);
-  --source-tone-67: oklch(1 0 0 / 0.12);
-  --source-tone-68: oklch(1 0 0 / 0.2);
-  --source-tone-69: oklch(0.84728 0 0);
-  --source-tone-70: oklch(0.6545 0 0);
+  --source-tone-63: var(--black);
+  --source-tone-64: var(--black);
+  --source-tone-65: var(--white);
+  --source-tone-66: var(--white);
+  --source-tone-67: var(--blue);
+  --source-tone-68: var(--blue);
+  --source-tone-69: var(--white);
+  --source-tone-70: var(--white);
   --source-tone-71: oklch(0 0 0 / 0.28);
   --source-tone-72: oklch(1 0 0 / 0.09);
   --source-tone-73: oklch(1 0 0 / 0.04);
   --source-tone-74: oklch(0 0 0 / 0.35);
   --source-tone-75: oklch(0 0 0 / 0.4);
   --source-tone-76: oklch(0.84418 0 0);
-  --source-tone-77: oklch(0.21634 0 0 / 0.92);
+  --source-tone-77: var(--black);
   --source-tone-78: oklch(1 0 0 / 0.15);
   --source-tone-79: oklch(1 0 0 / 0.25);
   --source-tone-80: oklch(0.20041 0 0 / 0.55);
@@ -262,51 +241,45 @@
    ═══════════════════════════════════════════════ */
 
 :root {
-  --header-wash: linear-gradient(110deg, oklch(0.918 0.047 252), oklch(0.923 0.052 293) 54%, oklch(0.943 0.041 354));
-  --header-foreground: var(--ink);
-  --header-muted: var(--ink-2);
-  --header-control: oklch(1 0 0 / 0.55);
-  --header-hover: oklch(1 0 0 / 0.85);
-  --header-border: oklch(0.45 0.11 276 / 0.15);
-  --header-selected: var(--paper);
-  --header-selected-foreground: var(--navy);
-  --header-shadow: 0 3px 14px var(--source-tone-24);
+  --header-background: var(--black);
+  --header-foreground: var(--white);
+  --header-muted: var(--white);
+  --header-control: var(--black);
+  --header-hover: var(--blue);
+  --header-border: var(--white);
+  --header-selected: var(--white);
+  --header-selected-foreground: var(--black);
+  --header-shadow: none;
 
-  --ink: var(--source-tone-1);
-  --ink-2: var(--source-tone-2);
-  --ink-3: var(--source-tone-3);
-  --ink-4: var(--source-tone-4);
+  --ink: var(--black);
+  --ink-2: var(--black);
+  --ink-3: var(--black);
+  --ink-4: var(--black);
+  --paper: var(--white);
+  --canvas: var(--white);
+  --canvas-2: var(--white);
+  --line: var(--black);
+  --line-strong: var(--blue);
+  --line-ink: var(--black);
+  --navy: var(--black);
+  --navy-2: var(--blue);
+  --navy-3: var(--black);
+  --accent: var(--blue);
+  --accent-soft: var(--white);
+  --accent-line: var(--blue);
 
-  --paper: var(--source-tone-5);
-  --canvas: var(--source-tone-6);
-  --canvas-2: var(--source-tone-7);
-
-  --line: var(--source-tone-8);
-  --line-strong: var(--source-tone-9);
-  --line-ink: var(--source-tone-10);
-
-  --navy: var(--source-tone-11);
-  --navy-2: var(--source-tone-12);
-  --navy-3: var(--source-tone-13);
-  --accent: var(--source-tone-14);
-  --accent-soft: var(--source-tone-15);
-  --accent-line: var(--source-tone-16);
-
-  --sunday: var(--source-tone-17);
-  --saturday: var(--source-tone-18);
-  --sunday-soft: oklch(0.9 0.058 268);
-  --saturday-soft: oklch(0.911 0.062 53);
-  --weekend-edge: oklch(0.644 0.149 277);
-  --ok: var(--source-tone-19);
-  --ok-soft: var(--source-tone-20);
-  --danger: var(--source-tone-21);
-  --danger-soft: var(--source-tone-22);
-  --gold: var(--source-tone-23);
+  --sunday: var(--blue);
+  --saturday: var(--black);
+  --ok: var(--blue);
+  --ok-soft: var(--white);
+  --danger: var(--black);
+  --danger-soft: var(--white);
+  --gold: var(--blue);
 
   --radius: 14px;
   --radius-sm: 9px;
-  --shadow-xs: 0 1px 2px var(--source-tone-24);
-  --shadow: 0 8px 28px var(--source-tone-25);
+  --shadow-xs: none;
+  --shadow: none;
   --shadow-lg: 0 28px 70px var(--source-tone-26);
 
   --font: "Inter", system-ui, -apple-system, sans-serif;
@@ -324,7 +297,7 @@ html, body, #root {
 
 body {
   font-family: var(--font);
-  background: linear-gradient(135deg, oklch(0.966 0.018 255), var(--canvas) 51%, oklch(0.972 0.016 331)) fixed;
+  background: var(--canvas);
   color: var(--ink);
   accent-color: var(--accent);
   -webkit-font-smoothing: antialiased;
@@ -367,7 +340,7 @@ code {
 
 /* ─────────── HEADER ─────────── */
 .app-header {
-  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
+  background: var(--header-background);
   color: var(--source-tone-27);
   position: sticky;
   top: 0;
@@ -412,7 +385,7 @@ code {
   object-fit: contain;
   border-radius: inherit;
 }
-.logo-c { color: var(--source-tone-21); }
+.logo-c { color: var(--blue); }
 .logo-f { color: var(--accent); }
 .logo-a { color: var(--ink); }
 
@@ -601,7 +574,7 @@ code {
 
 /* ─────────── SUB BAR ─────────── */
 .sub-bar {
-  background: linear-gradient(180deg, var(--paper) 0%, var(--canvas) 100%);
+  background: var(--paper);
   border-bottom: 1px solid var(--line);
 }
 .sub-bar-inner {
@@ -620,9 +593,9 @@ code {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   background: var(--paper);
-  color: var(--ink-2);
+  color: var(--blue);
   display: grid;
   place-items: center;
   transition: 0.16s ease;
@@ -653,19 +626,19 @@ code {
   letter-spacing: 0;
   color: var(--accent);
   background: var(--accent-soft);
-  border: 1px solid var(--accent-line);
+  border: 1px solid transparent;
   padding: 3px 11px;
   border-radius: 999px;
 }
 
 .today-btn {
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   background: var(--paper);
   padding: 8px 14px;
   border-radius: 10px;
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--blue);
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -739,7 +712,7 @@ code {
   gap: 3px;
   padding: 4px;
   background: var(--paper);
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: 12px;
 }
 .filter-btn {
@@ -756,17 +729,12 @@ code {
   gap: 8px;
   white-space: nowrap;
 }
-.filter-btn:hover { background: var(--canvas-2); }
+.filter-btn:hover { color: var(--blue); }
 .filter-btn.active {
-  background: var(--sunday-soft);
-  color: var(--sunday);
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, currentColor 12%, transparent), 0 2px 6px var(--source-tone-24);
+  background: var(--blue);
+  color: var(--white);
 }
-.filter-btn.active:has(.saturday) {
-  background: var(--saturday-soft);
-  color: var(--saturday);
-}
-.filter-btn .dot { flex: none; box-shadow: none; }
+.filter-btn .dot { flex: none; box-shadow: none; background: currentColor; }
 @media (max-width: 640px) {
   .cal-toolbar { flex-direction: column; align-items: stretch; margin-bottom: 12px; }
   .cal-month-heading { justify-content: space-between; }
@@ -843,16 +811,16 @@ code {
   width: 48px;
   height: 48px;
   flex: none;
-  background: var(--sunday-soft);
-  color: var(--sunday);
+  background: var(--white);
+  color: var(--black);
   border-radius: 12px;
-  font: 650 22px/1 var(--font);
+  font: 700 25px/1 var(--font);
   font-variant-numeric: tabular-nums;
   letter-spacing: -.045em;
 }
-.cal-cell.saturday .cal-daynum, .m-day:has(.saturday) .m-day-num {
-  background: var(--saturday-soft);
-  color: var(--saturday);
+:is(.cal-cell, .m-day):has(> .weekend-halo) :is(.cal-daynum, .m-day-num) {
+  background: var(--blue);
+  color: var(--white);
 }
 .cal-day-title {
   flex: 1;
@@ -870,27 +838,32 @@ code {
 }
 .cal-open { color: var(--ink-3); }
 .cal-status {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
+  margin-top: 12px;
   justify-content: space-between;
   gap: 5px;
   flex-wrap: wrap;
   font-size: 12px;
+}
+@media (min-width: 992px) {
+  .cal-status:not(:has(.cal-count)) { padding-inline-start: 60px; }
 }
 .cal-loaded-label {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   font-weight: 650;
-  color: var(--ok);
+  color: var(--ink);
 }
 .cal-loaded-label .icon, .m-day .m-day-status.ok {
   border-radius: 50%;
-  background: var(--ok-soft);
-  color: var(--ok);
+  background: var(--blue);
+  color: var(--white);
 }
-.m-day.has-list .m-day-sub { color: var(--ok); }
+.m-day.has-list:not(:has(.weekend-halo)) .m-day-status.ok {
+  background: var(--white);
+  color: var(--blue);
+  border: 1px solid currentColor;
+}
 .m-day-status.ok .icon { stroke-width: 2.5; }
 .cal-loaded-label .icon { width: 17px; height: 17px; padding: 3px; stroke-width: 3; }
 .cal-count, .cal-empty-note, .cal-preview {
@@ -1069,8 +1042,8 @@ code {
   }
 }
 .month-card-head {
-  background: linear-gradient(115deg, var(--sunday-soft), var(--accent-soft));
-  color: var(--navy);
+  background: var(--black);
+  color: var(--white);
   padding: 15px 18px;
   display: flex;
   justify-content: space-between;
@@ -1093,9 +1066,9 @@ code {
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--navy);
-  background: var(--header-control);
-  border: 1px solid var(--header-border);
+  color: var(--white);
+  background: var(--black);
+  border: 1px solid var(--white);
   padding: 4px 10px;
   border-radius: 999px;
   white-space: nowrap;
@@ -1335,7 +1308,7 @@ code {
 .pdf-tool:hover { background: var(--source-tone-67); color: var(--source-tone-32); }
 .pdf-tool:active { background: var(--source-tone-68); }
 .pdf-tool .icon { width: 16px; height: 16px; }
-.pdf-tool.close:hover { background: var(--danger); color: var(--source-tone-32); }
+.pdf-tool.close:hover { background: var(--blue); color: var(--white); }
 .pdf-tool.fit { font-size: 12.5px; font-weight: 600; }
 
 .pdf-filename {
@@ -1380,9 +1353,7 @@ code {
 .pdf-canvas {
   flex: 1;
   overflow: auto;
-  background: var(--source-tone-62);
-  background-image:
-    radial-gradient(ellipse at 50% 0%, var(--source-tone-73), transparent 55%);
+  background: var(--black);
   padding: 26px 16px 90px;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
@@ -1568,7 +1539,7 @@ code {
   align-items: center;
   padding: 10px 20px;
   border-bottom: 1.5px solid var(--source-tone-81);
-  background: var(--source-tone-5);
+  background: var(--paper);
   font-size: 14px;
   font-weight: 800;
   letter-spacing: 0;
@@ -1925,7 +1896,6 @@ code {
   font-size: 12.5px;
   letter-spacing: 0.02em;
   background: var(--paper);
-  border-top: 1px solid var(--line);
   position: relative;
 }
 .footer-mark {
@@ -1970,9 +1940,8 @@ code {
 /* The weekend outline follows each card's perimeter without changing its size. */
 :is(.cal-cell, .m-day, .year-day):has(> .weekend-halo) {
   position: relative;
-  background: linear-gradient(115deg, var(--accent-soft), var(--paper) 73%);
-  border-color: var(--weekend-edge);
-  box-shadow: 0 3px 15px oklch(0.57 0.15 277 / 0.16);
+  background: var(--paper);
+  border-color: var(--blue);
 }
 button > svg.weekend-halo {
   position: absolute;
@@ -1982,7 +1951,7 @@ button > svg.weekend-halo {
   overflow: visible;
   pointer-events: none;
   fill: none;
-  stroke: var(--weekend-edge);
+  stroke: var(--blue);
   stroke-width: 2.6;
   stroke-linecap: round;
 }
@@ -2017,8 +1986,7 @@ button > svg.weekend-halo {
   letter-spacing: 0;
   color: var(--ink-2);
 }
-.m-day-dow.sunday { color: var(--sunday); }
-.m-day-dow.saturday { color: var(--saturday); }
+.m-day:has(> .weekend-halo) .m-day-dow { color: var(--blue); }
 .m-day-sub {
   font-size: 12px;
   color: var(--ink-3);
@@ -2498,6 +2466,22 @@ button > svg.weekend-halo {
 .cfa-bold { font-weight: 700; }
 .cfa-italic { font-style: italic; }
 .cfa-teal { background: var(--cfa-teal); }
+/* Keep the original sheet colors for print and downloaded copies. */
+@media screen {
+  .cfa-sheet:not([data-export]) {
+    --source-tone-81: var(--black);
+    --ink-3: var(--black);
+    --song-go: var(--blue);
+    --cfa-teal: var(--blue);
+  }
+  .cfa-sheet:not([data-export]) :is(.cfa-head, .cfa-teal) { color: var(--white); }
+  .cfa-sheet:not([data-export]) .cfa-head { background: var(--black); }
+  .cfa-sheet:not([data-export]) .cfa-logo {
+    background: var(--white);
+    border-radius: 50%;
+    mix-blend-mode: normal;
+  }
+}
 .cfa-tall { min-height: 46px; }
 .cfa-pair, .cfa-row { display: grid; }
 .cfa-pair { grid-template-columns: 1fr 1fr; }
@@ -3037,7 +3021,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
    ═══════════════════════════════════════════════ */
 .repertorio-page { min-height: 100dvh; background: var(--canvas); }
 .repertorio-header {
-  background: var(--header-wash);
+  background: var(--header-background);
   color: var(--header-foreground);
   position: sticky; top: 0; z-index: 50;
   border-bottom: 1px solid var(--header-border);
@@ -3065,8 +3049,8 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   gap: 14px;
   padding: 16px 18px;
   margin-bottom: 20px;
-  background: linear-gradient(115deg, var(--accent-soft), var(--paper) 62%, var(--ok-soft));
-  border: 1px solid var(--accent-line);
+  background: var(--white);
+  border: 1px solid var(--black);
   border-radius: var(--radius);
   box-shadow: var(--shadow-xs);
 }
@@ -3135,10 +3119,10 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .rep-tab { border: 0; background: transparent; color: var(--ink-2); padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; transition: 0.18s ease; white-space: nowrap; }
 .rep-tab .icon { width: 15px; height: 15px; opacity: 0.85; }
 .rep-tab:hover { background: var(--accent-soft); color: var(--accent); }
-.rep-tab.active { background: var(--sunday-soft); color: var(--sunday); box-shadow: var(--shadow-xs); }
+.rep-tab.active { background: var(--blue); color: var(--white); }
 .rep-tab.active .icon { opacity: 1; }
 .rep-count { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-line); font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; }
-.rep-tab.active .rep-count { background: var(--accent); color: var(--paper); border-color: var(--accent); }
+.rep-tab.active .rep-count { background: var(--white); color: var(--blue); border-color: var(--white); }
 
 .repertorio-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-bottom: 18px; }
 .repertorio-search { position: relative; min-width: 0; display: flex; align-items: center; }
