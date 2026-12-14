@@ -1424,6 +1424,7 @@ body:has(.mx-solo)
   }
   .app-main:has(.mx-console-slot) {
     position: relative;
+    padding-bottom: calc(var(--dock-space, 0px) + 10px);
     gap: 0;
     --mx-chat-size: 36px;
   }

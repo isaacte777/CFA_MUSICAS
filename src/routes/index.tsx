@@ -80,9 +80,7 @@ function Index() {
   useEffect(() => { const now = new Date(); setPeriod({ year: now.getFullYear(), month: now.getMonth() }); }, []);
   function openTab(nextTab: Tab) {
     if (nextTab === tab) return;
-    if (window.matchMedia('(max-width: 760px)').matches) {
-      window.scrollTo({ top: 0, behavior: 'instant' });
-    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
     backStack.current.push({ tab, period: { ...period }, dayFilter, repertoireTab });
     setTab(nextTab);
     setMobileToolsOpen(false);

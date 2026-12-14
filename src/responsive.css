@@ -261,12 +261,24 @@
   .main-nav-tabs { gap: 6px; }
   .nav-btn { flex-direction: column; gap: 4px; padding: 6px 3px; font-size: 11px; line-height: 1.2; }
 }
-@media (min-width: 761px) and (max-width: 940px) {
-  .header-inner:has(.church-switcher, .admin-actions) {
+@media (min-width: 761px) {
+  .header-inner:has(.section-dock) {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "brand actions" "nav nav";
+    grid-template-areas: "brand actions";
+    padding: 9px clamp(16px, 2vw, 32px);
   }
-  .header-inner:has(.church-switcher, .admin-actions) .nav-btn { flex-direction: row; }
+  .header-inner:has(.section-dock) .brand-logo { width: 42px; height: 42px; }
+  .header-inner:has(.section-dock) .brand-text p,
+  .header-inner:has(.section-dock) .header-tools .admin-btn:not(.message-btn) span {
+    display: none;
+  }
+  .header-inner:has(.section-dock) .header-tools .admin-btn:not(.message-btn) {
+    width: 42px;
+    height: 42px;
+    min-height: 42px;
+    padding: 0;
+    border-radius: 50%;
+  }
 }
 @media (max-width: 760px) {
   .header-inner {
@@ -282,7 +294,20 @@
   .brand-text h1 { font-size: 17px; }
   .brand-text p { display: none; }
   .main-nav { width: 100%; grid-column: auto; }
-  /* The primary mobile navigation floats independently of the header. */
+  .header-inner:has(.section-dock) {
+    grid-template-areas: "brand" "actions";
+    padding-inline: 16px;
+  }
+  .header-inner:has(.section-dock) .brand { margin-bottom: 0; }
+  .header-inner:has(.section-dock) .mobile-header-tools .admin-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+  }
+}
+
+/* Shared floating navigation. Leave room to reach the final row of content. */
+@media screen {
   html:has(.section-dock) {
     --dock-space: calc(98px + env(safe-area-inset-bottom, 0px));
     --footer-inset: max(16px, (100% - 472px) / 2);
@@ -294,16 +319,6 @@
     animation: none;
     transform: none;
     z-index: 55;
-  }
-  .header-inner:has(.section-dock) {
-    grid-template-areas: "brand" "actions";
-    padding-inline: 16px;
-  }
-  .header-inner:has(.section-dock) .brand { margin-bottom: 0; }
-  .header-inner:has(.section-dock) .mobile-header-tools .admin-btn {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
   }
   .section-dock {
     position: fixed;
@@ -351,6 +366,7 @@
     box-shadow: none;
     transform: none;
     font-size: clamp(10.5px, 3vw, 12px);
+    line-height: 1.2;
     font-weight: 600;
     white-space: nowrap;
     letter-spacing: -.02em;
@@ -431,13 +447,37 @@
     height: var(--chat-size);
     box-shadow: 0 4px 14px #0002;
   }
+}
+@media screen and (min-width: 761px) {
+  html:has(.section-dock) { --footer-inset: clamp(16px, 2vw, 32px); }
+  .section-dock { width: 520px; }
+  .main-nav-tabs .nav-btn { font-size: 13px; }
+}
+/* On wide screens the brand, dock and chat fit side by side. */
+@media screen and (min-width: 1160px) {
+  html:has(.section-dock) { --chat-bottom: 24px; }
+  body:has(.section-dock) .app-footer {
+    padding-top: 34px;
+    padding-right: calc(50% + 270px);
+  }
+}
+@media (hover: hover) {
+  .main-nav-tabs .nav-btn:not(.active):hover { color: #111; }
+  .main-nav-tabs .nav-btn:not(.active):hover .nav-symbol {
+    background: #f1f1f1;
+    translate: 0 -3px;
+  }
+}
+@media (max-width: 1159px) {
+  body:has(.section-dock) .music-assistant-toggle[aria-expanded="true"] { visibility: hidden; }
+}
+@media (max-width: 760px) {
   body:has(.section-dock) .music-assistant-panel {
     bottom: calc(12px + env(safe-area-inset-bottom));
     height: min(560px, calc(100dvh - 32px - env(safe-area-inset-bottom)));
     min-height: 0;
     z-index: 81;
   }
-  body:has(.section-dock) .music-assistant-toggle[aria-expanded="true"] { visibility: hidden; }
   .nav-label { display: inline; }
   .nav-btn { flex-direction: column; min-height: 50px; padding: 6px 3px; gap: 4px; font-size: 11px; white-space: normal; line-height: 1.2; }
   .nav-btn .icon { width: 15px; height: 15px; }
@@ -550,10 +590,10 @@
   .mobile-header-tools .admin-btn.message-btn:hover { background: var(--header-selected); }
   .mobile-header-tools .message-btn > span { display: none; }
 }
-@media (max-width: 760px) and (max-height: 500px) {
-  html:has(.section-dock) { --dock-space: calc(66px + env(safe-area-inset-bottom, 0px)); }
+@media (max-height: 500px), (min-width: 761px) and (max-height: 650px) {
+  html:has(.section-dock) { --dock-space: calc(70px + env(safe-area-inset-bottom, 0px)); }
   .section-dock { bottom: calc(5px + env(safe-area-inset-bottom)); }
-  .main-nav-tabs .nav-btn { height: 48px; min-height: 48px; }
+  .main-nav-tabs .nav-btn { height: 52px; min-height: 52px; }
   .main-nav-tabs .nav-symbol { width: 32px; height: 32px; }
   .main-nav-tabs .active .nav-symbol { translate: 0 -7px; }
   .main-nav-tabs .nav-btn .icon { width: 18px; height: 18px; }
@@ -568,7 +608,7 @@
   body:has(.section-dock) .app-footer p { letter-spacing: -.012em; }
   body:has(.section-dock) .footer-mark { width: 32px; height: 32px; }
 }
-@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) {
   .nav-selection {
     transition: transform 340ms cubic-bezier(.22, .85, .25, 1);
   }
@@ -609,7 +649,7 @@
   35% { transform: scaleY(.4); }
   65% { transform: scaleY(1.12); }
 }
-@media (max-width: 760px) and (forced-colors: active) {
+@media (forced-colors: active) {
   .main-nav-tabs .active .nav-symbol { box-shadow: none; }
   .main-nav-tabs .nav-btn.active { border: 2px solid Highlight; }
 }
