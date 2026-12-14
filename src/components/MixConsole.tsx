@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Cable,
   SlidersHorizontal,
+  VolumeX,
   ChevronLeft,
   ChevronRight,
   Lock,
@@ -18,6 +19,7 @@ import { Dm3Display } from "./Dm3Display";
 import { MixerConnection } from "./MixerConnection";
 import type { MixerProfile } from "@/lib/mixer-connection";
 import { bridgeUrl } from "@/lib/playback-bridge";
+import { usePlaybackDialog } from "@/hooks/use-playback-dialog";
 import { useMixer } from "@/hooks/use-mixer";
 import {
   db,
@@ -107,6 +109,14 @@ function Slider({
       className={vertical ? "mx-fader" : "mx-slider"}
       aria-label={label}
       aria-orientation={vertical ? "vertical" : "horizontal"}
+      style={
+        vertical
+          ? {
+              backgroundSize:
+                "2px calc((100% - 28px) * " + ((drag ?? value) - min) / (max - min) + ")",
+            }
+          : undefined
+      }
       min={min}
       max={max}
       step={step}
@@ -188,17 +198,13 @@ function Channel({
     panReady = typeof pan === "number",
     onReady = typeof on === "boolean";
   const locked = !desk.armed;
-  const color = ["#63d4e9", "#74dfbd", "#b69bf8", "#f7b366", "#fa869c", "#8eabff"][
-    Math.floor(c.id / 4) % 6
-  ];
   return (
     <article
       data-strip={c.id}
       className={"mx-strip" + (selected ? " selected" : "") + (on === false ? " muted" : "")}
-      style={{ borderTopColor: color }}
     >
       <div className="mx-id">
-        <span style={{ color }}>
+        <span>
           {c.group} {c.number}
         </span>
         <button aria-pressed={favorite} aria-label={"Favorito " + title} onClick={star}>
@@ -272,6 +278,7 @@ function Channel({
         aria-label={"Mute " + title}
         onClick={() => write(key("on"), !on)}
       >
+        {on === false && <VolumeX aria-hidden="true" />}
         {onReady ? "MUTE" : "—"}
       </button>
     </article>
@@ -405,25 +412,19 @@ function ChannelDialog({
   children: ReactNode;
   error: string;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const { ref, dismiss, onCancel } = usePlaybackDialog(close);
   const name = stripName(channel, desk.values);
   const nameKey = "ch." + channel.id + ".cfg.name";
   const levelKey = field(channel.id, desk.mix, "lvl");
   const panKey = field(channel.id, desk.mix, "pan");
   const level = desk.values[levelKey],
     pan = desk.values[panKey];
-  useLayoutEffect(() => {
-    const el = ref.current!;
-    if (el.showModal) el.showModal();
-    else el.setAttribute("open", "");
-    return () => el.close?.();
-  }, []);
   return (
     <dialog
       ref={ref}
       className="mx-channel-dialog"
       aria-label={"Ajustes de " + name}
-      onCancel={close}
+      onCancel={onCancel}
       onClick={(e) => {
         if (e.target !== e.currentTarget) return;
         const bounds = e.currentTarget.getBoundingClientRect();
@@ -433,11 +434,11 @@ function ChannelDialog({
           e.clientY < bounds.top ||
           e.clientY > bounds.bottom
         )
-          close();
+          dismiss();
       }}
     >
       <div className="mx-channel-head">
-        <button onClick={close} aria-label="Cerrar canal" title="Volver a los faders">
+        <button onClick={dismiss} aria-label="Cerrar canal" title="Volver a los faders">
           <ChevronLeft />
           Faders
         </button>
@@ -455,7 +456,7 @@ function ChannelDialog({
           <strong>{name}</strong>
         )}
         {!practice && !desk.armed && <Lock aria-label="Solo lectura" />}
-        <button onClick={close} aria-label="Cerrar ventana">
+        <button onClick={dismiss} aria-label="Cerrar ventana">
           <X />
         </button>
       </div>
@@ -534,7 +535,7 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
     const stride = first.getBoundingClientRect().width + parseFloat(style.columnGap);
     const space = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     const count = Math.max(1, Math.floor((space + parseFloat(style.columnGap) + 0.5) / stride));
-    el.scrollBy({ left: direction * count * stride, behavior: "smooth" });
+    el.scrollBy({ left: direction * count * stride });
   }
   const [search, setSearch] = useState("");
   const consolePractice = usePractice(!monitorOnly);
@@ -632,7 +633,7 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
     else live.write(key, value);
   }
   return (
-    <section className="mx-console" aria-label="Mesa de mezcla">
+    <section className="mx-console" aria-label="Mesa de mezcla" aria-busy={live.connecting}>
       <header className="mx-head">
         <div>
           <span className="mx-symbol">
@@ -738,7 +739,7 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
                 edit={(g) => {
                   setProcessor(g ?? "");
                   requestAnimationFrame(() =>
-                    inspector.current?.scrollIntoView?.({ block: "start", behavior: "smooth" }),
+                    inspector.current?.scrollIntoView?.({ block: "start" }),
                   );
                 }}
                 switchMix={(id) => {

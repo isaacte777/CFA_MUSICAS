@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { usePlaybackDialog } from "@/hooks/use-playback-dialog";
 import {
   Cable,
   Check,
@@ -32,7 +33,7 @@ export function MixerConnection({
   close: () => void;
   start: (profile: MixerProfile, token?: string) => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const { ref, dismiss, onCancel } = usePlaybackDialog(close);
   const [profile, setProfile] = useState(initial);
   const [saved, setSaved] = useState(() => loadProfiles(monitorOnly));
   const [searching, setSearching] = useState(false);
@@ -47,12 +48,6 @@ export function MixerConnection({
   );
   const sameName = (p: MixerProfile) => p.name.toLowerCase() === name.trim().toLowerCase();
   const customEmpty = access === "custom" && !inputs.length;
-  useEffect(() => {
-    const element = dialog.current!;
-    if (element.showModal) element.showModal();
-    else element.setAttribute("open", "");
-    return () => element.close?.();
-  }, []);
 
   function update(changes: Partial<MixerProfile>) {
     setProfile({ ...profile, ...changes });
@@ -97,7 +92,7 @@ export function MixerConnection({
   }
 
   return (
-    <dialog ref={dialog} className="mx-connect" aria-labelledby="mx-connect-title" onCancel={close}>
+    <dialog ref={ref} className="mx-connect" aria-labelledby="mx-connect-title" onCancel={onCancel}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -106,7 +101,7 @@ export function MixerConnection({
       >
         <div className="mx-connect-heading">
           <h3 id="mx-connect-title">Conectar consola</h3>
-          <button type="button" aria-label="Cerrar conexión" onClick={close}>
+          <button type="button" aria-label="Cerrar conexión" onClick={dismiss}>
             <X />
           </button>
         </div>

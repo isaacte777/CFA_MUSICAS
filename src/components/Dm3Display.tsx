@@ -81,7 +81,7 @@ function Equalizer({
         <button
           disabled={!open}
           onClick={open}
-          className={bands.length ? "dm-green" : ""}
+          className={bands.length ? "dm-enabled" : ""}
           aria-label="Editar ecualizador"
         >
           EQ
@@ -113,7 +113,7 @@ function Equalizer({
             const major = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].includes(hz);
             return (
               <g key={hz}>
-                <path d={"M" + hzX(hz) + " 10V220"} stroke={major ? "#44515e" : "#242e39"} />
+                <path d={"M" + hzX(hz) + " 10V220"} stroke={major ? "#484848" : "#303030"} />
                 {major && (
                   <text x={hzX(hz)} y={237} textAnchor="middle">
                     {freq(hz)}
@@ -124,14 +124,14 @@ function Equalizer({
           })}
           {[-15, -10, -5, 0, 5, 10, 15].map((n) => (
             <g key={n}>
-              <path d={"M20 " + dbY(n) + "H470"} stroke={n ? "#364452" : "#8899aa"} />
+              <path d={"M20 " + dbY(n) + "H470"} stroke={n ? "#404040" : "#858585"} />
               <text x="17" y={dbY(n) + 4} textAnchor="end">
                 {n}
               </text>
             </g>
           ))}
           {bands.length > 0 ? (
-            <polyline points={line} fill="none" stroke="#75eb8c" strokeWidth="2.3" />
+            <polyline points={line} fill="none" stroke="currentColor" strokeWidth="2.3" />
           ) : (
             <text x="245" y="98" textAnchor="middle">
               Sin datos de EQ
@@ -179,15 +179,15 @@ function Dynamics({
       aria-label={isGate ? "Editar puerta de ruido" : "Editar compresor"}
     >
       <span className="dm-label">
-        <b className={threshold !== undefined ? "dm-green" : ""}>DYN {index}</b>
+        <b className={threshold !== undefined ? "dm-enabled" : ""}>DYN {index}</b>
         {isGate ? "GATE" : "COMP"}
       </span>
       <span className="dm-dyn-body">
         <svg viewBox="-5 -5 110 110" preserveAspectRatio="none" aria-hidden="true">
           {[0, 25, 50, 75, 100].map((n) => (
-            <path key={n} d={"M" + n + " 0V100M0 " + n + "H100"} stroke="#3c4a56" />
+            <path key={n} d={"M" + n + " 0V100M0 " + n + "H100"} stroke="#464646" />
           ))}
-          <path d="M0 100L100 0" stroke="#768698" strokeDasharray="3 3" />
+          <path d="M0 100L100 0" stroke="#999" strokeDasharray="3 3" />
           {threshold !== undefined && (
             <>
               {isGate || (ratio && ratio >= 1) ? (
@@ -198,11 +198,11 @@ function Dynamics({
                       : "0,100 " + x + "," + y + " 100," + (y - y / ratio!)
                   }
                   fill="none"
-                  stroke="#7ce480"
+                  stroke="currentColor"
                   strokeWidth="2"
                 />
               ) : null}
-              <circle cx={x} cy={y} r="5.5" fill="#7cdd8a" stroke="#dcffd6" />
+              <circle cx={x} cy={y} r="5.5" fill="#bcbcbc" stroke="#fff" />
             </>
           )}
         </svg>
@@ -220,17 +220,6 @@ function Dynamics({
     </button>
   );
 }
-
-const colors = [
-  "#19cdbb",
-  "#03a4da",
-  "#91bf32",
-  "#e5a326",
-  "#ea7341",
-  "#b880eb",
-  "#e65899",
-  "#1598dc",
-];
 
 export function Dm3Display({
   desk,
@@ -277,7 +266,7 @@ export function Dm3Display({
   const page = Math.max(0, Math.floor(list.indexOf(focus) / 8));
   const bank = list.slice(page * 8, page * 8 + 8);
   const caption = (c: Strip) => (c === master ? "ST" : c.group + " " + pad(c.number));
-  const tile = (c: Strip, color: string) => (
+  const tile = (c: Strip) => (
     <button
       key={c.id}
       aria-label={"Ver canal " + name(c)}
@@ -286,7 +275,7 @@ export function Dm3Display({
     >
       <span>{caption(c)}</span>
       <b>{level(c)}</b>
-      <strong style={{ backgroundColor: color }}>{name(c)}</strong>
+      <strong>{name(c)}</strong>
     </button>
   );
   return (
@@ -405,9 +394,9 @@ export function Dm3Display({
           <span>L · R</span>
           <b>{output ? level(output) : "—"}</b>
         </div>
-        <div className="dm-strip">{bank.map((c, i) => tile(c, colors[i]!))}</div>
+        <div className="dm-strip">{bank.map(tile)}</div>
         <div className="dm-last">
-          {master && mix === -1 ? tile(master, "#eb3f4d") : null}
+          {master && mix === -1 ? tile(master) : null}
           <div>
             <button
               aria-label="Banco DM3 anterior"

@@ -1,0 +1,287 @@
+/* Playback owns these colors locally so the calendar keeps its site theme. */
+.mix-workspace,
+.pb-access {
+  --paper: #fff;
+  --canvas: #f5f5f5;
+  --canvas-2: #ededed;
+  --line: #dedede;
+  --line-strong: #c4c4c4;
+  --ink: #202020;
+  --ink-2: #404040;
+  --ink-3: #606060;
+  --navy: #242424;
+  --accent: #262626;
+  --accent-soft: #ededed;
+  --accent-line: #adadad;
+  --danger: #444;
+  --danger-soft: #f5f5f5;
+  --ok: #303030;
+  --gold: #505050;
+  --card: #fff;
+  --primary: #242424;
+  --primary-foreground: #fff;
+  --foreground: #202020;
+  --muted-foreground: #606060;
+  --background: #fff;
+  --ring: #777;
+  --border: #ddd;
+  --input: #ccc;
+  --destructive: #333;
+  --pb-ease: cubic-bezier(0.2, 0.75, 0.22, 1);
+}
+
+.pb-access {
+  color: var(--foreground);
+}
+.mix-workspace > nav button:focus-visible,
+.pb-access :focus-visible,
+.mx-midi-slot :focus-visible {
+  outline: 2px solid #555;
+  outline-offset: 2px;
+}
+.mx-solo > nav button:focus-visible {
+  outline-color: #eee;
+}
+.pb-access-error {
+  font-weight: 600;
+}
+.pb-status.is-off .pb-status-dot {
+  background: transparent;
+  border: 1px solid currentColor;
+}
+.mix-workspace .pb-status.is-connected {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.mx-console button:active:not(:disabled) {
+  border-color: #eee;
+}
+.mx-console .mx-trim button:not(:disabled):active {
+  background: #494949;
+}
+.mx-console[aria-busy="true"] .mx-symbol {
+  position: relative;
+}
+.mx-console[aria-busy="true"] .mx-symbol::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 2px solid #ffffff30;
+  border-top-color: white;
+  border-radius: 50%;
+}
+.mx-console dialog[data-closing] {
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .mix-workspace > nav button:not([aria-pressed="true"]):hover {
+    border-color: #919191;
+    box-shadow: 0 2px 6px #0001;
+  }
+  .mx-console .mx-strip:hover {
+    border-color: #777;
+    border-top-color: #ccc;
+  }
+  .mx-console .mx-name:hover {
+    background: #0c0c0c;
+  }
+  .mx-console .mx-name:hover svg {
+    color: white;
+  }
+  .mx-console .mx-trim button:enabled:hover {
+    background: #424242;
+  }
+  .mx-console .mx-id button:hover {
+    color: white;
+  }
+  .mx-console .mx-fader:enabled:hover::-webkit-slider-thumb {
+    box-shadow:
+      var(--mx-cap-shadow),
+      0 0 0 2px #ffffff4d;
+  }
+  .mx-console .mx-fader:enabled:hover::-moz-range-thumb {
+    box-shadow:
+      var(--mx-cap-shadow),
+      0 0 0 2px #ffffff4d;
+  }
+}
+
+@keyframes pb-reveal {
+  from {
+    opacity: 0;
+    translate: 0 7px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes pb-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pb-dialog {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pb-undim {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes pb-confirm {
+  from {
+    scale: 0.72;
+    opacity: 0.35;
+  }
+  65% {
+    scale: 1.1;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+@keyframes pb-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes pb-bank {
+  from {
+    opacity: 0.45;
+    translate: 8px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mix-workspace :is(button, select, input:not([type="range"])),
+  .pb-access :is(button, a, input) {
+    transition:
+      background-color 160ms ease,
+      color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 180ms ease,
+      scale 135ms var(--pb-ease);
+  }
+  .mix-workspace button:enabled:active,
+  .pb-access button:enabled:active {
+    scale: 0.965;
+  }
+  .mix-workspace .pb-ctrl:enabled:active {
+    scale: 1;
+  }
+  .mx-console :is(.mx-strip, .mx-choices button, .dm-strip strong) {
+    transition:
+      background-color 180ms ease,
+      border-color 160ms ease,
+      box-shadow 160ms ease,
+      color 160ms ease;
+  }
+  .mx-console .mx-fader::-webkit-slider-thumb {
+    transition: box-shadow 130ms ease;
+  }
+  .mx-console .mx-fader::-moz-range-thumb {
+    transition: box-shadow 130ms ease;
+  }
+  .mx-console .mx-slider::-webkit-slider-thumb {
+    transition: box-shadow 140ms ease;
+  }
+  .mx-console .mx-slider:active::-webkit-slider-thumb {
+    box-shadow: 0 0 0 5px #ffffff24;
+  }
+  .mx-console .mx-slider::-moz-range-thumb {
+    transition: box-shadow 140ms ease;
+  }
+  .mx-console .mx-slider:active::-moz-range-thumb {
+    box-shadow: 0 0 0 5px #ffffff24;
+  }
+  .mx-bank,
+  .mx-channel-content {
+    scroll-behavior: smooth;
+  }
+  .mx-console[aria-busy="true"] .mx-symbol::before {
+    animation: pb-turn 1s linear infinite;
+  }
+  .mix-workspace :is(.mx-mute, .pb-ctrl)[aria-pressed="true"] svg,
+  .mx-id button[aria-pressed="true"] svg,
+  .mx-check,
+  .mx-solo-toggle svg,
+  .dm-graph button[aria-pressed="true"] i {
+    animation: pb-confirm 240ms var(--pb-ease);
+  }
+  .mx-solo > nav,
+  .pb-access-card,
+  .pb-access-loading,
+  .mx-midi-slot:not([hidden]),
+  .pb-panel :is(.pb-map, .pb-test, .pb-status),
+  .mx-alert,
+  .mx-saved,
+  .mx-inputs,
+  .mx-console details[open] > :not(summary),
+  .mx-console .mx-params > div {
+    animation: pb-reveal 220ms var(--pb-ease);
+  }
+  .mx-console-slot:not([hidden]),
+  .mx-solo .mx-console,
+  .dm-eq {
+    animation: pb-fade 200ms ease-out;
+  }
+  .mx-connect[open],
+  .mx-channel-dialog[open] {
+    animation: pb-dialog 230ms var(--pb-ease);
+  }
+  .mx-connect[open]::backdrop,
+  .mx-channel-dialog[open]::backdrop {
+    animation: pb-fade 180ms ease;
+  }
+  .mx-console dialog[data-closing]::backdrop {
+    animation: pb-undim 130ms ease-in forwards;
+  }
+  .mx-console .mx-strip {
+    animation: pb-bank 210ms var(--pb-ease) backwards;
+  }
+  .mx-console .mx-strip:nth-child(2) {
+    animation-delay: 15ms;
+  }
+  .mx-console .mx-strip:nth-child(3) {
+    animation-delay: 30ms;
+  }
+  .mx-console .mx-strip:nth-child(4) {
+    animation-delay: 45ms;
+  }
+  .mx-console .mx-strip:nth-child(n + 5) {
+    animation-delay: 60ms;
+  }
+  .mx-console .mx-name svg {
+    transition: translate 150ms var(--pb-ease);
+  }
+  .mx-console .mx-name:hover svg {
+    translate: -2px 0;
+  }
+  .mx-console .mx-tools button svg {
+    transition: translate 140ms var(--pb-ease);
+  }
+  .mx-console .mx-tools button:nth-last-child(2):hover svg {
+    translate: -2px 0;
+  }
+  .mx-console .mx-tools button:last-child:hover svg {
+    translate: 2px 0;
+  }
+}

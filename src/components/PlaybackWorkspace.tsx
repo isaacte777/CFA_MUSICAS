@@ -4,6 +4,7 @@ import { PlaybackControl } from "@/components/PlaybackControl";
 import { MixConsole } from "@/components/MixConsole";
 import "@/components/playback-control.css";
 import "@/components/mix-console.css";
+import "@/components/playback-theme.css";
 
 export function PlaybackWorkspace({ musician = false }: { musician?: boolean }) {
   const [midi, setMidi] = useState(false);

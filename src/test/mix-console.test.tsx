@@ -13,6 +13,32 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe("DM3", () => {
+  it("cierra una sola vez al terminar la animación y respeta la reducción de movimiento", () => {
+    const motion = vi.fn(() => ({ matches: true }));
+    vi.stubGlobal("matchMedia", motion);
+    render(<MixConsole active monitorOnly={false} />);
+    const animation = { onfinish: () => {} };
+    const animate = vi.fn(() => animation);
+    const open = () => {
+      fireEvent.click(screen.getByText("Conectar"));
+      const dialog = screen.getByRole("dialog");
+      Object.assign(dialog, { animate });
+      return dialog;
+    };
+    const dialog = open();
+    fireEvent.click(screen.getByLabelText("Cerrar conexión"));
+    fireEvent(dialog, new Event("cancel"));
+    expect(animate).toHaveBeenCalledTimes(1);
+    expect(dialog).toBeInTheDocument();
+    act(() => animation.onfinish());
+    expect(dialog).not.toBeInTheDocument();
+
+    motion.mockReturnValue({ matches: false });
+    const reduced = open();
+    fireEvent(reduced, new Event("cancel"));
+    expect(animate).toHaveBeenCalledTimes(1);
+    expect(reduced).not.toBeInTheDocument();
+  });
   it("selecciona el canal y actualiza la curva de EQ sin cambiar otras entradas", () => {
     render(<MixConsole active monitorOnly={false} />);
     expect(screen.queryByRole("dialog")).toBeNull();

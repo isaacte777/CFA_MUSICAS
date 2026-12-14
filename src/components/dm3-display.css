@@ -3,30 +3,30 @@
   margin: auto;
   max-width: 1180px;
   padding: clamp(6px, 1.4vw, 20px);
-  background: linear-gradient(125deg, #232629, #08090b 45%, #191b1d);
-  border: 1px solid #303339;
+  background: linear-gradient(125deg, #292929, #090909 45%, #1c1c1c);
+  border: 1px solid #333333;
   box-shadow:
-    inset 0 0 0 4px #0e1012,
-    inset 0 0 18px #010203;
+    inset 0 0 0 4px #101010,
+    inset 0 0 18px #020202;
   border-radius: 12px;
 }
 .dm-panel {
-  --tile: linear-gradient(#364351, #232c39);
-  --edge: #465366;
+  --tile: linear-gradient(#404040, #292929);
+  --edge: #535353;
   --gap: max(2px, 0.29cqw);
   display: grid;
   grid-template-columns: 9fr 42fr 21fr 11fr 12fr;
   grid-template-rows: 5cqw 9cqw 26cqw 10cqw;
   grid-template-areas: "top top top top top" "ch input dyn sends out" "ch eq dyn sends out" "bank bank bank bank last";
   gap: var(--gap);
-  background: #080d14;
-  border: 3px solid #050609;
-  color: #ebf4fe;
+  background: #0d0d0d;
+  border: 3px solid #060606;
+  color: #f2f2f2;
   font:
     500 1.24cqw/1.15 Arial,
     sans-serif;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 0 0 1px #34383c;
+  box-shadow: 0 0 0 1px #373737;
   border-radius: 4px;
   overflow: hidden;
 }
@@ -52,13 +52,13 @@
 }
 .mx-console .dm-panel button:hover:not(:disabled),
 .mx-console .dm-panel button:focus-visible {
-  box-shadow: inset 0 0 0 2px #83d7ff;
+  box-shadow: inset 0 0 0 2px #ffffff;
   outline: none;
 }
 .mx-console .dm-panel button[aria-pressed="true"] {
   color: white;
-  border-color: #49e2ab;
-  box-shadow: inset 0 0 0 1px #49e2ab;
+  border-color: #eeeeee;
+  box-shadow: inset 0 0 0 1px #eeeeee;
 }
 .mx-console .dm-panel button:disabled {
   opacity: 0.42;
@@ -79,7 +79,7 @@
 .dm-top {
   grid-area: top;
   gap: 1.4em;
-  background: linear-gradient(#232833, #141922);
+  background: linear-gradient(#292929, #191919);
   padding: 0 0.6em;
 }
 .dm-scene {
@@ -93,7 +93,7 @@
   top: 0.22em;
   font-size: 0.71em;
   letter-spacing: 0.05em;
-  color: #b9c4cf;
+  color: #c5c5c5;
 }
 .dm-scene strong {
   font-size: 1.98em;
@@ -120,7 +120,7 @@
   height: 100%;
   position: relative;
   flex: 1;
-  background: #10151e;
+  background: #111111;
 }
 .dm-mini i:nth-child(8n) {
   margin-right: 0.34em;
@@ -130,7 +130,7 @@
   position: absolute;
   bottom: 0;
   width: 100%;
-  background: linear-gradient(0deg, #169486, #5cde7d 53%, #d6eb6c 76%, #ffbc46 88%, #ee6349 98%);
+  background: linear-gradient(0deg, #6e6e6e, #a4a4a4 53%, #cacaca 76%, #e8e8e8 88%, #ffffff 98%);
   background-size: 100% 3.5cqw;
   background-position: bottom;
   mask-image: repeating-linear-gradient(
@@ -142,11 +142,11 @@
 .dm-status {
   gap: 1.3em;
   height: 100%;
-  color: #c7d2df;
+  color: #d3d3d3;
 }
 .dm-status span {
   font-size: 0.85em;
-  color: #a8e7ed;
+  color: #ededed;
   letter-spacing: 0.08em;
 }
 .dm-status time {
@@ -174,22 +174,22 @@
   font-size: 1.15em;
 }
 .dm-channel > span {
-  color: #b7e4ff;
+  color: #eeeeee;
   font-size: 0.88em;
 }
 .dm-channel > strong {
-  color: #102636;
-  background: #c9f1ff;
+  color: #171717;
+  background: #e4e4e4;
   width: 100%;
   padding: 0.8em 0.12em;
-  border-bottom: 0.52em solid #18d8c6;
+  border-bottom: 0.52em solid #999999;
   text-align: center;
 }
 .mx-console .dm-channel button {
   flex-direction: column;
   width: 100%;
   height: 4em;
-  background: #141f2a;
+  background: #191919;
 }
 .dm-level {
   position: relative;
@@ -213,14 +213,14 @@
   transform: translateY(50%);
   font-size: 0.75em;
   text-align: right;
-  color: #a4b3c4;
+  color: #bdbdbd;
 }
 .dm-out {
   grid-area: out;
-  background: #171f2b;
+  background: #1b1b1b;
 }
 .dm-out strong {
-  background: #344153;
+  background: #404040;
   font-weight: 500;
   padding: 0.75em 0;
   width: 100%;
@@ -247,17 +247,17 @@
 }
 .mx-console .dm-input button:nth-child(2) {
   flex: 1.5;
-  color: #b6efff;
+  color: #f4f4f4;
 }
 .dm-input span {
   font-size: 0.78em;
-  color: #b5c4d8;
+  color: #c5c5c5;
 }
 .dm-input i {
   position: relative;
   width: 72%;
   height: 0.48em;
-  background: #10151d;
+  background: #121212;
   margin: 0.2em 0;
 }
 .dm-input i b {
@@ -265,7 +265,7 @@
   transform: translate(-50%, -25%);
   height: 200%;
   width: 0.3em;
-  background: #80e9ff;
+  background: #eeeeee;
 }
 .dm-eq {
   grid-area: eq;
@@ -279,7 +279,7 @@
   background: var(--tile);
   gap: 0.6em;
   font-size: 0.91em;
-  color: #adc4d7;
+  color: #c9c9c9;
 }
 .mx-console .dm-label button,
 .dm-label > b {
@@ -292,10 +292,10 @@
   padding: 0 0.35em;
   white-space: nowrap;
 }
-.mx-console .dm-panel .dm-green {
-  background: linear-gradient(#41bc32, #158218);
+.mx-console .dm-panel .dm-enabled {
+  background: linear-gradient(#656565, #494949);
   color: white;
-  text-shadow: 0 1px 2px #145016;
+  text-shadow: 0 1px 2px #111111;
   font-weight: 700;
 }
 .dm-label span {
@@ -307,7 +307,7 @@
 .dm-graph {
   position: relative;
   flex: 1;
-  background: linear-gradient(#151d26, #0c1018);
+  background: linear-gradient(#1b1b1b, #101010);
   overflow: hidden;
 }
 .mx-console .dm-graph svg,
@@ -317,7 +317,7 @@
   display: block;
 }
 .dm-graph text {
-  fill: #b6c9d9;
+  fill: #c9c9c9;
   font:
     13px Arial,
     sans-serif;
@@ -338,15 +338,15 @@
   width: 1.25cqw;
   height: 1.25cqw;
   border-radius: 100%;
-  background: radial-gradient(circle at 35% 30%, white, #94cced 54%, #507aa8);
+  background: radial-gradient(circle at 35% 30%, white, #cccccc 54%, #858585);
   box-shadow: 0 1px 3px #000;
 }
 .dm-graph button[aria-pressed="true"] i {
-  background: #fff;
-  border: 0.22cqw solid #f27db2;
+  background: #202020;
+  border: 0.22cqw solid #ffffff;
   width: 1.9cqw;
   height: 1.9cqw;
-  box-shadow: 0 0 0.5em #df458a;
+  box-shadow: 0 0 0.5em #ffffff66;
 }
 .dm-dynamics {
   grid-area: dyn;
@@ -359,7 +359,7 @@
   flex-direction: column;
   gap: 0;
   border: 0;
-  background: #1c2431;
+  background: #252525;
 }
 .dm-dyn .dm-label {
   justify-content: space-between;
@@ -376,12 +376,12 @@
   flex: 1;
 }
 .dm-dyn-body svg {
-  background: #151b23;
+  background: #171717;
 }
 .dm-dyn-body span {
   font-size: 0.72em;
   line-height: 1.7;
-  color: #b1c4d7;
+  color: #c5c5c5;
 }
 .dm-dyn-body b {
   display: block;
@@ -402,7 +402,7 @@
   white-space: nowrap;
 }
 .mx-console .dm-sends button[aria-pressed="true"] {
-  background: #1c574a;
+  background: #515151;
 }
 .dm-strip {
   grid-area: bank;
@@ -413,14 +413,14 @@
 .mx-console :is(.dm-strip, .dm-last) > button {
   display: flex;
   flex-direction: column;
-  background: linear-gradient(#25303c, #10171e);
+  background: linear-gradient(#323232, #151515);
   justify-content: space-between;
   padding-top: 0.7em;
   gap: 0;
   width: 100%;
 }
 .mx-console :is(.dm-strip, .dm-last) > button[aria-pressed="true"] {
-  background: linear-gradient(#324750, #122933);
+  background: linear-gradient(#555555, #373737);
 }
 .dm-strip b {
   align-self: end;
@@ -432,7 +432,13 @@
   color: white;
   width: 100%;
   padding: 0.32em 0.18em;
+  background: #434343;
   text-shadow: 0 1px 2px #000a;
+}
+.dm-panel :is(.dm-strip, .dm-last) > button[aria-pressed="true"] strong {
+  background: #eee;
+  color: #181818;
+  text-shadow: none;
 }
 .dm-last {
   grid-area: last;
