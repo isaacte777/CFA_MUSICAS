@@ -4,17 +4,17 @@
   gap: .65rem;
   margin: 0 auto 1rem;
   padding: .75rem 1rem;
-  border: 1px solid #ddd;
+  border: 1px solid var(--accent-line);
   border-radius: .875rem;
-  background: #fff;
-  color: #505050;
+  background: var(--accent-soft);
+  color: var(--ink-2);
   font-size: .875rem;
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
 }
 
 .offline-calendar svg { flex-shrink: 0; }
-.offline-calendar strong { color: #202020; }
+.offline-calendar strong { color: var(--navy); }
 
 .offline-ready {
   display: flex;
@@ -22,7 +22,7 @@
   justify-content: center;
   gap: .4rem;
   margin: 1rem 0 0;
-  color: #595959;
+  color: var(--ok);
   font-size: .8rem;
   text-align: center;
 }

@@ -4,8 +4,8 @@
   "description": "Listas de canciones, músicos y voces de CFA Artes Caacupé.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#171717",
-  "theme_color": "#171717",
+  "background_color": "#f8f9ff",
+  "theme_color": "#e5e3ff",
   "orientation": "portrait-primary",
   "icons": [
     {
