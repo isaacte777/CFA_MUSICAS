@@ -1,18 +1,123 @@
 /* Loaded after styles.css (see __root.tsx): sign-in window and phone layout fixes. */
 /* Administrator sign-in window: floats over the calendar with a soft blurred backdrop. */
 .overlay.admin-overlay { z-index: 120; align-items: center; justify-content: center; padding: 24px 16px; background: color-mix(in oklab, var(--ink) 22%, transparent); backdrop-filter: blur(12px) saturate(1.1); }
-.admin-modal { width: min(420px, 100%); margin: auto; }
-.admin-modal .login-card { width: 100%; margin: 0; max-height: calc(100dvh - 48px); overflow-y: auto; }
+.admin-modal { width: min(432px, 100%); margin: auto; }
+.admin-modal .login-card { width: 100%; margin: 0; max-height: calc(100dvh - 48px); }
 .login-card { box-sizing: border-box; max-width: 100%; }
 .login-card h1 { margin: 16px 0 6px; font-family: var(--font-display); font-size: 22px; font-weight: 700; line-height: 1.25; color: var(--ink); }
 .login-card .account-link { width: 100%; }
 @media (max-width: 640px) {
   .overlay.admin-overlay { padding: 16px 14px; }
   .login-card { width: 100%; margin: auto; }
-  .admin-modal .login-card { padding: 26px 20px; max-height: calc(100dvh - 32px); }
+  .admin-modal .login-card { max-height: calc(100dvh - 32px); }
   .auth-page { padding: 16px 14px; }
 }
 @media print { .admin-overlay { display: none !important; } }
+
+/* Shared by the floating login and the direct /admin page. */
+.login-card.admin-account {
+  width: min(432px, 100%);
+  padding: 30px clamp(20px, 6vw, 36px) 34px;
+  border: 0;
+  border-radius: 24px;
+  isolation: isolate;
+  overscroll-behavior: contain;
+}
+#root > .login-card.admin-account {
+  margin: auto;
+  width: min(432px, calc(100% - 28px));
+  border: 1px solid var(--black);
+  box-shadow: none;
+}
+.admin-account .close-btn {
+  inset: 12px 12px auto auto;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: transparent;
+  color: var(--black);
+  box-shadow: none;
+}
+.admin-account .close-btn .icon { width: 21px; height: 21px; }
+.admin-account .close-btn:hover { color: var(--blue); transform: none; }
+.admin-account button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.account-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.account-brand img {
+  width: clamp(88px, 14dvh, 104px);
+  height: auto;
+  mix-blend-mode: multiply;
+}
+.account-wave { width: min(20%, 62px); color: var(--blue); }
+.account-wave:last-child { transform: scaleX(-1); }
+.login-card.admin-account h1 {
+  margin: 12px 0 0;
+  font-size: clamp(21px, 6vw, 27px);
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.admin-account .auth-form { margin-top: 26px; gap: 18px; }
+.admin-account .auth-form label { margin: 0; display: grid; gap: 8px; font-size: 14px; }
+.admin-account .input-with-icon .icon { left: 16px; width: 19px; height: 19px; }
+.admin-account .input-with-icon input {
+  min-height: 50px;
+  padding: 12px 14px 12px 46px;
+  border: 1px solid var(--black);
+  border-radius: 12px;
+  font-size: 16px;
+}
+.admin-account .input-with-icon:focus-within { color: var(--blue); }
+.admin-account .input-with-icon:focus-within .icon { color: inherit; }
+.admin-account .input-with-icon input:focus {
+  outline: 1px solid var(--blue);
+  outline-offset: 0;
+  border-color: var(--blue);
+  box-shadow: none;
+}
+.admin-account .auth-form .primary-btn {
+  min-height: 50px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--blue);
+  font-size: 15px;
+  font-weight: 700;
+  gap: 12px;
+  box-shadow: none;
+}
+.admin-account .auth-form .primary-btn .icon { width: 19px; height: 19px; transition: transform .18s ease; }
+@media (hover: hover) {
+  .admin-account .auth-form .primary-btn:enabled:hover { background: var(--black); }
+  .admin-account .auth-form .primary-btn:enabled:hover .icon { transform: translateX(3px); }
+}
+@media (max-height: 580px) {
+  .login-card.admin-account { padding-block: 18px; }
+  .account-brand img { width: 66px; }
+  .account-wave { width: 44px; }
+  .login-card.admin-account h1 { margin-top: 4px; font-size: 21px; }
+  .admin-account .auth-form { margin-top: 14px; gap: 12px; }
+  .admin-account .input-with-icon input, .admin-account .auth-form .primary-btn { min-height: 44px; padding-block: 8px; }
+}
+@media (min-width: 500px) and (max-height: 420px) {
+  .admin-modal:has(.auth-form) { width: min(596px, 100%); }
+  .admin-modal .admin-account:has(.auth-form),
+  #root > .admin-account:has(.auth-form) {
+    width: min(596px, 100%);
+    padding: 12px 24px 16px;
+  }
+  #root > .admin-account:has(.auth-form) { max-width: calc(100% - 28px); }
+  .admin-account .auth-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .admin-account .auth-form label { min-width: 0; }
+  .admin-account .auth-form .primary-btn { grid-column: 1 / -1; margin-top: 0; }
+}
 
 /* "Escuchar" stays compact on phones so it never squeezes or overlaps the song name. */
 .cfa-song > span { flex: 1 1 auto; overflow-wrap: anywhere; }

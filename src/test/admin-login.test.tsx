@@ -21,7 +21,11 @@ describe('Administrator sign-in', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('offers only sign-in: no account creation, first visit or password recovery', () => {
-    render(<AdminDialog onClose={vi.fn()} />);
+    const { container } = render(<AdminDialog onClose={vi.fn()} />);
+    expect(screen.getByRole('img', { name: 'CFA Artes' })).toHaveAttribute('src', `${import.meta.env.BASE_URL}cfa-logo.png`);
+    expect(container.querySelectorAll('input')).toHaveLength(2);
+    expect(screen.getByLabelText('Correo electrónico')).toHaveAttribute('autocomplete', 'email');
+    expect(screen.getByLabelText('Contraseña')).toHaveAttribute('autocomplete', 'current-password');
     expect(screen.queryByRole('button', { name: /crear cuenta/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Primera visita' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /olvidé mi contraseña/i })).not.toBeInTheDocument();

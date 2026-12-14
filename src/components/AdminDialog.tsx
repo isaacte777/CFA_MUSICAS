@@ -1,10 +1,25 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from '@tanstack/react-router';
-import { LockKeyhole, LogOut, X } from 'lucide-react';
+import { ArrowRight, KeyRound, LogOut, Mail, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAdminAuth } from './AdminAuthProvider';
 import { adminLoginSchema } from '@/lib/admin-login-validation';
+import { cfaLogoUrl } from '@/lib/brand';
+
+function AccountBrand() {
+  const wave = (
+    <svg className="account-wave" viewBox="0 0 70 38" fill="none" aria-hidden="true">
+      <path d="M2 18v2m6-5v8m6-6v4m6-10v16m6-13v10m6-18v26m6-14v2m6-9v16m6-25v34m6-22v10m6-15v20m6-12v4"
+        stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+  return <div className="account-brand">
+    {wave}
+    <img src={cfaLogoUrl} alt="CFA Artes" width={104} height={104} />
+    {wave}
+  </div>;
+}
 
 export function AdminDialog({ onClose }: { onClose?: () => void } = {}) {
   const auth = useAdminAuth();
@@ -26,7 +41,7 @@ export function AdminDialog({ onClose }: { onClose?: () => void } = {}) {
   }
   return <div className="login-card admin-account">
     {onClose && <Button variant="source" size="source" type="button" className="close-btn" aria-label="Cerrar" onClick={onClose}><X className="icon" /></Button>}
-    <div className="login-logo"><LockKeyhole className="icon" /></div>
+    <AccountBrand />
     <h1>Acceso a CFA Músicas</h1>
     {(error || auth.error) && <p className="form-error" role="alert">{error || auth.error}</p>}
     {auth.loading ? <p className="account-note">Verificando acceso…</p> : auth.email ? <>
@@ -36,11 +51,24 @@ export function AdminDialog({ onClose }: { onClose?: () => void } = {}) {
       {!onClose && <Button variant="source" size="source" asChild className="primary-btn wide"><Link to="/">Volver al calendario</Link></Button>}
       <Button variant="source" size="source" className={`account-link admin-signout${onClose ? ' wide' : ''}`} onClick={async () => { await supabase.auth.signOut(); await auth.refresh(); }}><LogOut className="icon" />Cerrar sesión</Button>
     </> : <form className="auth-form" onSubmit={submit}>
-      <label htmlFor="admin-email">Correo electrónico</label>
-      <input id="admin-email" type="email" autoComplete="email" maxLength={254} value={email} onChange={e => setEmail(e.target.value)} required />
-      <label htmlFor="admin-password">Contraseña</label>
-      <input id="admin-password" type="password" autoComplete="current-password" maxLength={1024} value={password} onChange={e => setPassword(e.target.value)} required />
-      <Button variant="source" size="source" className="primary-btn wide" disabled={busy}>{busy ? 'Procesando…' : 'Iniciar sesión'}</Button>
+      <label htmlFor="admin-email">
+        Correo electrónico
+        <span className="input-with-icon">
+          <Mail className="icon" aria-hidden="true" />
+          <input id="admin-email" type="email" autoComplete="email" maxLength={254} value={email} onChange={e => setEmail(e.target.value)} required />
+        </span>
+      </label>
+      <label htmlFor="admin-password">
+        Contraseña
+        <span className="input-with-icon">
+          <KeyRound className="icon" aria-hidden="true" />
+          <input id="admin-password" type="password" autoComplete="current-password" maxLength={1024} value={password} onChange={e => setPassword(e.target.value)} required />
+        </span>
+      </label>
+      <Button variant="source" size="source" type="submit" className="primary-btn wide" disabled={busy}>
+        {busy ? 'Procesando…' : 'Iniciar sesión'}
+        {!busy && <ArrowRight className="icon" aria-hidden="true" />}
+      </Button>
     </form>}
   </div>;
 }
