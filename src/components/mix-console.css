@@ -1183,6 +1183,11 @@ body:has(.mx-channel-dialog[open]) {
   gap: 6px;
   margin: 0;
 }
+@media (min-width: 751px) {
+  .mx-channel-content .mx-params:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 .mx-channel-content .mx-params > div {
   gap: 3px;
   padding: 7px 10px;

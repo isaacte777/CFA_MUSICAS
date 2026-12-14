@@ -11,8 +11,16 @@ import {
   Wifi,
   WifiOff,
 } from "lucide-react";
+import { MixerPoint, type Axis, type PointActions } from "./MixerPoint";
 import { db, field, stripName, type Desk, type Strip } from "@/lib/mixer";
-import { displayLevels, displayParameters, eqResponse, type Band } from "@/lib/dm3-display";
+import {
+  displayLevels,
+  eqResponse,
+  type Band,
+  type BandControls,
+  type PointControl,
+  type displayParameters,
+} from "@/lib/dm3-display";
 import "./dm3-display.css";
 
 const limit = (value: number, max = 100) => Math.max(0, Math.min(max, value));
@@ -55,7 +63,23 @@ function Meters({ levels, stereo = false }: { levels: number[]; stereo?: boolean
   );
 }
 
+function axis(control: PointControl | undefined, span: number, step: number): Axis | undefined {
+  return control && { control, step, move: (start, distance) => start + span * distance };
+}
+
+function frequencyAxis(control: PointControl | undefined) {
+  return (
+    control && {
+      control,
+      move: (start: number, distance: number) =>
+        Math.max(20, Math.min(20000, start * 10 ** ((distance * 490) / 150))),
+      step: Math.max(1, Math.round(control.value * 0.01)),
+    }
+  );
+}
 function Equalizer({
+  actions,
+  controls,
   index,
   setIndex,
   bands,
@@ -66,11 +90,14 @@ function Equalizer({
   index: number;
   setIndex: (index: number) => void;
   bands: Band[];
+  controls: BandControls[];
+  actions: PointActions;
   open: (() => void) | undefined;
-  cutoff: number | undefined;
+  cutoff: PointControl | undefined;
   hpf: (() => void) | undefined;
 }) {
   const selected = bands[index] ?? bands[0];
+  const fields = controls[index] ?? controls[0];
   const line = Array.from({ length: 181 }, (_, i) => {
     const hz = 20 * Math.pow(1000, i / 180);
     return hzX(hz).toFixed(1) + "," + dbY(eqResponse(hz, bands)).toFixed(1);
@@ -86,20 +113,54 @@ function Equalizer({
         >
           EQ
         </button>
-        <button disabled={!hpf} onClick={hpf} aria-label="Editar filtro paso alto">
-          HPF {cutoff !== undefined ? freq(cutoff) : ""}
-        </button>
-        <span>
+        <MixerPoint
+          {...actions}
+          disabled={!hpf}
+          vertical={axis(cutoff, 100, 1)}
+          onClick={hpf}
+          aria-label="Editar filtro paso alto"
+          title="Arrastra arriba o abajo para ajustar el filtro"
+        >
+          HPF {cutoff ? freq(cutoff.value) : ""}
+        </MixerPoint>
+        <MixerPoint
+          {...actions}
+          className="dm-value"
+          vertical={axis(fields?.q, 2, 0.1)}
+          disabled={!fields}
+          onClick={open}
+          aria-label="Ajustar Q"
+          title="Arrastra para ajustar el ancho de banda"
+        >
           Q <b>{selected?.q.toFixed(1) ?? "—"}</b>
-        </span>
-        <span>
+        </MixerPoint>
+        <MixerPoint
+          {...actions}
+          className="dm-value"
+          vertical={frequencyAxis(fields?.frequency)}
+          disabled={!fields}
+          onClick={open}
+          aria-label="Ajustar frecuencia"
+        >
           F <b>{selected ? freq(selected.hz) + " Hz" : "—"}</b>
-        </span>
-        <span>
+        </MixerPoint>
+        <MixerPoint
+          {...actions}
+          className="dm-value"
+          vertical={axis(fields?.gain, 8, 0.5)}
+          disabled={!fields}
+          onClick={open}
+          aria-label="Ajustar ganancia"
+        >
           G <b>{selected ? db(selected.gain) + " dB" : "—"}</b>
-        </span>
+        </MixerPoint>
       </div>
       <div className="dm-graph">
+        {selected && !actions.locked && (
+          <span className="dm-gesture" aria-hidden="true">
+            ↔ Hz · ↕ dB
+          </span>
+        )}
         <svg
           viewBox="0 0 490 240"
           preserveAspectRatio="none"
@@ -139,9 +200,25 @@ function Equalizer({
           )}
         </svg>
         {bands.map((band, i) => (
-          <button
-            key={i}
-            aria-label={"Seleccionar banda " + (i + 1)}
+          <MixerPoint
+            {...actions}
+            surface="parent"
+            horizontal={frequencyAxis(controls[i]?.frequency)}
+            vertical={axis(controls[i]?.gain, 240 / 7, 0.5)}
+            onGrab={() => setIndex(i)}
+            title={
+              "Banda " +
+              controls[i]!.number +
+              " · Arrastra en horizontal para frecuencia y en vertical para ganancia"
+            }
+            key={controls[i]!.frequency.key}
+            aria-label={"Seleccionar banda " + controls[i]!.number}
+            aria-description={
+              band.hz +
+              " Hz, " +
+              db(band.gain) +
+              " dB. Flechas horizontales para frecuencia y verticales para ganancia."
+            }
             aria-pressed={band === selected}
             style={{
               left: hzX(band.hz) / 4.9 + "%",
@@ -150,7 +227,7 @@ function Equalizer({
             onClick={() => setIndex(i)}
           >
             <i />
-          </button>
+          </MixerPoint>
         ))}
       </div>
     </div>
@@ -159,69 +236,113 @@ function Equalizer({
 
 function Dynamics({
   index,
-  threshold,
-  ratio,
+  control,
+  ratioControl,
+  actions,
   open,
+  select,
 }: {
   index: number;
-  threshold: number | undefined;
-  ratio?: number | undefined;
+  control: PointControl | undefined;
+  ratioControl?: PointControl | undefined;
+  actions: PointActions;
   open: (() => void) | undefined;
+  select: () => void;
 }) {
-  const x = limit(((60 + (threshold ?? 0)) * 100) / 60);
+  const threshold = control?.value,
+    ratio = ratioControl?.value;
+  const span = control ? control.max - control.min : 60;
+  const x = control ? limit(((control.value - control.min) * 100) / span) : 0;
   const isGate = index === 1;
   const y = 100 - x;
   return (
-    <button
-      className="dm-dyn"
-      disabled={!open}
-      onClick={open}
-      aria-label={isGate ? "Editar puerta de ruido" : "Editar compresor"}
-    >
-      <span className="dm-label">
+    <div className="dm-dyn">
+      <button
+        className="dm-label"
+        disabled={!open}
+        onClick={open}
+        aria-label={isGate ? "Editar puerta de ruido" : "Editar compresor"}
+      >
         <b className={threshold !== undefined ? "dm-enabled" : ""}>DYN {index}</b>
         {isGate ? "GATE" : "COMP"}
-      </span>
-      <span className="dm-dyn-body">
-        <svg viewBox="-5 -5 110 110" preserveAspectRatio="none" aria-hidden="true">
-          {[0, 25, 50, 75, 100].map((n) => (
-            <path key={n} d={"M" + n + " 0V100M0 " + n + "H100"} stroke="#464646" />
-          ))}
-          <path d="M0 100L100 0" stroke="#999" strokeDasharray="3 3" />
-          {threshold !== undefined && (
-            <>
-              {isGate || (ratio && ratio >= 1) ? (
-                <polyline
-                  points={
-                    isGate
-                      ? "0,100 " + x + ",100 " + x + "," + y + " 100,0"
-                      : "0,100 " + x + "," + y + " 100," + (y - y / ratio!)
-                  }
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                />
-              ) : null}
-              <circle cx={x} cy={y} r="5.5" fill="#bcbcbc" stroke="#fff" />
-            </>
+      </button>
+      <div className="dm-dyn-body">
+        <div className="dm-dyn-chart">
+          <svg viewBox="-5 -5 110 110" preserveAspectRatio="none" aria-hidden="true">
+            {[0, 25, 50, 75, 100].map((n) => (
+              <path key={n} d={"M" + n + " 0V100M0 " + n + "H100"} stroke="#464646" />
+            ))}
+            <path d="M0 100L100 0" stroke="#999" strokeDasharray="3 3" />
+            {threshold !== undefined && (
+              <>
+                {isGate || (ratio && ratio >= 1) ? (
+                  <polyline
+                    points={
+                      isGate
+                        ? "0,100 " + x + ",100 " + x + "," + y + " 100,0"
+                        : "0,100 " + x + "," + y + " 100," + (y - y / ratio!)
+                    }
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  />
+                ) : null}
+              </>
+            )}
+          </svg>
+          {control && (
+            <MixerPoint
+              {...actions}
+              surface="parent"
+              aria-label={isGate ? "Umbral de puerta" : "Umbral de compresor"}
+              title="Arrastra en diagonal para ajustar el umbral"
+              className="dm-threshold"
+              diagonal
+              style={{ left: (x + 5) / 1.1 + "%", top: (y + 5) / 1.1 + "%" }}
+              vertical={axis(control, 1.1 * span, 1)}
+              aria-description={db(control.value) + " dB. Usa las flechas para ajustar el umbral."}
+              onGrab={select}
+              onClick={open}
+            >
+              <i />
+            </MixerPoint>
           )}
-        </svg>
-        <span>
-          THRESH<b>{threshold !== undefined ? db(threshold) : "—"}</b>dB
+        </div>
+        <div className="dm-dyn-values">
+          <MixerPoint
+            {...actions}
+            vertical={axis(control, 30, 1)}
+            onGrab={select}
+            onClick={open}
+            disabled={!open}
+            aria-label={"Ajustar umbral DYN " + index}
+          >
+            THRESH<b>{threshold !== undefined ? db(threshold) : "—"}</b>dB
+          </MixerPoint>
           {!isGate && (
-            <>
-              {" "}
-              <br />
+            <MixerPoint
+              {...actions}
+              vertical={axis(ratioControl, 5, 0.5)}
+              onGrab={select}
+              onClick={open}
+              disabled={!open}
+              aria-label="Ajustar relación de compresión"
+            >
               RATIO<b>{ratio ? ratio + ":1" : "—"}</b>
-            </>
+            </MixerPoint>
           )}
-        </span>
-      </span>
-    </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
 export function Dm3Display({
+  write,
+  params,
+  select,
+  arm,
+  showOverview,
   desk,
   practice,
   channels,
@@ -234,6 +355,11 @@ export function Dm3Display({
   band,
   selectBand,
 }: {
+  write: (key: string, value: number | boolean) => void;
+  params: ReturnType<typeof displayParameters>;
+  select: (group?: string) => void;
+  arm: (value: boolean) => void;
+  showOverview: () => void;
   desk: Desk;
   practice: boolean;
   channels: Strip[];
@@ -254,7 +380,18 @@ export function Dm3Display({
   };
   const pan = values[field(focus.id, mix, "pan")];
   const active = values[field(focus.id, mix, "on")];
-  const params = displayParameters(focus.id, practice, desk.params, values);
+  const actions = { write, locked: !desk.armed };
+  const levelAxis = (channel: Strip) => {
+    const key = field(channel.id, mix, "lvl");
+    const value = values[key];
+    return typeof value === "number"
+      ? axis({ key, value, min: -90, max: 10, delta: 0.1 }, 12, 1)
+      : undefined;
+  };
+  const panAxis =
+    typeof pan === "number"
+      ? axis({ key: field(focus.id, mix, "pan"), min: 0, max: 1, delta: 0.01, value: pan }, 1, 0.01)
+      : undefined;
   const master = desk.channels.find(
     (c) => !c.input && /^(st|stereo|st l\/r|main lr|lr)$/i.test(c.group),
   );
@@ -282,25 +419,40 @@ export function Dm3Display({
     <section className="dm-bezel" aria-label="Pantalla Yamaha DM3">
       <div className="dm-panel">
         <div className="dm-top">
-          <div className="dm-scene">
+          <button
+            className="dm-scene"
+            onClick={showOverview}
+            aria-label={practice ? "Abrir escenas de ensayo" : "Abrir medición de canales"}
+          >
             <small>{practice ? "SCENE" : "SESSION"}</small>
             <strong>{practice ? "A00" : "LIVE"}</strong>
             <span>{practice ? scene : "Mixing Station"}</span>
-          </div>
+          </button>
           <div
             className="dm-mini"
             title={practice ? "Niveles simulados de ensayo" : "Medición de canales"}
           >
             {desk.channels.map((c) => (
-              <i key={c.id}>
+              <button
+                key={c.id}
+                disabled={mix !== -1 && !c.input}
+                aria-label={"Seleccionar medidor de " + name(c)}
+                onClick={() => choose(c)}
+              >
                 <b style={{ height: percent(displayLevels(desk, c, practice)[0] ?? -90) }} />
-              </i>
+              </button>
             ))}
           </div>
           <div className="dm-status">
             {practice ? <WifiOff /> : <Wifi />}
             <Headphones />
-            {desk.armed ? <LockKeyholeOpen /> : <LockKeyhole />}
+            <button
+              aria-label={desk.armed ? "Bloquear panel" : "Habilitar cambios del panel"}
+              title={desk.armed ? "Bloquear cambios" : "Habilitar cambios"}
+              onClick={() => arm(!desk.armed)}
+            >
+              {desk.armed ? <LockKeyholeOpen /> : <LockKeyhole />}
+            </button>
             <span>{practice ? "ENSAYO" : desk.armed ? "ACTIVO" : "LECTURA"}</span>
             <Clock />
             <button aria-label="Inicio de la pantalla DM3" onClick={() => choose(channels[0]!)}>
@@ -310,16 +462,36 @@ export function Dm3Display({
         </div>
         <div className="dm-channel">
           <b>{caption(focus)}</b>
-          <span>{active === true ? "ON" : active === false ? "MUTE" : "—"}</span>
+          <button
+            className="dm-on"
+            disabled={!desk.armed || typeof active !== "boolean"}
+            aria-label={"Silenciar " + name(focus)}
+            aria-pressed={active === false}
+            onClick={() => write(field(focus.id, mix, "on"), !active)}
+          >
+            {active === true ? "ON" : active === false ? "MUTE" : "—"}
+          </button>
           <Meters levels={displayLevels(desk, focus, practice)} />
-          <button onClick={() => showFader(focus)} aria-label={"Ir al fader de " + name(focus)}>
+          <MixerPoint
+            {...actions}
+            vertical={levelAxis(focus)}
+            onClick={() => showFader(focus)}
+            aria-label={"Ir al fader de " + name(focus)}
+            title="Arrastra para ajustar el nivel"
+          >
             <SlidersVertical />
             {level(focus)}
-          </button>
+          </MixerPoint>
           <strong>{name(focus)}</strong>
         </div>
         <div className="dm-input">
-          <button onClick={() => showFader(focus)} aria-label="Ver paneo">
+          <MixerPoint
+            {...actions}
+            horizontal={panAxis}
+            onClick={() => showFader(focus)}
+            aria-label="Ver paneo"
+            title="Arrastra a izquierda o derecha para ajustar el paneo"
+          >
             <span>PAN</span>
             <i>
               <b
@@ -334,29 +506,40 @@ export function Dm3Display({
                 ? "C"
                 : (pan < 0.5 ? "L" : "R") + Math.round(Math.abs(pan - 0.5) * 200)
               : "—"}
-          </button>
+          </MixerPoint>
           <button onClick={() => edit()} aria-label="Procesamiento del canal">
             <AudioLines />
             {name(focus)}
           </button>
-          <button
+          <MixerPoint
+            {...actions}
+            vertical={axis(params.time, 50, 1)}
+            onGrab={() => select(params.delay)}
             disabled={!params.delay}
             onClick={() => edit(params.delay)}
             aria-label="Editar retardo"
           >
             <span>DELAY</span>
-            {params.time !== undefined ? params.time + " ms" : "—"}
-          </button>
-          <button onClick={() => showFader(focus)} aria-label="Ver nivel del canal">
+            {params.time ? params.time.value + " ms" : "—"}
+          </MixerPoint>
+          <MixerPoint
+            {...actions}
+            vertical={levelAxis(focus)}
+            onClick={() => showFader(focus)}
+            aria-label="Ver nivel del canal"
+            title="Arrastra arriba o abajo para ajustar el nivel"
+          >
             <span>FADER</span>
             {level(focus)} dB
-          </button>
+          </MixerPoint>
         </div>
         <Equalizer
           key={focus.id}
           index={band}
           setIndex={selectBand}
           bands={params.bands}
+          controls={params.bandControls}
+          actions={actions}
           open={params.eq ? () => edit(params.eq) : undefined}
           hpf={params.hpf ? () => edit(params.hpf) : undefined}
           cutoff={params.cutoff}
@@ -364,13 +547,17 @@ export function Dm3Display({
         <div className="dm-dynamics">
           <Dynamics
             index={1}
-            threshold={params.gateDb}
+            control={params.gateDb}
+            actions={actions}
+            select={() => select(params.gate)}
             open={params.gate ? () => edit(params.gate) : undefined}
           />
           <Dynamics
             index={2}
-            threshold={params.compDb}
-            ratio={params.ratio}
+            control={params.compDb}
+            actions={actions}
+            select={() => select(params.comp)}
+            ratioControl={params.ratio}
             open={params.comp ? () => edit(params.comp) : undefined}
           />
         </div>
@@ -392,7 +579,19 @@ export function Dm3Display({
           <strong>{mix === -1 ? "STEREO" : desk.mixes.find((m) => m.id === mix)?.name}</strong>
           <Meters stereo levels={output ? displayLevels(desk, output, practice) : []} />
           <span>L · R</span>
-          <b>{output ? level(output) : "—"}</b>
+          {output && mix === -1 ? (
+            <MixerPoint
+              {...actions}
+              vertical={levelAxis(output)}
+              onClick={() => choose(output)}
+              aria-label="Nivel de salida estéreo"
+              title="Arrastra para ajustar la salida estéreo"
+            >
+              {level(output)}
+            </MixerPoint>
+          ) : (
+            <b>{output ? level(output) : "—"}</b>
+          )}
         </div>
         <div className="dm-strip">{bank.map(tile)}</div>
         <div className="dm-last">

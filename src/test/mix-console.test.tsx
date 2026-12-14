@@ -7,6 +7,24 @@ import { dbPosition, positionDb, rehearsal } from "@/lib/mixer";
 
 import { mixerAddress, profileKey } from "@/lib/mixer-connection";
 
+function touchPoint(point: HTMLElement) {
+  Object.assign(point, { setPointerCapture: vi.fn() });
+  vi.spyOn(point.parentElement!, "getBoundingClientRect").mockReturnValue({
+    width: 490,
+    height: 240,
+  } as DOMRect);
+  const pointer = (type: string, clientX: number, clientY: number) =>
+    fireEvent(
+      point,
+      Object.assign(new MouseEvent(type, { bubbles: true, clientX, clientY }), {
+        pointerId: 1,
+        pointerType: "touch",
+        isPrimary: true,
+      }),
+    );
+  return pointer;
+}
+
 afterEach(() => {
   localStorage.removeItem(profileKey(false));
   cleanup();
@@ -77,6 +95,33 @@ describe("DM3", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByLabelText("Pantalla Yamaha DM3")).toBeNull();
   });
+  it("arrastra la banda con el dedo, limita los valores y permite el ajuste fino con flechas", () => {
+    render(<MixConsole active monitorOnly={false} />);
+    fireEvent.click(screen.getByLabelText("Ajustes de Bajo"));
+    const point = screen.getByLabelText("Seleccionar banda 1");
+    const pointer = touchPoint(point);
+    pointer("pointerdown", 0, 100);
+    pointer("pointermove", 150, 58);
+    pointer("pointerup", 150, 58);
+    expect(screen.getByLabelText("Banda 1 · Frecuencia")).toHaveValue("1000");
+    expect(screen.getByLabelText("Banda 1 · Ganancia")).toHaveValue("6");
+    pointer("pointerdown", 0, 100);
+    pointer("pointerup", 1000, -500);
+    expect(screen.getByLabelText("Banda 1 · Frecuencia")).toHaveValue("20000");
+    expect(screen.getByLabelText("Banda 1 · Ganancia")).toHaveValue("15");
+    pointer("pointerdown", 0, 100);
+    pointer("pointercancel", 0, 100);
+    pointer("pointerup", 0, 200);
+    expect(screen.getByLabelText("Banda 1 · Ganancia")).toHaveValue("15");
+    fireEvent.keyDown(screen.getByLabelText("Ajustar Q"), { key: "ArrowUp" });
+    expect(screen.getByLabelText("Banda 1 · Q")).toHaveValue("1.1");
+    fireEvent.keyDown(screen.getByLabelText("Umbral de compresor"), { key: "ArrowRight" });
+    expect(screen.getByLabelText("Umbral")).toHaveValue("-19");
+    fireEvent.keyDown(screen.getByLabelText("Umbral de puerta"), { key: "ArrowDown" });
+    expect(screen.getByLabelText("Umbral")).toHaveValue("-21");
+    fireEvent.click(screen.getByLabelText("Silenciar Bajo"));
+    expect(screen.getByLabelText("Silenciar Bajo")).toHaveAttribute("aria-pressed", "true");
+  });
   it("vuelve a los faders sin perder la búsqueda, los ajustes o el modo de pantalla completa", () => {
     render(<PlaybackWorkspace />);
     const search = screen.getByLabelText("Buscar canal");
@@ -113,6 +158,13 @@ describe("DM3", () => {
     expect(eqResponse(500, bands)).toBeCloseTo(5);
     expect(displayParameters(2, false, params.slice(0, 2), values).bands).toHaveLength(0);
     expect(displayParameters(1, false, params, values).bands).toHaveLength(0);
+    for (const gain of [{ unit: "%" }, { max: 1 }, { label: "EQ / Band 10 / Gain" }]) {
+      const modified = params.map((p, i) => (i === 1 ? { ...p, ...gain } : p));
+      expect(displayParameters(2, false, modified, values).bandControls).toHaveLength(0);
+    }
+    expect(displayParameters(2, false, [...params, params[1]!], values).bandControls).toHaveLength(
+      0,
+    );
     expect(displayLevels(desk, desk.channels[0]!, false)).toEqual([]);
     desk.meters[0] = [-12, -9];
     expect(displayLevels(desk, desk.channels[0]!, false)).toEqual([-12, -9]);
@@ -363,6 +415,68 @@ describe("DM3", () => {
     fireEvent.click(screen.getByLabelText("Ajustes de Voz solista"));
     expect(send).toHaveBeenCalledTimes(2);
     expect(JSON.parse(send.mock.calls[1]![0])).toEqual({ type: "inspect", id: 0 });
+    const key = "ch.0.eq.band.1.";
+    const publishBand = (band: number) => {
+      for (const param of [
+        { name: "Frequency", min: 20, max: 20000, unit: "Hz", delta: 1 },
+        { name: "Gain", min: -15, max: 15, unit: "dB", delta: 0.5 },
+        { name: "Q", min: 0.3, max: 10, unit: "", delta: 0.1 },
+      ])
+        push({
+          type: "parameter",
+          id: 0,
+          param: {
+            ...param,
+            key: "ch.0.eq.band." + (band - 1) + "." + param.name,
+            label: "EQ / Band " + band + " / " + param.name,
+            type: "float",
+          },
+        });
+    };
+    publishBand(2);
+    push({
+      type: "update",
+      mix,
+      values: { [key + "Frequency"]: 125, [key + "Gain"]: 0, [key + "Q"]: 1 },
+    });
+    const display = within(screen.getByLabelText("Pantalla Yamaha DM3"));
+    const point = display.getByLabelText("Seleccionar banda 2");
+    fireEvent.click(point);
+    publishBand(1);
+    push({
+      type: "update",
+      mix,
+      values: { "ch.0.eq.band.0.Frequency": 75, "ch.0.eq.band.0.Gain": 1, "ch.0.eq.band.0.Q": 2 },
+    });
+    expect(point).toHaveAttribute("aria-pressed", "true");
+    fireEvent.keyDown(point, { key: "ArrowUp" });
+    expect(send).toHaveBeenCalledTimes(2);
+    fireEvent.click(display.getByLabelText("Habilitar cambios del panel"));
+    expect(JSON.parse(send.mock.calls.at(-1)?.[0])).toEqual({ type: "arm", value: true });
+    fireEvent.keyDown(point, { key: "ArrowUp" });
+    expect(send).toHaveBeenCalledTimes(3);
+    push({ type: "armed", armed: true });
+    fireEvent.keyDown(point, { key: "ArrowUp" });
+    expect(JSON.parse(send.mock.calls.at(-1)?.[0])).toEqual({
+      type: "set",
+      key: key + "Gain",
+      value: 0.5,
+    });
+    expect(display.queryByText("+0.5 dB")).toBeNull();
+    push({ type: "update", mix, values: { [key + "Gain"]: 0.5 } });
+    expect(display.getByText("+0.5 dB")).toBeVisible();
+    const pointer = touchPoint(point);
+    pointer("pointerdown", 0, 100);
+    pointer("pointerup", 150, 58);
+    expect(send.mock.calls.slice(-2).map(([data]) => JSON.parse(data))).toEqual([
+      { type: "set", key: key + "Frequency", value: 1250 },
+      { type: "set", key: key + "Gain", value: 6.5 },
+    ]);
+    pointer("pointerdown", 0, 100);
+    push({ type: "armed", armed: false });
+    pointer("pointerup", 10, 80);
+    fireEvent.keyDown(point, { key: "ArrowDown" });
+    expect(send).toHaveBeenCalledTimes(6);
     fireEvent.click(screen.getByLabelText("Cerrar canal"));
     fireEvent.click(screen.getByText("Habilitar cambios"));
     push({ type: "armed", armed: true });

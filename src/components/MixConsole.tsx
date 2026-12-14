@@ -15,6 +15,7 @@ import {
   Headphones,
   RotateCcw,
 } from "lucide-react";
+import { displayParameters, type BandControls } from "@/lib/dm3-display";
 import { Dm3Display } from "./Dm3Display";
 import { MixerConnection } from "./MixerConnection";
 import type { MixerProfile } from "@/lib/mixer-connection";
@@ -286,7 +287,8 @@ function Channel({
 }
 
 function Processor({
-  practice,
+  bands,
+  eq,
   band,
   selectBand,
   choice,
@@ -296,7 +298,8 @@ function Processor({
   write,
   locked,
 }: {
-  practice: boolean;
+  bands: BandControls[];
+  eq: string | undefined;
   band: number;
   selectBand: (index: number) => void;
   choice: string;
@@ -308,7 +311,10 @@ function Processor({
 }) {
   const groups = [...new Set(params.map((p) => p.label.split(" / ")[0]!))];
   const group = groups.includes(choice) ? choice : groups[0];
-  const showBands = practice && group === "EQ";
+  const showBands = group === eq && bands.length > 0;
+  const visibleBand = bands[band] ?? bands[0];
+  const inBand = (binding: BandControls, key: string) =>
+    [binding.frequency, binding.gain, binding.q].some((p) => p.key === key);
   if (!params.length)
     return <p>Esta sesión aún no ha publicado parámetros de procesamiento para el canal.</p>;
   return (
@@ -322,14 +328,14 @@ function Processor({
         {showBands && (
           <div className="mx-bands" role="group" aria-label="Banda de ecualización">
             <span>Banda</span>
-            {[0, 1, 2, 3].map((i) => (
+            {bands.map((binding, i) => (
               <button
-                key={i}
-                aria-label={"Banda " + (i + 1)}
-                aria-pressed={band === i}
+                key={binding.frequency.key}
+                aria-label={"Banda " + binding.number}
+                aria-pressed={visibleBand === binding}
                 onClick={() => selectBand(i)}
               >
-                {i + 1}
+                {binding.number}
               </button>
             ))}
           </div>
@@ -340,7 +346,9 @@ function Processor({
           .filter(
             (p) =>
               p.label.split(" / ")[0] === group &&
-              (!showBands || p.label.startsWith("EQ / Banda " + (band + 1) + " · ")),
+              (!showBands ||
+                !bands.some((binding) => inBand(binding, p.key)) ||
+                (visibleBand && inBand(visibleBand, p.key))),
           )
           .map((p) => {
             const v = values[p.key];
@@ -447,6 +455,7 @@ function ChannelDialog({
         </span>
         {practice && desk.admin ? (
           <input
+            disabled={!desk.armed}
             aria-label="Nombre del canal"
             maxLength={24}
             value={String(desk.values[nameKey] ?? "")}
@@ -522,11 +531,12 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
   }));
   const [layer, setLayer] = useState("Entradas");
   const [favorites, setFavorites] = useState<number[]>([]);
-  const [band, setBand] = useState(0);
+  const [bandKey, setBandKey] = useState<string>();
   const [processor, setProcessor] = useState("");
   const [selected, setSelected] = useState<number | null>(null);
   const bank = useRef<HTMLDivElement>(null);
   const inspector = useRef<HTMLDivElement>(null);
+  const overview = useRef<HTMLDetailsElement>(null);
   function scrollBank(direction: number) {
     const el = bank.current;
     const first = el?.querySelector<HTMLElement>(".mx-strip");
@@ -544,7 +554,19 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
     monitorOnly || profile.access === "monitor" ? monitorPractice : consolePractice;
   const desk = rehearsing ? training : live.desk;
   const current = desk?.channels.find((c) => c.id === selected);
-  const params = selected === null ? [] : rehearsalParams(selected);
+  const params = selected === null || !rehearsing ? [] : rehearsalParams(selected);
+  const display =
+    current && desk?.admin
+      ? displayParameters(current.id, rehearsing, desk.params, desk.values)
+      : undefined;
+  // Definitions can arrive out of order. Keep the selection attached to the same control.
+  const band = Math.max(
+    0,
+    display?.bandControls.findIndex((b) => b.frequency.key === bandKey) ?? 0,
+  );
+  function setBand(index: number) {
+    setBandKey(display?.bandControls[index]?.frequency.key);
+  }
   const defaults = Object.fromEntries(params.map((p) => [p.key, p.start]));
   const group = desk?.mixes.find((m) => m.id === desk.mix);
   const layers = [
@@ -578,7 +600,7 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
   }, [liveChannel, inspect, desk?.mix]);
   function editChannel(c: Strip) {
     setSelected(c.id);
-    setBand(0);
+    setBandKey(undefined);
     setProcessor("");
   }
   function showFader(c: Strip) {
@@ -603,6 +625,10 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
     document.addEventListener("visibilitychange", lock);
     return () => document.removeEventListener("visibilitychange", lock);
   }, [active, live.desk?.armed, arm]);
+  function setArmed(value: boolean) {
+    if (rehearsing) setTraining((prev) => ({ ...prev, armed: value }));
+    else arm(value);
+  }
   function resetView(view = profile) {
     setSelected(null);
     setLayer(view.access === "custom" ? "Personalizada" : "Entradas");
@@ -665,11 +691,11 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
           </div>
         </div>
         <div>
-          {desk && !rehearsing && (
+          {desk && (!rehearsing || !desk.armed) && (
             <button
               aria-label={desk.armed ? "Bloquear" : "Habilitar cambios"}
               className={desk.armed ? "mx-danger" : ""}
-              onClick={() => live.arm(!desk.armed)}
+              onClick={() => setArmed(!desk.armed)}
             >
               {desk.armed ? <LockOpen /> : <Lock />}
               <span>{desk.armed ? "Bloquear" : "Habilitar cambios"}</span>
@@ -723,42 +749,62 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
               write={write}
               error={live.error}
             >
-              <Dm3Display
-                desk={desk}
-                practice={rehearsing}
-                channels={channels.length ? channels : [current]}
-                focus={current}
-                scene={scene}
-                band={band}
-                selectBand={(i) => {
-                  setBand(i);
-                  if (rehearsing) setProcessor("EQ");
-                }}
-                choose={editChannel}
-                showFader={showFader}
-                edit={(g) => {
-                  setProcessor(g ?? "");
-                  requestAnimationFrame(() =>
-                    inspector.current?.scrollIntoView?.({ block: "start" }),
-                  );
-                }}
-                switchMix={(id) => {
-                  switchMix(id);
-                  if (current.input) editChannel(current);
-                }}
-              />
+              {display && (
+                <Dm3Display
+                  params={display}
+                  write={write}
+                  arm={setArmed}
+                  select={(g) => setProcessor(g ?? "")}
+                  showOverview={() => {
+                    setSelected(null);
+                    requestAnimationFrame(() => {
+                      if (overview.current) {
+                        overview.current.open = true;
+                        overview.current.scrollIntoView?.({ block: "nearest" });
+                      }
+                    });
+                  }}
+                  desk={desk}
+                  practice={rehearsing}
+                  channels={channels.length ? channels : [current]}
+                  focus={current}
+                  scene={scene}
+                  band={band}
+                  selectBand={(i) => {
+                    setBand(i);
+                    setProcessor(display.eq ?? "");
+                  }}
+                  choose={editChannel}
+                  showFader={showFader}
+                  edit={(g) => {
+                    setProcessor(g ?? "");
+                    requestAnimationFrame(() =>
+                      inspector.current?.scrollIntoView?.({ block: "start" }),
+                    );
+                  }}
+                  switchMix={(id) => {
+                    switchMix(id);
+                    if (current.input) editChannel(current);
+                  }}
+                />
+              )}
               <div className="mx-inspect" ref={inspector}>
                 {desk.mix !== -1 && (
                   <p>El procesamiento del canal afecta también a la mezcla principal.</p>
                 )}
                 <Processor
                   key={current.id}
-                  practice={rehearsing}
+                  bands={display?.bandControls ?? []}
+                  eq={display?.eq}
                   band={band}
                   selectBand={setBand}
                   choice={processor}
                   setChoice={setProcessor}
-                  params={rehearsing ? params : desk.params}
+                  params={
+                    rehearsing
+                      ? params
+                      : desk.params.filter((p) => p.key.startsWith("ch." + current.id + "."))
+                  }
                   values={rehearsing ? { ...defaults, ...training.values } : desk.values}
                   locked={!desk.armed}
                   write={write}
@@ -868,7 +914,7 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
                   : "Solo lectura. Los controles sin datos permanecen deshabilitados."}
             </p>
             {!rehearsing && (
-              <details className="mx-overview">
+              <details ref={overview} className="mx-overview">
                 <summary>Medición de canales · dBFS</summary>
                 <div>
                   {desk.channels.map((c) => {
@@ -895,7 +941,7 @@ export function MixConsole({ monitorOnly, active }: { monitorOnly: boolean; acti
               </details>
             )}
             {rehearsing && (
-              <details className="mx-scenes">
+              <details ref={overview} className="mx-scenes">
                 <summary>Escenas de ensayo · {snapshots.length}</summary>
                 <div className="mx-row">
                   <input
