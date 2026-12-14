@@ -80,6 +80,9 @@ function Index() {
   useEffect(() => { const now = new Date(); setPeriod({ year: now.getFullYear(), month: now.getMonth() }); }, []);
   function openTab(nextTab: Tab) {
     if (nextTab === tab) return;
+    if (window.matchMedia('(max-width: 760px)').matches) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
     backStack.current.push({ tab, period: { ...period }, dayFilter, repertoireTab });
     setTab(nextTab);
     setMobileToolsOpen(false);
@@ -151,7 +154,7 @@ function Index() {
         {auth.isSuperAdmin && <AnnouncementAction />}
         <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : "Administrar"} title={auth.isAdmin ? "Administradores" : "Administrar"}><LockKeyhole className="icon" /></a></SourceButton>
       </div></div>
-      <nav className="main-nav" aria-label="Secciones">
+      <nav className="main-nav section-dock" aria-label="Secciones">
         <div className="main-nav-tabs" role="tablist" aria-label="Secciones principales">
           <span
             className="nav-selection"
@@ -170,8 +173,10 @@ function Index() {
               aria-controls={`tab-${item.key}`}
               onClick={() => openTab(item.key)}
             >
-              <item.icon className="icon" aria-hidden="true" />
-              {item.key === 'playback' && <AudioLines className="icon nav-wave" aria-hidden="true" />}
+              <span className="nav-symbol" aria-hidden="true">
+                <item.icon className="icon" />
+                {item.key === 'playback' && <AudioLines className="icon nav-wave" />}
+              </span>
               <span className="nav-label">{item.label}</span>
               {item.key === 'year' && <span className="nav-short" aria-hidden="true">Anual</span>}
             </SourceButton>
