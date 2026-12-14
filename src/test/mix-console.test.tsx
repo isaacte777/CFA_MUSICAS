@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, within, act } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PlaybackWorkspace } from "@/components/PlaybackWorkspace";
 import { MixConsole } from "@/components/MixConsole";
 import { displayParameters, displayLevels, eqResponse } from "@/lib/dm3-display";
 import { dbPosition, positionDb, rehearsal } from "@/lib/mixer";
@@ -51,17 +52,17 @@ describe("DM3", () => {
     expect(screen.queryByLabelText("Pantalla Yamaha DM3")).toBeNull();
   });
   it("vuelve a los faders sin perder la búsqueda, los ajustes o el modo de pantalla completa", () => {
-    render(<MixConsole active monitorOnly={false} />);
+    render(<PlaybackWorkspace />);
     const search = screen.getByLabelText("Buscar canal");
     fireEvent.change(search, { target: { value: "bajo" } });
-    fireEvent.click(screen.getByLabelText("Pantalla completa"));
+    fireEvent.click(screen.getByRole("button", { name: "Solo Playback" }));
     fireEvent.click(screen.getByLabelText("Ajustes de Bajo"));
     fireEvent.click(screen.getByLabelText("Banda 4"));
     fireEvent.change(screen.getByLabelText("Banda 4 · Ganancia"), { target: { value: -4 } });
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent(screen.getByRole("dialog"), new Event("cancel"));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByLabelText("Salir de pantalla completa")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Salir" })).toBeVisible();
     expect(search).toHaveValue("bajo");
     expect(screen.getAllByRole("article")).toHaveLength(1);
     fireEvent.click(screen.getByLabelText("Ajustes de Bajo"));
@@ -91,7 +92,7 @@ describe("DM3", () => {
     expect(displayLevels(desk, desk.channels[0]!, false)).toEqual([-12, -9]);
   });
   it("cambia mezcla y vista desde los selectores móviles sin perder los ajustes", () => {
-    render(<MixConsole monitorOnly={false} active />);
+    render(<PlaybackWorkspace />);
     const mix = screen.getByLabelText("Mezcla activa");
     const layer = screen.getByLabelText("Vista de canales");
     fireEvent.change(mix, { target: { value: "1" } });
@@ -100,12 +101,23 @@ describe("DM3", () => {
     fireEvent.click(screen.getByLabelText("Favorito Bombo"));
     fireEvent.change(layer, { target: { value: "Favoritos" } });
     expect(screen.getAllByRole("article")).toHaveLength(1);
-    fireEvent.click(screen.getByLabelText("Pantalla completa"));
+    fireEvent.click(screen.getByRole("button", { name: "Solo Playback" }));
     expect(within(screen.getAllByRole("article")[0]!).getByText("-29.0 dB")).toBeVisible();
-    fireEvent.click(screen.getByLabelText("Salir de pantalla completa"));
+    fireEvent.click(screen.getByRole("button", { name: "Salir" }));
     fireEvent.change(mix, { target: { value: "-1" } });
     expect(layer).toHaveDisplayValue("Entradas");
     expect(screen.getAllByRole("article")).toHaveLength(19);
+  });
+  it("mantiene Solo Playback al pasar a MIDI y permite salir con Escape", () => {
+    render(<PlaybackWorkspace />);
+    const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    press("Solo Playback");
+    press("Playback MIDI");
+    expect(screen.getByRole("button", { name: "Salir" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.getByRole("button", { name: "Solo Playback" })).toHaveFocus();
+    press("Consola DM3");
+    expect(screen.getByLabelText("Volumen Bajo")).toBeVisible();
   });
   it("ignora el movimiento lateral táctil sobre un fader", () => {
     render(<MixConsole monitorOnly={false} active />);

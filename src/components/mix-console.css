@@ -186,6 +186,7 @@
   color: #081e3a;
 }
 .mx-bank {
+  container-type: inline-size;
   display: flex;
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -200,8 +201,8 @@
   flex-flow: column;
   align-items: stretch;
   padding: 4px 7px 8px;
-  flex: 1 0 96px;
-  max-width: 124px;
+  --columns: 2;
+  flex: 0 0 calc((100% + 6px) / var(--columns) - 6px);
   min-width: 0;
   background: linear-gradient(#263243, #1b232f);
   border: 1px solid #344152;
@@ -414,18 +415,6 @@
 .mx-inspect .mx-row {
   padding-inline: 0;
 }
-.mx-expanded {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  border-radius: 0;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
-  overflow: auto;
-}
-.mx-expanded .mx-track {
-  height: clamp(145px, calc(100dvh - 490px), 520px);
-}
 .mx-overview {
   padding: 12px 16px;
 }
@@ -466,21 +455,9 @@
   background: #293449;
   flex: 1;
 }
-.mx-meter i {
-  background-size: 100% var(--mx-track-height, clamp(190px, 33dvh, 370px));
-}
-.mx-expanded {
-  --mx-track-height: clamp(145px, calc(100dvh - 490px), 520px);
-}
 .mx-short-status,
 .mx-tools select {
   display: none;
-}
-#tab-playback:has(.mx-expanded) {
-  animation: none;
-}
-.mx-expanded {
-  overscroll-behavior: contain;
 }
 @media (max-width: 960px), (max-height: 520px) and (orientation: landscape) {
   .mix-workspace {
@@ -501,11 +478,6 @@
   .mx-console {
     border-radius: 12px;
     overflow-wrap: anywhere;
-  }
-  .mx-console.mx-expanded {
-    border-radius: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
   }
   .mx-console button,
   .mx-console .mx-name,
@@ -575,14 +547,10 @@
     width: 100%;
   }
   .mx-bank {
-    container-type: inline-size;
     scroll-padding-inline: 8px;
     scroll-snap-type: x mandatory;
   }
   .mx-strip {
-    --columns: 2;
-    flex: 0 0 calc((100% + 6px) / var(--columns) - 6px);
-    max-width: none;
     padding: 0 5px 5px;
   }
   .mx-id span {
@@ -621,7 +589,7 @@
   .mx-meter i {
     background-size: 100% var(--mobile-travel, clamp(150px, 27dvh, 280px));
   }
-  .mx-expanded {
+  .mx-solo {
     --mobile-travel: clamp(
       128px,
       calc(100dvh - 530px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
@@ -642,40 +610,95 @@
   .mx-caption {
     padding: 2px 10px 10px;
   }
-  @container (min-width: 290px) {
-    .mx-strip {
-      --columns: 3;
-    }
+}
+@container (min-width: 290px) {
+  .mx-strip {
+    --columns: 3;
   }
-  @container (min-width: 400px) {
-    .mx-strip {
-      --columns: 4;
-    }
+}
+@container (min-width: 400px) {
+  .mx-strip {
+    --columns: 4;
   }
-  @container (min-width: 510px) {
-    .mx-strip {
-      --columns: 5;
-    }
+}
+@container (min-width: 510px) {
+  .mx-strip {
+    --columns: 5;
   }
-  @container (min-width: 610px) {
-    .mx-strip {
-      --columns: 6;
-    }
+}
+@container (min-width: 610px) {
+  .mx-strip {
+    --columns: 6;
   }
-  @container (min-width: 710px) {
-    .mx-strip {
-      --columns: 7;
-    }
+}
+@container (min-width: 710px) {
+  .mx-strip {
+    --columns: 7;
   }
-  @container (min-width: 810px) {
-    .mx-strip {
-      --columns: 8;
-    }
+}
+@container (min-width: 810px) {
+  .mx-strip {
+    --columns: 8;
   }
-  @container (min-width: 910px) {
-    .mx-strip {
-      --columns: 9;
-    }
+}
+@container (min-width: 910px) {
+  .mx-strip {
+    --columns: 9;
+  }
+}
+@container (min-width:1020px) {
+  .mx-strip {
+    --columns: 10;
+  }
+}
+@container (min-width:1125px) {
+  .mx-strip {
+    --columns: 11;
+  }
+}
+@container (min-width:1230px) {
+  .mx-strip {
+    --columns: 12;
+  }
+}
+@container (min-width:1335px) {
+  .mx-strip {
+    --columns: 13;
+  }
+}
+@container (min-width:1440px) {
+  .mx-strip {
+    --columns: 14;
+  }
+}
+@container (min-width:1545px) {
+  .mx-strip {
+    --columns: 15;
+  }
+}
+@container (min-width:1650px) {
+  .mx-strip {
+    --columns: 16;
+  }
+}
+@container (min-width:1755px) {
+  .mx-strip {
+    --columns: 17;
+  }
+}
+@container (min-width:1860px) {
+  .mx-strip {
+    --columns: 18;
+  }
+}
+@container (min-width:1965px) {
+  .mx-strip {
+    --columns: 19;
+  }
+}
+@container (min-width:2070px) {
+  .mx-strip {
+    --columns: 20;
   }
 }
 @media (max-width: 600px) and (orientation: portrait), (max-width: 500px) {
@@ -1182,4 +1205,302 @@ body:has(.mx-channel-dialog[open]) {
   color: #fff;
   border-color: #ff86ba;
   background: #673554;
+}
+
+/* Keep the same console mounted while the workspace covers the site. */
+.mix-workspace > nav .mx-solo-toggle {
+  margin-left: auto;
+  color: #204f91;
+  background: #e9f2ff;
+  border-color: #b1caf1;
+}
+.mix-workspace > nav .mx-solo-toggle[aria-pressed="true"] {
+  color: white;
+  background: #2a374b;
+  border-color: #536681;
+}
+.mx-solo-toggle kbd {
+  padding: 2px 5px;
+  font: 600 11px system-ui;
+  border: 1px solid #6b809c;
+  background: #172132;
+  border-radius: 4px;
+}
+body:has(.mx-solo) {
+  overflow: hidden;
+}
+body:has(.mx-solo)
+  :is(.app-header, .app-footer, .pb-page-foot, .music-assistant-toggle, .music-assistant-panel) {
+  display: none;
+}
+#tab-playback:has(.mix-workspace) {
+  animation: none;
+}
+.mix-workspace.mx-solo {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  background: #0e141e;
+  overscroll-behavior: contain;
+}
+.mx-solo > nav {
+  flex: none;
+  margin: 0;
+  padding: 6px 12px;
+  background: #101722;
+}
+.mx-solo > nav button:not([aria-pressed="true"]) {
+  background: #1d2939;
+  border-color: #35465c;
+  color: #c3d1e4;
+}
+.mx-solo > div:not([hidden]) {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+.mx-solo .mx-midi-slot {
+  background: var(--canvas);
+  padding: 16px;
+}
+.mx-solo .mx-console {
+  border-radius: 0;
+}
+@media (max-width: 600px) {
+  .mix-workspace > nav button {
+    font-size: 11px;
+    padding: 4px;
+    gap: 4px;
+  }
+  .mix-workspace > nav :is(button svg, kbd) {
+    display: none;
+  }
+  .mx-solo > nav {
+    padding: 3px 5px;
+  }
+}
+
+/* The site header keeps its natural height. Give the remaining rows to the faders. */
+@media screen and (min-width: 961px), screen and (min-width: 761px) and (min-height: 521px) {
+  :is(body, #root, .pb-page):has(.mx-console-slot:not([hidden])) {
+    height: 100dvh;
+    min-height: 0;
+  }
+  body:has(.mx-console-slot:not([hidden])) .app-footer {
+    display: none;
+  }
+  :is(.app-main, .pb-page-main):has(.mx-console-slot:not([hidden])),
+  #tab-playback:has(.mx-console-slot:not([hidden])),
+  .mix-workspace:has(.mx-console-slot:not([hidden])),
+  .mx-console-slot:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+  }
+  :is(.app-main, .pb-page-main):has(.mx-console-slot:not([hidden])) {
+    max-width: 1870px;
+    padding: 10px 16px;
+    gap: 6px;
+  }
+  .app-main:has(.mx-console-slot:not([hidden])) {
+    padding-right: 80px;
+  }
+  .pb-page-main:has(.mx-console-slot:not([hidden])) .pb-page-foot {
+    margin: 0;
+    padding: 0;
+  }
+  .mix-workspace:not(.mx-solo):has(.mx-console-slot:not([hidden])) {
+    padding: 0;
+  }
+  .mix-workspace:has(.mx-console-slot:not([hidden])) > nav {
+    margin-bottom: 8px;
+    flex-shrink: 0;
+  }
+  .mix-workspace.mx-solo:has(.mx-console-slot:not([hidden])) > nav {
+    margin-bottom: 0;
+  }
+  .mx-console-slot:not([hidden]) {
+    container: mixer / size;
+    overflow: auto;
+  }
+  .mx-console-slot .mx-console {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+    min-height: 100%;
+  }
+  .mx-console-slot .mx-head {
+    padding: 9px 14px;
+  }
+  .mx-console-slot .mx-row {
+    padding-block: 7px;
+  }
+  .mx-console-slot .mx-bank {
+    flex: 1 0 auto;
+    scroll-snap-type: x mandatory;
+    padding: 10px 6px;
+    scroll-padding-inline: 6px;
+    scrollbar-width: thin;
+  }
+  .mx-console-slot .mx-track {
+    flex: 1 0 106px;
+    height: auto;
+    container: travel / size;
+  }
+  @container travel (max-height: 174px) {
+    .mx-track .mx-graduation:nth-child(3),
+    .mx-track .mx-graduation:nth-child(6),
+    .mx-track .mx-graduation:nth-child(8) {
+      display: none;
+    }
+  }
+  @container travel (max-height: 118px) {
+    .mx-track .mx-graduation:nth-child(2),
+    .mx-track .mx-graduation:nth-child(5) {
+      display: none;
+    }
+  }
+  .mx-console-slot .mx-meter i {
+    background-size: 100% 100cqh;
+  }
+  .mx-console-slot .mx-caption {
+    padding: 0 12px 7px;
+  }
+  .mx-console-slot :is(.mx-scenes, .mx-overview) {
+    padding: 8px 14px;
+    max-height: 34dvh;
+    overflow: auto;
+  }
+  .mx-console-slot :is(.mx-scenes, .mx-overview) summary {
+    min-height: 0;
+    line-height: 1.35;
+  }
+  .mx-console-slot .mx-strip .mx-name {
+    height: 36px;
+    padding: 1px 4px;
+    line-height: 1.1;
+  }
+  .mx-console-slot .mx-name span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+    max-height: 2.2em;
+  }
+  .mx-foot:not(:has(details[open])) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #192331;
+    border-top: 1px solid var(--edge);
+  }
+  .mx-foot:not(:has(details[open])) .mx-caption {
+    padding: 4px 12px;
+  }
+  .mx-foot:not(:has(details[open])) details {
+    border: 0;
+    flex-shrink: 0;
+  }
+  @container mixer (max-height:680px) or (max-width:990px) {
+    .mx-console .mx-head {
+      padding: 6px 12px;
+    }
+    .mx-head .mx-symbol {
+      width: 36px;
+      height: 36px;
+    }
+    .mx-console .mx-mixes,
+    .mx-console .mx-layer {
+      display: none;
+    }
+    .mx-tools select {
+      display: block;
+    }
+    .mx-tools select:first-child {
+      background: #17384a;
+      color: #cdf7ff;
+    }
+    .mx-console .mx-tools {
+      padding: 6px 10px;
+    }
+    .mx-console .mx-tools :is(input[type="search"], select, button) {
+      min-height: 34px;
+      padding-block: 4px;
+    }
+    .mx-console .mx-bank {
+      padding-block: 7px;
+    }
+    .mx-console .mx-strip {
+      padding-block: 0 5px;
+    }
+    .mx-console .mx-id button {
+      min-height: 26px;
+    }
+    .mx-console .mx-strip .mx-name {
+      height: 30px;
+      min-height: 30px;
+    }
+    .mx-console .mx-pan {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding-block: 2px;
+    }
+    .mx-console .mx-pan span {
+      font-size: 10px;
+    }
+    .mx-console .mx-strip .mx-slider {
+      height: 24px;
+    }
+    .mx-console .mx-trim button {
+      min-height: 28px;
+      padding-block: 3px;
+    }
+    .mx-console .mx-mute {
+      min-height: 32px;
+    }
+    .mx-console .mx-strip output {
+      padding: 0;
+    }
+    .mx-console .mx-track {
+      margin-block: 14px;
+    }
+  }
+  @container mixer (max-height:520px) {
+    .mx-console .mx-head {
+      padding: 4px 10px;
+    }
+    .mx-console .mx-head h2 {
+      font-size: 16px;
+    }
+    .mx-console .mx-head .mx-symbol {
+      display: none;
+    }
+    .mx-head > div:first-child > div {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .mx-console .mx-track {
+      flex-basis: 84px;
+    }
+    .mx-console .mx-tools {
+      padding-block: 4px;
+    }
+    .mx-console .mx-head button {
+      min-height: 32px;
+    }
+    .mx-console .mx-caption {
+      padding-bottom: 4px;
+      font-size: 11px;
+    }
+    .mx-console :is(.mx-scenes, .mx-overview) {
+      padding-block: 5px;
+    }
+  }
 }
