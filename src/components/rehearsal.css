@@ -56,7 +56,7 @@
 .rh p[role="status"] {
   padding: 8px 12px;
   background: var(--blue);
-  color: white;
+  color: var(--on-brand);
   border-radius: 8px;
 }
 .rh svg {

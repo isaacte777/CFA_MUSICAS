@@ -12,7 +12,7 @@
   border: 2px solid var(--white);
   border-radius: 999px;
   background: var(--blue);
-  color: var(--white);
+  color: var(--on-brand);
   font-size: 14px;
   font-weight: 650;
   line-height: 1.25;
@@ -29,7 +29,7 @@ body:has(.music-assistant-toggle[aria-expanded="true"]) .weekend-jump { display:
   .weekend-jump .jump-short { display: inline; }
 }
 @media (hover: hover) {
-  .weekend-jump:hover { background: var(--black); }
+  .weekend-jump:hover { background: var(--black); color: var(--white); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .weekend-jump {

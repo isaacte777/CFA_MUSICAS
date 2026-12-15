@@ -173,7 +173,7 @@
   border-radius: 12px;
   border: 1px solid var(--blue);
   background: var(--blue);
-  color: var(--white);
+  color: var(--on-brand);
   font-size: 0.85rem;
 }
 
@@ -250,7 +250,7 @@
   border-radius: 12px;
   border: 1px solid var(--blue);
   background: var(--blue);
-  color: var(--white);
+  color: var(--on-brand);
   font-size: 0.85rem;
 }
 

@@ -218,6 +218,7 @@
 }
 .dm-out strong {
   background: var(--blue);
+  color: var(--on-brand);
   font-weight: 500;
   padding: 0.75em 0;
   width: 100%;
@@ -306,8 +307,7 @@
 }
 .mx-console .dm-panel .dm-enabled {
   background: var(--blue);
-  color: white;
-  text-shadow: 0 1px 2px var(--black);
+  color: var(--on-brand);
   font-weight: 700;
 }
 .dm-label span {
@@ -433,6 +433,7 @@
 }
 .mx-console .dm-sends button[aria-pressed="true"] {
   background: var(--blue);
+  color: var(--on-brand);
 }
 .dm-strip {
   grid-area: bank;
@@ -451,6 +452,7 @@
 }
 .mx-console :is(.dm-strip, .dm-last) > button[aria-pressed="true"] {
   background: var(--blue);
+  color: var(--on-brand);
 }
 .dm-strip b {
   align-self: end;
@@ -459,11 +461,10 @@
 .dm-strip strong,
 .dm-last strong {
   font-size: 1.01em;
-  color: white;
+  color: var(--on-brand);
   width: 100%;
   padding: 0.32em 0.18em;
   background: var(--blue);
-  text-shadow: 0 1px 2px #000a;
 }
 .dm-panel :is(.dm-strip, .dm-last) > button[aria-pressed="true"] strong {
   background: var(--white);

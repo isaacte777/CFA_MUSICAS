@@ -27,6 +27,7 @@
 .mix-workspace,
 .pb-access {
   --primary: var(--blue);
+  --primary-foreground: var(--on-brand);
   --input: var(--black);
   --destructive: var(--black);
   --pb-ease: cubic-bezier(0.2, 0.75, 0.22, 1);
@@ -61,6 +62,7 @@
 }
 .mx-console .mx-trim button:not(:disabled):active {
   background: var(--blue);
+  color: var(--on-brand);
 }
 .mx-console[aria-busy="true"] .mx-symbol {
   position: relative;
@@ -94,6 +96,7 @@
   }
   .mx-console .mx-trim button:enabled:hover {
     background: var(--blue);
+    color: var(--on-brand);
   }
   .mx-console .mx-id button:hover {
     color: white;

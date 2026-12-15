@@ -84,6 +84,7 @@
   border: 0;
   border-radius: 12px;
   background: var(--blue);
+  color: var(--on-brand);
   font-size: 15px;
   font-weight: 700;
   gap: 12px;
@@ -91,7 +92,7 @@
 }
 .admin-account .auth-form .primary-btn .icon { width: 19px; height: 19px; transition: transform .18s ease; }
 @media (hover: hover) {
-  .admin-account .auth-form .primary-btn:enabled:hover { background: var(--black); }
+  .admin-account .auth-form .primary-btn:enabled:hover { background: var(--black); color: var(--white); }
   .admin-account .auth-form .primary-btn:enabled:hover .icon { transform: translateX(3px); }
 }
 @media (max-height: 580px) {
@@ -266,7 +267,7 @@
   font-size: 13px;
   gap: 8px;
 }
-.nav-btn:hover { background: var(--header-hover); color: var(--header-foreground); }
+.nav-btn:hover { background: var(--header-hover); color: var(--on-brand); }
 .nav-btn.active {
   background: var(--header-selected);
   color: var(--header-selected-foreground);
@@ -290,7 +291,7 @@
   color: var(--header-foreground);
   font-size: 13px;
 }
-.church-select-trigger:hover { background: var(--header-hover); border-color: var(--header-border); }
+.church-select-trigger:hover { background: var(--header-hover); border-color: var(--header-border); color: var(--on-brand); }
 .church-manage-link, .header-tools .ghost-btn, .admin-btn, .admin-btn.is-admin {
   display: inline-flex;
   align-items: center;
@@ -325,7 +326,7 @@
 .church-manage-link:hover, .header-tools .ghost-btn:hover, .admin-btn:hover {
   background: var(--header-hover);
   border-color: var(--header-border);
-  color: var(--header-foreground);
+  color: var(--on-brand);
   filter: none;
   box-shadow: none;
 }
@@ -406,9 +407,9 @@
       border-radius: 20px;
       padding: 7px 12px;
       background: var(--accent-soft);
-      color: var(--accent);
+      color: var(--accent-ink);
     }
-    & .today-btn:hover { background: var(--blue); color: var(--white); }
+    & .today-btn:hover { background: var(--blue); color: var(--on-brand); }
   }
 }
 @media (min-width: 761px) and (max-width: 900px) {
@@ -599,7 +600,7 @@
   }
   .main-nav-tabs .nav-symbol { width: 32px; height: 32px; margin-left: -6px; }
   .main-nav-tabs .active .nav-symbol {
-    color: var(--white);
+    color: var(--on-brand);
     background: var(--blue);
   }
   .main-nav-tabs .nav-btn.active { color: var(--navy); }
@@ -620,10 +621,10 @@
 }
 @media (min-width: 761px) and (hover: hover) {
   .main-nav-tabs .nav-btn:not(.active):hover { color: var(--white); }
-  .main-nav-tabs .nav-btn:not(.active):hover .nav-symbol { background: var(--blue); }
+  .main-nav-tabs .nav-btn:not(.active):hover .nav-symbol { background: var(--blue); color: var(--on-brand); }
 }
 @media (max-width: 760px) and (hover: hover) {
-  .main-nav-tabs .nav-btn:not(.active):hover { color: var(--accent); }
+  .main-nav-tabs .nav-btn:not(.active):hover { color: var(--accent-ink); }
   .main-nav-tabs .nav-btn:not(.active):hover .nav-symbol {
     background: var(--accent-soft);
     translate: 0 -3px;
@@ -641,9 +642,9 @@
   }
   .main-nav-tabs .nav-symbol { width: 46px; height: 46px; }
   .main-nav-tabs .nav-btn .icon { width: 22px; height: 22px; }
-  .main-nav-tabs .nav-btn.active { color: var(--accent); font-weight: 700; }
+  .main-nav-tabs .nav-btn.active { color: var(--accent-ink); font-weight: 700; }
   .main-nav-tabs .active .nav-symbol {
-    color: var(--paper);
+    color: var(--on-brand);
     background: var(--accent);
     box-shadow: 0 0 0 4px var(--paper);
     translate: 0 -11px;
@@ -755,7 +756,7 @@
     color: var(--header-foreground);
   }
   .mobile-header-tools .ghost-btn:hover,
-  .mobile-header-tools .admin-btn:hover { background: var(--header-hover); }
+  .mobile-header-tools .admin-btn:hover { background: var(--header-hover); color: var(--on-brand); }
   .mobile-header-tools .admin-btn.message-btn {
     width: 34px;
     min-width: 34px;
