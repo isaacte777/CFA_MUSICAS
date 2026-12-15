@@ -28,9 +28,11 @@ import { splitSongDrumDetails } from '@/lib/drum-tablature';
 import { scoreToAsciiDrumTab } from '@/lib/tab/drum-ascii';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { chordSegments, originalKey, parseLyrics, transposeChord, transposeKeyLine } from '@/lib/song-transposition';
+import { originalKey, transposeChord } from '@/lib/song-transposition';
+import { karaokeSheet, type karaokePosition } from '@/lib/karaoke';
 import { capoFrets, capoLabel, capoTransposition, musicianKeys, scrollPosition } from '@/lib/musician-viewer';
-import { GuitarChordButton } from '@/components/GuitarChordButton';
+import { SongLine } from '@/components/SongLine';
+import { KaraokeBar } from '@/components/KaraokeBar';
 import { SongVideoPanel, type YouTubePlaybackState } from '@/components/SongVideoPanel';
 import { SongForm, type SongEditor } from '@/components/SongForm';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
@@ -145,6 +147,9 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   const [songsterrDrumError, setSongsterrDrumError] = useState('');
   const [youtubePlayback, setYoutubePlayback] = useState<YouTubePlaybackState>({ playing: false, currentTime: 0 });
   const [playing, setPlaying] = useState(false);
+  const [followVideo, setFollowVideo] = useState(true);
+  const clock = useRef<YouTubePlaybackState>({ playing: false, currentTime: 0 });
+  const [position, setPosition] = useState<ReturnType<typeof karaokePosition>>(null);
   const [selectedChord, setSelectedChord] = useState<string | null>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -204,13 +209,17 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   const { chordLyrics, drumTab, drumPdf, songsterrTabUrl, drumBpm } = splitSongDrumDetails(song.lyrics ?? '');
   const lyrics = chordLyrics.replace(/^\n+|\n+$/g, '');
   const isDrums = instrument === 'drums';
-  const lines = parseLyrics(lyrics), hasChords = lines.some(line => line.chords.length > 0);
+  const sheet = useMemo(() => karaokeSheet(lyrics), [lyrics]);
+  const { lines } = sheet;
+  const hasChords = lines.some(line => line.chords.length > 0);
+  const canFollow = Boolean(online && video && !isDrums && (sheet.phrases.length || sheet.authored.length));
+  const karaoke = playing && canFollow && followVideo;
   const visibleDrumTab = drumTab.trim() ? drumTab : songsterrDrumTab;
   const drumView = isDrums ? buildDrumLyricsView(lyrics, visibleDrumTab) : null;
   const drumPdfLinks = isDrums ? resolveDrumPdfLinks(drumPdf) : null;
   const waitingForSongsterrDrum = isDrums && !drumTab.trim() && Boolean(songsterrTabUrl) && !songsterrDrumError && (!songsterrDrumTab || songsterrDrumLoading);
   const hasReadingContent = isDrums ? Boolean(drumView?.blocks.length || drumPdfLinks || songsterrTabUrl) : Boolean(lyrics);
-  const key = originalKey(lyrics), preferFlats = key?.includes('b') ?? lyrics.includes('b');
+  const key = useMemo(() => originalKey(sheet.clean), [sheet.clean]), preferFlats = key?.includes('b') ?? lyrics.includes('b');
   const guitarInstrument = instrument === 'guitar' || instrument === 'electric';
   const activeCapo = guitarInstrument ? capo : 0;
   const chordShift = capoTransposition(semitones, activeCapo);
@@ -249,9 +258,35 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   useEffect(() => {
     setPlaying(false);
     setSelectedChord(null);
-    setYoutubePlayback({ playing: false, currentTime: 0 });
+    clock.current = { playing: false, currentTime: 0 };
+    setYoutubePlayback(clock.current);
     if (textRef.current) textRef.current.scrollTop = 0;
-  }, [songIndex]);
+  }, [songIndex, video, online]);
+
+  useEffect(() => {
+    if (!karaoke) setPosition(null);
+  }, [karaoke]);
+
+  useEffect(() => {
+    const area = textRef.current;
+    const row = area?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!karaoke || !area || !row) return;
+    const top = row.getBoundingClientRect().top - area.getBoundingClientRect().top + area.scrollTop;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    area.scrollTo?.({ top: Math.max(0, top - (area.clientHeight - row.offsetHeight) * 0.38), behavior: reduced ? 'instant' : 'smooth' });
+    const sheetElement = row.closest('.chord-sheet');
+    if (sheetElement) sheetElement.scrollLeft = 0;
+  }, [karaoke, position?.line, fontSize, toolsOpen]);
+
+  useEffect(() => {
+    const word = textRef.current?.querySelector('mark');
+    const sheetElement = word?.closest('.chord-sheet');
+    if (!word || !sheetElement) return;
+    const bounds = sheetElement.getBoundingClientRect(), target = word.getBoundingClientRect();
+    if (target.right > bounds.right || target.left < bounds.left) {
+      sheetElement.scrollLeft += target.left - bounds.left - bounds.width * 0.25;
+    }
+  }, [position]);
 
   function saveSettings(patch: Partial<SongViewerSettings>) {
     const updated = { ...settings, ...patch };
@@ -267,6 +302,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   function selectSong(index: number) {
     const nextSong = songs[index];
     if (!nextSong || index < 0 || index >= songs.length) return;
+    setPlaying(false);
     const nextKey = songKey(nextSong);
     if (settingsBySong[nextKey]) {
       setSettingsError('');
@@ -279,7 +315,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   }
 
   function onLyricsTouchStart(event: ReactTouchEvent<HTMLDivElement>) {
-    setPlaying(false);
+    if (!karaoke) setPlaying(false);
     const touch = event.touches[0];
     if (event.touches.length !== 1 || !touch) {
       swipeStart.current = null;
@@ -309,7 +345,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   function toStart() { setPlaying(false); const area = scrollArea(); if (area) area.scrollTop = 0; }
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || karaoke) return;
     let frame = 0, previous = 0, position = scrollArea()?.scrollTop ?? 0;
     function tick(time: number) {
       const area = scrollArea();
@@ -322,7 +358,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [playing, speed]);
+  }, [playing, speed, karaoke]);
 
   if (edit && editor) {
     return <div className="overlay lyrics-overlay" onClick={event => event.stopPropagation()}>
@@ -354,7 +390,8 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
         <div className="lyrics-head-actions">
           {editor && <Button ref={pencil} variant="source" size="source" type="button" className="lyrics-close lyrics-edit" aria-label={`Editar canción ${song.name}`} title="Editar canción" onClick={() => {
             setPlaying(false);
-            setYoutubePlayback({ playing: false, currentTime: 0 });
+            clock.current = { playing: false, currentTime: 0 };
+            setYoutubePlayback(clock.current);
             setEdit({ song, editor });
           }}><Pencil className="icon" /></Button>}
           <Button variant="source" size="source" type="button" className="lyrics-close" aria-label="Cerrar letra" onClick={onClose}><X className="icon" /></Button>
@@ -418,24 +455,38 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
         </output>}
       </section>
       {hasReadingContent && <div className="musician-scrollbar">
-        <Button variant="source" size="source" type="button" className={`musician-scroll-toggle ${playing ? 'is-playing' : ''}`} aria-label={playing ? 'Pausar desplazamiento' : 'Iniciar desplazamiento'} aria-pressed={playing} onClick={() => { const area = scrollArea(); if (!playing && area && area.scrollTop >= area.scrollHeight - area.clientHeight - 1) area.scrollTop = 0; setPlaying(p => !p); }}>
+        <Button variant="source" size="source" type="button" className={`musician-scroll-toggle ${playing ? 'is-playing' : ''}`} aria-label={playing ? 'Pausar desplazamiento' : 'Iniciar desplazamiento'} aria-pressed={playing} onClick={() => {
+          const area = scrollArea();
+          if (!playing && area && area.scrollTop >= area.scrollHeight - area.clientHeight - 1) area.scrollTop = 0;
+          if (!playing && canFollow && followVideo) setToolsOpen(false);
+          setPlaying(p => !p);
+        }}>
           {playing ? <Pause /> : <Play />}<span>{playing ? 'Pausar' : 'Auto-scroll'}</span>
         </Button>
-        <label className="musician-speed">
+        {canFollow && <label className="karaoke-choice">
+          <input type="checkbox" checked={followVideo} onChange={event => { setPlaying(false); setFollowVideo(event.target.checked); }} />
+          <span>Karaoke con YouTube{followVideo && !sheet.authored.length && <small>Buscar tiempos por título y artista en LRCLIB</small>}</span>
+        </label>}
+        {(!canFollow || !followVideo) && <label className="musician-speed">
           <span>Velocidad <output>{speedLabel}</output></span>
           <input aria-label="Velocidad de desplazamiento" type="range" min="12" max="60" step="2" value={speed} onChange={e => saveSettings({ speed: Number(e.target.value) })} />
-        </label>
+        </label>}
         <Button variant="source" size="source" type="button" className="musician-start" aria-label="Volver al inicio" title="Volver al inicio" onClick={toStart}><ArrowUp /><span>Inicio</span></Button>
       </div>}
         </CollapsibleContent>
       </Collapsible>
+      {karaoke && video && <KaraokeBar key={video} sheet={sheet} clock={clock} video={video} name={song.name} artist={song.source}
+        onPosition={setPosition} onPause={() => setPlaying(false)} />}
 
       <div className="lyrics-body" ref={bodyRef} onWheel={() => setPlaying(false)} onTouchStart={onLyricsTouchStart} onTouchEnd={onLyricsTouchEnd} onTouchCancel={() => { swipeStart.current = null; }}>
         {link && <div className="lyrics-media">
           {!online
             ? <p className="lyrics-novideo" role="status">{video ? 'El video de YouTube necesita internet.' : 'El enlace necesita internet.'}</p>
             : video
-            ? <SongVideoPanel video={video} name={song.name} onPlaybackChange={setYoutubePlayback} />
+            ? <SongVideoPanel video={video} name={song.name} onPlaybackChange={state => {
+                clock.current = state;
+                if (isDrums) setYoutubePlayback(state);
+              }} />
             : <p className="lyrics-novideo">El enlace de esta canción no es de YouTube, así que no se puede reproducir aquí.</p>}
           <div className="lyrics-meta">
             {song.lead && <span className="lyrics-chip"><strong>Voces</strong>{song.lead}</span>}
@@ -500,10 +551,11 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
               <div className="lyrics-empty"><span className="lyrics-empty-icon"><ScrollText className="icon" /></span><strong>Aún no se agregó letra ni tablatura de esta canción</strong><span>Cuando un administrador la cargue, va a aparecer aquí.</span></div>
             )
           ) : lyrics
-            ? hasChords ? <div className="chord-sheet">{lines.map((line, i) => line.chords.length ? <div className="chord-line" key={i}>
-              {line.chords[0] && line.chords[0].column > 0 && <span className="chord-segment"><span className="chord-symbol">{line.text.slice(0, line.chords[0].column)}</span><span>{(line.verse ?? '').slice(0, line.chords[0].column)}</span></span>}
-              {chordSegments(line).map((segment, j) => { const label = transposeChord(segment.text, chordShift, preferFlats); const id = `${i}-${j}`; return <span className="chord-segment" key={j} style={{ minWidth: `${segment.width}ch` }}><span className="chord-symbol"><GuitarChordButton name={label} instrument={instrument} boundary={textRef.current} open={selectedChord === id} onOpenChange={open => setSelectedChord(c => open ? id : c === id ? null : c)} />{segment.suffix}</span><span>{segment.verse || '\u00a0'}</span></span>; })}
-            </div> : <div className="chord-prose" key={i}>{transposeKeyLine(line.text, semitones, preferFlats) || '\u00a0'}</div>)}</div> : <p className="lyrics-text">{lyrics}</p>
+            ? hasChords || karaoke || sheet.authored.length ? <div className={hasChords ? 'chord-sheet' : 'lyrics-text'}>{lines.map((line, i) =>
+              <SongLine key={i} index={i} line={line} position={karaoke && position?.line === i ? position : null}
+                chordShift={chordShift} semitones={semitones} preferFlats={preferFlats} instrument={instrument}
+                boundary={textRef.current} selectedChord={selectedChord} setSelectedChord={setSelectedChord} />
+            )}</div> : <p className="lyrics-text">{lyrics}</p>
             : <div className="lyrics-empty"><span className="lyrics-empty-icon"><ScrollText className="icon" /></span><strong>Aún no se agregó la letra de esta canción</strong><span>Cuando un administrador la cargue, va a aparecer aquí.</span></div>}
         </div>
       </div>

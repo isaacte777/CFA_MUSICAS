@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Eye, EyeOff, Maximize2, Minimize2, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export type YouTubePlaybackState = { playing: boolean; currentTime: number };
+export type YouTubePlaybackState = { playing: boolean; currentTime: number; duration?: number | undefined; ended?: boolean };
 
 type YouTubePlayer = {
   destroy: () => void;
   getCurrentTime?: () => number;
+  getDuration?: () => number;
+  getPlaybackRate?: () => number;
 };
 type YouTubeApi = {
   Player: new (
@@ -80,8 +82,10 @@ export function SongVideoPanel({
     let ytPlaying = false;
     let anchorTime = 0;
     let anchorPerf = 0;
+    let pausedTimer: number | undefined;
 
     function stopLoop() {
+      window.clearInterval(pausedTimer);
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = 0;
@@ -96,8 +100,9 @@ export function SongVideoPanel({
         anchorTime = reported;
         anchorPerf = now;
       }
-      const smoothTime = anchorTime + Math.min(0.35, Math.max(0, (now - anchorPerf) / 1000));
-      playbackCallbackRef.current?.({ playing: true, currentTime: smoothTime });
+      const rate = player?.getPlaybackRate?.() || 1;
+      const smoothTime = anchorTime + rate * Math.min(0.35, Math.max(0, (now - anchorPerf) / 1000));
+      playbackCallbackRef.current?.({ playing: true, currentTime: smoothTime, duration: player?.getDuration?.() });
       rafId = requestAnimationFrame(tick);
     }
 
@@ -108,7 +113,11 @@ export function SongVideoPanel({
         player = new api.Player(iframeRef.current, {
           events: {
             onError: (event) => {
-              if (active && [100, 101, 150].includes(event.data)) setUnavailableVideo(video);
+              if (!active) return;
+              stopLoop();
+              ytPlaying = false;
+              playbackCallbackRef.current?.({ playing: false, currentTime: 0, ended: true });
+              if ([100, 101, 150].includes(event.data)) setUnavailableVideo(video);
             },
             onStateChange: (event) => {
               if (!active) return;
@@ -122,7 +131,16 @@ export function SongVideoPanel({
               } else {
                 ytPlaying = false;
                 stopLoop();
-                playbackCallbackRef.current?.({ playing: false, currentTime: current });
+                playbackCallbackRef.current?.({ playing: false, currentTime: current, duration: player?.getDuration?.(), ended: event.data === 0 });
+                if (event.data === 2) {
+                  let last = current;
+                  pausedTimer = window.setInterval(() => {
+                    const position = player?.getCurrentTime?.() ?? last;
+                    if (!active || position === last) return;
+                    last = position;
+                    playbackCallbackRef.current?.({ playing: false, currentTime: position, duration: player?.getDuration?.() });
+                  }, 250);
+                }
               }
             },
           },

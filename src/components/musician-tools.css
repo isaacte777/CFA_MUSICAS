@@ -44,3 +44,44 @@
   .musician-tools-chevron { transition: none; }
   .musician-tools-content[data-state="open"] { animation: none; }
 }
+
+.musician-scrollbar:has(.karaoke-choice) { flex-wrap: wrap; }
+.karaoke-choice { display: flex; gap: 8px; align-items: center; flex: 1; font-size: 12px; font-weight: 650; cursor: pointer; }
+.karaoke-choice input { width: 16px; height: 16px; flex: none; accent-color: var(--accent-ink); }
+.karaoke-choice small { display: block; color: var(--ink-3); font-size: 11px; font-weight: 400; }
+.karaoke-bar {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 10px;
+  padding: 7px 22px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--brand) 15%, var(--paper));
+  color: var(--ink);
+  font-size: 13px;
+}
+.karaoke-bar button { display: grid; place-items: center; min-width: 34px; height: 32px; border-radius: 7px; }
+.karaoke-bar svg { width: 16px; height: 16px; }
+.karaoke-pause { background: var(--brand); color: black; }
+.karaoke-status { display: flex; align-items: baseline; gap: 10px; line-height: 1.3; }
+.karaoke-status span { font-size: 12px; color: var(--ink-2); }
+.karaoke-offset { display: flex; margin-left: auto; align-items: center; border: 1px solid var(--brand); border-radius: 9px; background: var(--paper); }
+.karaoke-offset button:nth-child(2) { font-variant-numeric: tabular-nums; min-width: 58px; font-weight: 600; }
+.karaoke-bar button:hover { background: var(--brand); color: black; }
+.musician-viewer :is(.chord-line, .chord-prose)[aria-current="true"] {
+  background: color-mix(in srgb, var(--brand) 23%, var(--paper));
+  box-shadow: inset 0 -2px var(--brand);
+  border-radius: 5px;
+  color: var(--ink);
+}
+.musician-viewer .lyrics-text-wrap mark { background: var(--brand); color: black; border-radius: 3px; }
+.chord-sheet .karaoke-chord .chord-symbol-btn { background: var(--accent-ink); color: white; box-shadow: 0 0 0 2px var(--accent-ink); }
+.chord-sheet .karaoke-chord .chord-symbol-text { color: inherit; }
+@media (max-width: 640px) {
+  .musician-tools .musician-scrollbar:has(.karaoke-choice) { display: flex; gap: 8px; }
+  .karaoke-choice { flex: 1 0 100%; order: -1; }
+  .musician-scrollbar:has(.karaoke-choice) .musician-start { margin-left: auto; }
+  .karaoke-bar { padding: 5px 10px; gap: 7px; }
+  .karaoke-status { display: grid; gap: 0; }
+  .karaoke-status span { font-size: 11px; }
+}

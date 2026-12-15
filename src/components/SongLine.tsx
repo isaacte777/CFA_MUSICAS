@@ -1,0 +1,54 @@
+import { memo, useMemo, type Dispatch, type SetStateAction } from 'react';
+import type { Instrument } from '@/lib/instrument-chords';
+import type { karaokePosition } from '@/lib/karaoke';
+import { chordSegments, transposeChord, transposeKeyLine, type LyricsLine } from '@/lib/song-transposition';
+import { GuitarChordButton } from './GuitarChordButton';
+
+type Position = ReturnType<typeof karaokePosition>;
+
+function highlight(text: string, column: number, position: Position) {
+  if (!position) return text;
+  const start = Math.max(0, position.start - column);
+  const end = Math.min(text.length, position.end - column);
+  if (start >= end) return text;
+  return <>{text.slice(0, start)}<mark>{text.slice(start, end)}</mark>{text.slice(end)}</>;
+}
+
+// Keep the rest of the sheet and its interactive diagrams stable as the word changes.
+export const SongLine = memo(function SongLine({ line, index, position, chordShift, semitones, preferFlats,
+  instrument, boundary, selectedChord, setSelectedChord }: {
+  line: LyricsLine;
+  index: number;
+  position: Position;
+  chordShift: number;
+  semitones: number;
+  preferFlats: boolean;
+  instrument: Instrument;
+  boundary: HTMLElement | null;
+  selectedChord: string | null;
+  setSelectedChord: Dispatch<SetStateAction<string | null>>;
+}) {
+  const segments = useMemo(() => chordSegments(line), [line]);
+  const first = line.chords[0]?.column ?? 0;
+  if (!segments.length) {
+    const text = transposeKeyLine(line.text, semitones, preferFlats);
+    return <div className="chord-prose" aria-current={position ? 'true' : undefined}>{highlight(text, 0, position) || '\u00a0'}</div>;
+  }
+  return <div className="chord-line" aria-current={position ? 'true' : undefined}>
+    {first > 0 && <span className="chord-segment">
+      <span className="chord-symbol">{line.text.slice(0, first)}</span>
+      <span>{highlight((line.verse ?? '').slice(0, first), 0, position)}</span>
+    </span>}
+    {segments.map((segment, j) => {
+      const label = transposeChord(segment.text, chordShift, preferFlats);
+      const id = `${index}-${j}`;
+      return <span className={position?.chord === j ? 'chord-segment karaoke-chord' : 'chord-segment'} key={j} style={{ minWidth: `${segment.width}ch` }}>
+        <span className="chord-symbol">
+          <GuitarChordButton name={label} instrument={instrument} boundary={boundary} open={selectedChord === id}
+            onOpenChange={open => setSelectedChord(c => open ? id : c === id ? null : c)} />{segment.suffix}
+        </span>
+        <span>{highlight(segment.verse, segment.column, position) || '\u00a0'}</span>
+      </span>;
+    })}
+  </div>;
+});
