@@ -30,7 +30,7 @@ declare global {
 let youtubeApiPromise: Promise<YouTubeApi> | null = null;
 
 function loadYouTubeApi(): Promise<YouTubeApi> {
-  if (window.YT) return Promise.resolve(window.YT);
+  if (window.YT?.Player) return Promise.resolve(window.YT);
   if (youtubeApiPromise) return youtubeApiPromise;
 
   youtubeApiPromise = new Promise((resolve, reject) => {
@@ -67,7 +67,8 @@ export function SongVideoPanel({
 }) {
   const [compact, setCompact] = useState(false);
   const [hidden, setHidden] = useState(false);
-  const [unavailable, setUnavailable] = useState(false);
+  const [unavailableVideo, setUnavailableVideo] = useState<string | null>(null);
+  const unavailable = unavailableVideo === video;
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const playbackCallbackRef = useRef(onPlaybackChange);
   playbackCallbackRef.current = onPlaybackChange;
@@ -103,10 +104,11 @@ export function SongVideoPanel({
     void loadYouTubeApi()
       .then((api) => {
         if (!active || !iframeRef.current) return;
+        setUnavailableVideo(null);
         player = new api.Player(iframeRef.current, {
           events: {
             onError: (event) => {
-              if ([100, 101, 150].includes(event.data)) setUnavailable(true);
+              if (active && [100, 101, 150].includes(event.data)) setUnavailableVideo(video);
             },
             onStateChange: (event) => {
               if (!active) return;
@@ -193,7 +195,9 @@ export function SongVideoPanel({
           </div>
         ) : (
           <div className="lyrics-video">
+            {/* YouTube removes its iframe on destroy. Never reuse it for a different video. */}
             <iframe
+              key={video}
               ref={iframeRef}
               src={`https://www.youtube-nocookie.com/embed/${video}?rel=0&enablejsapi=1`}
               title={`Video de ${name}`}

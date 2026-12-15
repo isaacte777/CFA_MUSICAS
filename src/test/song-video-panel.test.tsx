@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SongVideoPanel } from "@/components/SongVideoPanel";
 
@@ -39,7 +39,36 @@ describe("Video presentation", () => {
     expect(screen.getByRole("button", { name: "Achicar video" })).toBeEnabled();
   });
 
-  it("replaces restricted embed errors with a clean link to YouTube", async () => {
+  it("keeps the new video mounted when YouTube destroys the previous iframe", async () => {
+    const players: HTMLIFrameElement[] = [];
+    vi.stubGlobal("YT", {
+      Player: class {
+        constructor(private iframe: HTMLIFrameElement) {
+          players.push(iframe);
+        }
+        destroy() {
+          this.iframe.remove();
+        }
+      },
+    });
+    const { rerender } = render(<SongVideoPanel video="first" name="Primera" />);
+    await vi.waitFor(() => expect(players).toHaveLength(1));
+    fireEvent.click(screen.getByRole("button", { name: "Achicar video" }));
+    rerender(<SongVideoPanel video="second" name="Segunda" />);
+    await vi.waitFor(() => expect(players).toHaveLength(2));
+    expect(players[0]).not.toBeInTheDocument();
+    expect(screen.getByTitle("Video de Segunda")).toBe(players[1]);
+    expect(players[1]?.src).toContain("/embed/second?");
+    expect(screen.getByRole("button", { name: "Ampliar video" })).toBeEnabled();
+
+    rerender(<SongVideoPanel video="first" name="Primera" />);
+    await vi.waitFor(() => expect(players).toHaveLength(3));
+    expect(players[1]).not.toBeInTheDocument();
+    expect(screen.getByTitle("Video de Primera")).toBe(players[2]);
+    expect(players[2]?.src).toContain("/embed/first?");
+  });
+
+  it("limits restricted embed errors to the video that reported them", async () => {
     let reportError: ((event: { data: number }) => void) | undefined;
     vi.stubGlobal("YT", {
       Player: vi.fn(function (
@@ -51,9 +80,10 @@ describe("Video presentation", () => {
       }),
     });
 
-    render(<SongVideoPanel video="test-video" name="Fue por amor" />);
+    const { rerender } = render(<SongVideoPanel video="test-video" name="Fue por amor" />);
     await vi.waitFor(() => expect(reportError).toBeTypeOf("function"));
-    reportError?.({ data: 150 });
+    const previousError = reportError;
+    act(() => previousError?.({ data: 150 }));
 
     expect(await screen.findByText("Este video no se puede reproducir aquí")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Abrir en YouTube" })).toHaveAttribute(
@@ -61,5 +91,9 @@ describe("Video presentation", () => {
       "https://www.youtube.com/watch?v=test-video",
     );
     expect(screen.queryByTitle("Video de Fue por amor")).not.toBeInTheDocument();
+    rerender(<SongVideoPanel video="next-video" name="Otra canción" />);
+    await vi.waitFor(() => expect(reportError).not.toBe(previousError));
+    act(() => previousError?.({ data: 101 }));
+    expect(screen.getByTitle("Video de Otra canción")).toBeInTheDocument();
   });
 });
