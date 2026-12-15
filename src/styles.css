@@ -750,16 +750,10 @@ code {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
-@media (min-width: 980px) {
-  .calendar-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-@media (min-width: 780px) and (max-width: 1219px) {
+@media (761px <= width < 980px) {
   .calendar-grid:has(> :nth-child(5)) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .calendar-grid:has(> :nth-child(5)) > .day { grid-column: span 2; }
   .calendar-grid:has(> :nth-child(5)) > .day:nth-child(n+4) { grid-column: span 3; }
-}
-@media (min-width: 1220px) {
-  .calendar-grid:has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 .cal-weekday {
   text-align: center;
@@ -848,9 +842,6 @@ code {
   flex-wrap: wrap;
   font-size: 12px;
 }
-@media (min-width: 992px) {
-  .cal-status:not(:has(.cal-count)) { padding-inline-start: 60px; }
-}
 .cal-loaded-label {
   display: inline-flex;
   align-items: center;
@@ -880,6 +871,33 @@ code {
   font-size: 12px;
   overflow-wrap: anywhere;
   line-height: 1.5;
+}
+
+@media screen and (min-width: 761px) {
+  .app-main:has(> #tab-calendar) {
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    padding-block: 24px;
+  }
+  .cal-cell.day { justify-content: center; text-align: center; }
+  .cal-day-heading { justify-content: center; gap: 10px; }
+  .cal-day-title { flex: none; }
+  .cal-open { position: absolute; right: 14px; top: 50%; translate: 0 -50%; }
+  .cal-status { justify-content: center; gap: 6px 12px; font-size: 13px; }
+}
+@media screen and (min-width: 980px) {
+  .calendar-grid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  .cal-cell.day { padding: clamp(18px, 4vh, 48px) 16px; }
+  .cal-day-heading { flex-direction: column; }
+  .cal-daynum {
+    width: clamp(56px, 9vh, 88px);
+    height: auto;
+    aspect-ratio: 1;
+    font-size: clamp(32px, 5.5vh, 52px);
+  }
+  .cal-day-title { font-size: 18px; }
+  .cal-day-title small { font-size: 14px; }
 }
 
 .cal-filled-mark {
