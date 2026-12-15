@@ -10,6 +10,7 @@ import { saveService, deleteService, hidePastServices } from '@/lib/services.fun
 import { Button } from '@/components/ui/button';
 import { ScheduleEditor } from '@/components/ScheduleEditor';
 import { SongLyricsButton } from '@/components/SongLyrics';
+import type { SongEditor } from '@/components/SongForm';
 import { RepertorioContent } from '@/routes/repertorio';
 import { ChurchesPage } from '@/routes/iglesias';
 import { PlaybackPanel } from '@/components/PlaybackPanel';
@@ -379,7 +380,7 @@ function ServiceViewer({ offline, date, service, version, isExample, isAdmin, ch
   const [display, setDisplay] = useState<Service>(() => structuredClone(service ?? { roles: defaults.defaultRoles, voces: defaults.defaultVoces, sections: defaults.defaultSections, publishSchedule: false }));
   const showSchedule = isAdmin || service?.publishSchedule === true;
   const sheetContent = isAdmin ? display : showSchedule && service ? service : emptyServiceTemplate();
-  const lyricSongs = sheetContent.sections.flatMap(section => section.songs).filter(song => song.name);
+  const lyricSongs = serviceSongs(sheetContent);
   function lyricSongIndex(sectionIndex: number, songIndex: number) {
     const precedingSections = sheetContent.sections.slice(0, sectionIndex).reduce((count, section) => count + section.songs.filter(song => song.name).length, 0);
     const precedingSongs = sheetContent.sections[sectionIndex]?.songs.slice(0, songIndex).filter(song => song.name).length ?? 0;
@@ -393,6 +394,44 @@ function ServiceViewer({ offline, date, service, version, isExample, isAdmin, ch
       setDisplay(structuredClone(service ?? { roles: defaults.defaultRoles, voces: defaults.defaultVoces, sections: defaults.defaultSections, publishSchedule: false }));
     }
   }, [isAdmin, service, version, changed, editing, busy]);
+  async function saveList(content: Service, destination: string, expectedUpdatedAt: string | null) {
+    const result = await save({ data: { date: destination, content, originalDate: expectedUpdatedAt ? date : null, expectedUpdatedAt, churchId } });
+    if (legacyMode) recordService(content);
+    await queryClient.invalidateQueries({ queryKey: ['services'] });
+    await queryClient.ensureQueryData(servicesOptions(parseDate(result.date).getFullYear(), churchId));
+    return result;
+  }
+  function serviceSongEditor(index: number): SongEditor | undefined {
+    if (!isAdmin || offline || !lyricSongs[index]) return;
+    const expectedUpdatedAt = originalVersion.current;
+    const scope = `Lista del ${longDate(parsed)}`;
+    return {
+      scope: changed ? `${scope} · Guarda la lista para conservar los cambios.` : scope,
+      saveLabel: changed ? 'Aplicar a la lista' : isExample ? 'Guardar borrador' : 'Guardar cambios',
+      async save(input) {
+        // Use the same ordered, non-empty rows as the arrows, even for repeated titles.
+        const next = structuredClone(display);
+        const selected = serviceSongs(next)[index];
+        if (!selected) throw new Error('No se encontró la canción en esta lista.');
+        Object.assign(selected, input);
+        if (changed) {
+          setDisplay(next);
+          setMessage('');
+          return;
+        }
+        setBusy(true);
+        setError('');
+        try {
+          const content = isExample ? { ...next, publishSchedule: false } : next;
+          await saveList(content, date, isExample ? null : expectedUpdatedAt);
+          setDisplay(content);
+          setMessage('Canción guardada');
+        } finally {
+          setBusy(false);
+        }
+      },
+    };
+  }
   async function persist(copy = false) {
     setError(''); setMessage(''); setBusy(true);
     try {
@@ -401,11 +440,8 @@ function ServiceViewer({ offline, date, service, version, isExample, isAdmin, ch
       // save_service buscaría una fila que no existe y fallaría con "La lista cambió".
       const saveAsNew = copy || isExample;
       const content = saveAsNew ? { ...display, publishSchedule: false } : display;
-      const result = await save({ data: { date: copy ? copyDate : targetDate, content, originalDate: saveAsNew ? null : (originalVersion.current ? date : null), expectedUpdatedAt: saveAsNew ? null : originalVersion.current, churchId } });
-      if (legacyMode) recordService(display);
+      const result = await saveList(content, copy ? copyDate : targetDate, saveAsNew ? null : originalVersion.current);
       setChanged(false); setCopyOpen(false);
-      await queryClient.invalidateQueries({ queryKey: ['services'] });
-      await queryClient.ensureQueryData(servicesOptions(parseDate(result.date).getFullYear(), churchId));
       setEditing(false); setMessage('Lista guardada'); onSaved(result.date);
       requestAnimationFrame(() => fitRef.current());
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo guardar. Tus cambios siguen aquí.'); }
@@ -495,7 +531,7 @@ function ServiceViewer({ offline, date, service, version, isExample, isAdmin, ch
         <div className="cfa-col cfa-right">
           {sheetContent.sections.map((section,i) => <div className="cfa-group" key={i}>
             <div className="cfa-row">{i === 0 ? <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell cfa-teal cfa-center cfa-bold">VOCES</div></> : <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell" /></>}</div>
-            {section.songs.map((song,j) => <div className="cfa-row" key={j}><div className="cfa-cell cfa-song"><span>{song.name || '—'}{song.source && ` (${song.source})`}{song.note && <small className="song-note">{song.note}</small>}</span>{song.name && <SongLyricsButton song={song} songs={lyricSongs} songIndex={lyricSongIndex(i, j)} />}</div><div className={`cfa-cell cfa-center ${!song.lead || /confirmar/i.test(song.lead) ? 'cfa-italic' : ''}`}>{song.lead || 'Pendiente de confirmar'}</div></div>)}
+            {section.songs.map((song,j) => <div className="cfa-row" key={j}><div className="cfa-cell cfa-song"><span>{song.name || '—'}{song.source && ` (${song.source})`}{song.note && <small className="song-note">{song.note}</small>}</span>{song.name && <SongLyricsButton song={song} songs={lyricSongs} songIndex={lyricSongIndex(i, j)} getEditor={serviceSongEditor} />}</div><div className={`cfa-cell cfa-center ${!song.lead || /confirmar/i.test(song.lead) ? 'cfa-italic' : ''}`}>{song.lead || 'Pendiente de confirmar'}</div></div>)}
           </div>)}
           <div className="cfa-fill" />
         </div>

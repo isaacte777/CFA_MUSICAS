@@ -17,7 +17,6 @@ import { songLink, type Service } from '@/lib/cfa-data';
 import { ArrowLeft, Download, Library, LockKeyhole, Music2, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import {
   recordSavedServices,
-  songKey,
   type LibraryEntry,
   type LibrarySong,
 } from '@/lib/library-data';
@@ -26,8 +25,8 @@ import { SongLyricsButton } from '@/components/SongLyrics';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
 import { cfaLogoUrl } from '@/lib/brand';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
-import { combineSongLyricsAndDrumTab, MAX_SONG_LYRICS_LENGTH, splitSongDrumDetails } from '@/lib/drum-tablature';
-import { DrumTabEditor } from '@/components/DrumTabEditor';
+import { splitSongDrumDetails } from '@/lib/drum-tablature';
+import { SongForm, type SongEditor } from '@/components/SongForm';
 
 export const Route = createFileRoute('/repertorio')({
   head: () => ({
@@ -68,7 +67,6 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
   const auth = useAdminAuth();
   const queryClient = useQueryClient();
   const { data: savedLists } = useSuspenseQuery(servicesOptions(year, auth.multiTenantReady ? auth.activeChurchId : null));
-  const globalSongKeys = useMemo(() => new Set(library.catalogSongs.map(songKey)), [library.catalogSongs]);
   useEffect(() => {
     if (!auth.isAdmin || auth.multiTenantReady) return;
     const cachedLists = queryClient.getQueriesData<Array<{ content: Service; updatedAt: string }>>({ queryKey: ['services'] });
@@ -202,7 +200,7 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
               <SongsTab
                 songs={filtered}
                 isAdmin={auth.multiTenantReady ? auth.isSuperAdmin : auth.isAdmin}
-                canEditSong={song => !auth.multiTenantReady || globalSongKeys.has(songKey(song))}
+                catalogEditor={library.catalogEditor}
                 editing={editing}
                 query={query}
                 onQuery={setQuery}
@@ -270,7 +268,7 @@ function Repertorio() {
 function SongsTab({
   songs,
   isAdmin,
-  canEditSong,
+  catalogEditor,
   editing,
   query,
   onQuery,
@@ -282,7 +280,7 @@ function SongsTab({
 }: {
   songs: LibrarySong[];
   isAdmin: boolean;
-  canEditSong: (song: LibrarySong) => boolean;
+  catalogEditor: (song: LibrarySong | undefined, clearFilter?: () => void) => SongEditor | undefined;
   editing: Editing;
   query: string;
   onQuery: (value: string) => void;
@@ -342,6 +340,7 @@ function SongsTab({
       ) : (
         <div className={`song-grid ${songs.length >= 12 ? 'is-scroll' : ''}`}>
           {songs.map((song, index) => {
+            const editable = isAdmin && Boolean(catalogEditor(song));
             const { chordLyrics, drumTab, drumPdf } = splitSongDrumDetails(song.lyrics ?? '');
             const previewText = chordLyrics.trim() ? chordLyrics : drumTab;
             const previewLines = previewText.split('\n');
@@ -353,8 +352,8 @@ function SongsTab({
                   {song.source && <p>{song.source}</p>}
                 </div>
                 <div className="song-card-actions">
-                  {(song.lyrics.trim() || songLink(song)) && <SongLyricsButton song={song} songs={songs} songIndex={index} />}
-                  {isAdmin && canEditSong(song) && (
+                  {(editable || song.lyrics.trim() || songLink(song)) && <SongLyricsButton song={song} songs={songs} songIndex={index} getEditor={i => catalogEditor(songs[i], () => onQuery(''))} />}
+                  {editable && (
                     <>
                       <Button variant="source" size="source" className="icon-btn" aria-label={`Editar ${song.name}`} title="Editar" onClick={() => onEditSong(song)}><Pencil className="icon" /></Button>
                       <Button variant="source" size="source" className="icon-btn danger" aria-label={`Eliminar ${song.name}`} title="Eliminar" onClick={() => { setDeleteError(''); setDeleteTarget(song); }}><Trash2 className="icon" /></Button>
@@ -412,80 +411,6 @@ function SongsTab({
         </AlertDialogContent>
       </AlertDialog>
     </>
-  );
-}
-
-function SongForm({ song, onCancel, onSave }: { song: LibrarySong | null; onCancel: () => void; onSave: (input: Omit<LibrarySong, 'id' | 'updatedAt'>) => void | Promise<void> }) {
-  const initialParts = splitSongDrumDetails(song?.lyrics ?? '');
-  const [name, setName] = useState(song?.name ?? '');
-  const [source, setSource] = useState(song?.source ?? '');
-  const [lead, setLead] = useState(song?.lead ?? '');
-  const [note, setNote] = useState(song?.note ?? '');
-  const [link, setLink] = useState(song?.link ?? '');
-  const [lyrics, setLyrics] = useState(initialParts.chordLyrics);
-  const [drumTab, setDrumTab] = useState(initialParts.drumTab);
-  const [drumPdf, setDrumPdf] = useState(initialParts.drumPdf);
-  const songsterrTabUrl = initialParts.songsterrTabUrl;
-  const [drumBpm, setDrumBpm] = useState(initialParts.drumBpm);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [drumEditorBusy, setDrumEditorBusy] = useState(false);
-
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
-    if (!name.trim()) return;
-    const combinedLyrics = combineSongLyricsAndDrumTab(lyrics, drumTab, drumPdf, songsterrTabUrl, drumBpm);
-    if (combinedLyrics.length > MAX_SONG_LYRICS_LENGTH) {
-      setError(`La letra y la tablatura juntas superan el límite de ${MAX_SONG_LYRICS_LENGTH} caracteres.`);
-      return;
-    }
-    setError(''); setBusy(true);
-    try {
-      await onSave({ name: name.trim(), source: source.trim(), lead: lead.trim(), note: note.trim(), link: link.trim(), lyrics: combinedLyrics });
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'No se pudo guardar la canción.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form className="song-form" onSubmit={submit}>
-      <h3>{song ? 'Editar canción' : 'Nueva canción'}</h3>
-      {error && <p className="form-error" role="alert">{error}</p>}
-      <div className="song-form-grid">
-        <label>Nombre<textarea value={name} rows={1} required onChange={e => setName(e.target.value)} placeholder="Nombre de la canción" /></label>
-        <label>Artista / Fuente<input value={source} onChange={e => setSource(e.target.value)} placeholder="Ej. Cfa Music" /></label>
-        <label>Voces<input value={lead} onChange={e => setLead(e.target.value)} placeholder="Quién la dirige" /></label>
-        <label>Tonalidad / Nota<input value={note} onChange={e => setNote(e.target.value)} placeholder="Ej. Do Mayor" /></label>
-        <label className="song-form-wide">Link (YouTube, Spotify…)<input type="url" value={link} onChange={e => setLink(e.target.value)} placeholder="https://…" /></label>
-        <label className="song-form-wide">Letra y acordes<textarea value={lyrics} rows={8} maxLength={MAX_SONG_LYRICS_LENGTH} onChange={e => setLyrics(e.target.value)} placeholder="Pega aquí la letra con sus acordes" /></label>
-        <div className="song-form-wide song-drum-field">
-          <DrumTabEditor
-            id="song-drum-tab"
-            value={drumTab}
-            pdfValue={drumPdf}
-            chordLyrics={lyrics}
-            songName={name}
-            songSource={source}
-            songNote={note}
-            songLink={link}
-            disabled={busy}
-            onChange={(nextTab, bpm) => {
-              setDrumTab(nextTab);
-              if (bpm !== undefined) setDrumBpm(bpm);
-            }}
-            onPdfChange={setDrumPdf}
-            onBusyChange={setDrumEditorBusy}
-            onError={setError}
-          />
-        </div>
-      </div>
-      <div className="song-form-actions">
-        <Button variant="source" size="source" type="button" className="today-btn" disabled={busy || drumEditorBusy} onClick={onCancel}>Cancelar</Button>
-        <Button variant="source" size="source" type="submit" className="primary-btn" disabled={busy || drumEditorBusy}>{busy ? 'Guardando…' : song ? 'Guardar cambios' : 'Agregar al repertorio'}</Button>
-      </div>
-    </form>
   );
 }
 

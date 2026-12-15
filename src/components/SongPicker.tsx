@@ -2,9 +2,16 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Search, X } from 'lucide-react';
 import { normalizeSongSearch, useLibrary, type LibrarySong } from '@/lib/library-data';
 import { SongLyricsButton } from '@/components/SongLyrics';
+import type { SongEditor } from '@/components/SongForm';
 
 /** Floating picker that lets an editor insert a song already in the repertoire. */
-export function SongPicker({ onSelect, onClose, songs: suppliedSongs, isLoading = false }: { onSelect: (song: LibrarySong) => void; onClose: () => void; songs?: LibrarySong[]; isLoading?: boolean }) {
+export function SongPicker({ onSelect, onClose, songs: suppliedSongs, isLoading = false, catalogEditor }: {
+  onSelect: (song: LibrarySong) => void;
+  onClose: () => void;
+  songs?: LibrarySong[];
+  isLoading?: boolean;
+  catalogEditor?: (song: LibrarySong | undefined, clearFilter?: () => void) => SongEditor | undefined;
+}) {
   const localLibrary = useLibrary();
   const songs = suppliedSongs ?? localLibrary.songs;
   const [query, setQuery] = useState('');
@@ -55,7 +62,7 @@ export function SongPicker({ onSelect, onClose, songs: suppliedSongs, isLoading 
                   {song.lead && <span className="sp-lead">{song.lead}</span>}
                 </button>
                 <div className="song-picker-actions">
-                  {song.lyrics?.trim() && <SongLyricsButton song={song} songs={filtered} songIndex={index} />}
+                  {(song.lyrics?.trim() || catalogEditor?.(song)) && <SongLyricsButton song={song} songs={filtered} songIndex={index} getEditor={i => catalogEditor?.(filtered[i], () => setQuery(''))} />}
                   <button className="sp-add" type="button" aria-label={`Agregar ${song.name} a la lista`} title="Agregar a la lista" onClick={() => onSelect(song)}>
                     <Plus className="icon" />
                   </button>

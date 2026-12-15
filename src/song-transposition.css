@@ -33,6 +33,18 @@
 .musician-viewer .lyrics-settings-feedback { flex-shrink: 0; margin: 0; padding: 6px 18px; border-bottom: 1px solid var(--line); background: var(--danger-soft); color: var(--danger); font-size: 12px; }
 .musician-viewer .lyrics-close { border-radius: 999px; transition: transform .18s ease, background .18s ease; }
 .musician-viewer .lyrics-close:hover { transform: rotate(4deg); }
+.lyrics-head-actions { display: flex; gap: 8px; align-items: center; }
+.musician-viewer .lyrics-edit { background: var(--brand); color: var(--on-brand); border-color: transparent; }
+.musician-viewer .lyrics-edit:hover { transform: translateY(-1px); border-color: var(--line); }
+.lyrics-modal.lyrics-editor { width: min(860px, 100%); }
+.lyrics-editor .song-form { display: flex; flex-direction: column; min-height: 0; margin: 0; padding: 0; border: 0; }
+.lyrics-editor .song-form h3 { margin: 0; padding: 16px 20px 0; font-size: 22px; }
+.lyrics-editor .song-form-scope { margin: 0; padding: 4px 20px 14px; font-size: 13px; color: var(--accent-ink); }
+.lyrics-editor .song-form-grid { overflow: auto; overscroll-behavior: contain; padding: 16px 20px; border-block: 1px solid var(--border); }
+.lyrics-editor .song-form-actions { margin: 0; padding: 12px 20px; }
+.lyrics-editor .form-error { margin: 0 20px 10px; }
+.lyrics-editor .song-form textarea[rows="1"] { field-sizing: content; min-height: 44px; max-height: 8rem; }
+.lyrics-editor .song-form textarea[rows="8"] { font-family: ui-monospace, monospace; }
 .musician-toolbar { display: flex; flex-direction: column; gap: 8px; padding: 10px 22px; background: var(--canvas); border-bottom: 1px solid var(--line); flex-shrink: 0; }
 .musician-controls { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; }
 .musician-control-group { display: flex; flex-direction: column; justify-content: center; gap: 6px; min-width: 0; padding: 0 12px 0 0; color: var(--ink-3); }

@@ -83,6 +83,11 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
   const error = songsError ?? rosterQuery.error ?? null;
   const songsLoading = songsQuery.isLoading
     || (auth.multiTenantReady && Boolean(auth.activeChurchId && serviceListsQuery.isLoading));
+  const editableSongIds = new Set(
+    !auth.loading && (auth.multiTenantReady ? auth.isSuperAdmin : auth.isAdmin)
+      ? catalogSongs.map(song => song.id)
+      : [],
+  );
 
   async function saveSong(input: Omit<LibrarySong, 'id' | 'updatedAt'>, id?: string) {
     if (!auth.multiTenantReady) {
@@ -93,6 +98,18 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
     if (!auth.isSuperAdmin) throw new Error('Solo Super Admin puede modificar el catálogo global.');
     await saveSongRemote({ data: { ...input, ...(id ? { id } : {}) } });
     await queryClient.invalidateQueries({ queryKey: ['global-songs'] });
+  }
+
+  function catalogEditor(song: LibrarySong | undefined, clearFilter?: () => void) {
+    // Songs found only in a service have no editable catalog row.
+    if (!song || !editableSongIds.has(song.id)) return;
+    return {
+      scope: auth.multiTenantReady ? 'Catálogo global' : 'Repertorio local',
+      async save(input: Omit<LibrarySong, 'id' | 'updatedAt'>) {
+        if (input.name !== song.name || input.source !== song.source || input.lead !== song.lead) clearFilter?.();
+        await saveSong(input, song.id);
+      },
+    };
   }
 
   async function deleteSong(id: string) {
@@ -210,6 +227,7 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
     songsError,
     error,
     saveSong,
+    catalogEditor,
     deleteSong,
     syncLocalSongsToGlobal,
     saveRosterEntry,

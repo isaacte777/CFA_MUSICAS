@@ -182,6 +182,7 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
     {libraryError && <p className="form-error" role="alert">{libraryError}</p>}
     {picker !== null && <SongPicker
       songs={library.songs}
+      catalogEditor={library.catalogEditor}
       isLoading={library.songsLoading}
       onClose={() => setPicker(null)}
       onSelect={song => { addSongToSection(picker, song); setPicker(null); }}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type TouchEvent as ReactTouchEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type TouchEvent as ReactTouchEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useOnline } from '@/hooks/use-online';
 import {
@@ -12,6 +12,7 @@ import {
   Minus,
   Music2,
   Pause,
+  Pencil,
   Play,
   Plus,
   RotateCcw,
@@ -31,6 +32,8 @@ import { chordSegments, originalKey, parseLyrics, transposeChord, transposeKeyLi
 import { capoFrets, capoLabel, capoTransposition, musicianKeys, scrollPosition } from '@/lib/musician-viewer';
 import { GuitarChordButton } from '@/components/GuitarChordButton';
 import { SongVideoPanel, type YouTubePlaybackState } from '@/components/SongVideoPanel';
+import { SongForm, type SongEditor } from '@/components/SongForm';
+import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { instruments, isInstrument, type Instrument } from '@/lib/instrument-chords';
 import { DrumStaffNotation } from '@/components/DrumStaffNotation';
@@ -100,8 +103,11 @@ function readSongSettings(song: Song): { settings: SongViewerSettings; error: st
   };
 }
 
+type ViewerSong = Song & { id?: string };
+type EditAccess = { getEditor?: (index: number) => SongEditor | undefined };
+
 /** "Letra" button for a song row; opens a window with the title, artist, lyrics and YouTube video. */
-export function SongLyricsButton({ song, songs, songIndex }: { song: Song; songs?: Song[]; songIndex?: number }) {
+export function SongLyricsButton({ song, songs, songIndex, ...access }: EditAccess & { song: ViewerSong; songs?: ViewerSong[]; songIndex?: number }) {
   const [open, setOpen] = useState(false);
   if (!song.name) return null;
   const playlist = songs?.length ? songs : [song];
@@ -110,14 +116,22 @@ export function SongLyricsButton({ song, songs, songIndex }: { song: Song; songs
   const initialIndex = songIndex ?? (matchedIndex >= 0 ? matchedIndex : Math.max(fallbackIndex, 0));
   return <>
     <Button variant="source" size="source" type="button" className="song-go song-lyrics" aria-label={`Ver letra de ${song.name}`} title="Ver letra" onClick={e => { e.stopPropagation(); setOpen(true); }}><ScrollText className="icon" /></Button>
-    {open && createPortal(<LyricsWindow song={song} songs={playlist} initialIndex={initialIndex} onClose={() => setOpen(false)} />, document.body)}
+    {open && createPortal(<LyricsWindow {...access} song={song} songs={playlist} initialIndex={initialIndex} onClose={() => setOpen(false)} />, document.body)}
   </>;
 }
 
-function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { song: Song; songs: Song[]; initialIndex: number; onClose: () => void }) {
+function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEditor }: EditAccess & { song: ViewerSong; songs: ViewerSong[]; initialIndex: number; onClose: () => void }) {
   const online = useOnline();
-  const [songIndex, setSongIndex] = useState(initialIndex >= 0 && initialIndex < songs.length ? initialIndex : 0);
+  // Catalog edits can change the sort order. Service songs keep their position in the list.
+  const [selection, setSelection] = useState(() => {
+    const index = songs[initialIndex] ? initialIndex : 0;
+    return { index, id: songs[index]?.id };
+  });
+  const songIndex = useMemo(() => selection.id ? songs.findIndex(item => item.id === selection.id) : selection.index, [songs, selection]);
   const song = songs[songIndex] ?? initialSong;
+  const editor = useMemo(() => getEditor?.(songIndex), [getEditor, songIndex]);
+  const [edit, setEdit] = useState<{ song: Song; editor: SongEditor } | null>(null);
+  const pencil = useRef<HTMLButtonElement>(null);
   const [initialSettings] = useState(() => readSongSettings(song));
   const [settingsBySong, setSettingsBySong] = useState<Record<string, SongViewerSettings>>(() => ({
     [songKey(song)]: initialSettings.settings,
@@ -135,7 +149,18 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
   const textRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose); close.current = onClose;
+  function finishEdit() {
+    setEdit(null);
+    requestAnimationFrame(() => pencil.current?.focus());
+  }
+  const close = useRef(onClose);
+  close.current = () => {
+    if (!edit) onClose();
+    else if (!ref.current?.querySelector('form[aria-busy="true"]')) finishEdit();
+  };
+  useEffect(() => {
+    if (edit && !editor) setEdit(null);
+  }, [edit, editor]);
   const swipeStart = useRef<{ x: number; y: number; at: number } | null>(null);
 
   useEffect(() => {
@@ -152,13 +177,24 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
       }
       if (event.key !== 'Tab') return;
       event.stopPropagation();
-      const elements = Array.from(ref.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],iframe,input,select') ?? []).filter(e => e.getClientRects().length > 0);
+      const elements = Array.from(ref.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],iframe,input:not(:disabled),textarea:not(:disabled),select:not(:disabled)') ?? []).filter(e => e.getClientRects().length > 0);
       const first = elements[0], last = elements.at(-1);
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     }
+    function appBack(event: Event) {
+      event.preventDefault();
+      event.stopPropagation();
+      close.current();
+    }
     document.addEventListener('keydown', keydown, true);
-    return () => { document.body.style.overflow = overflow; document.removeEventListener('keydown', keydown, true); previous?.focus(); };
+    window.addEventListener(APP_BACK_EVENT, appBack, true);
+    return () => {
+      document.body.style.overflow = overflow;
+      document.removeEventListener('keydown', keydown, true);
+      window.removeEventListener(APP_BACK_EVENT, appBack, true);
+      previous?.focus();
+    };
   }, []);
 
   const activeSettingsKey = songKey(song);
@@ -239,7 +275,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
       setSettingsBySong(current => ({ ...current, [nextKey]: saved.settings }));
       setSettingsError(saved.error);
     }
-    setSongIndex(index);
+    setSelection({ index, id: nextSong.id });
   }
 
   function onLyricsTouchStart(event: ReactTouchEvent<HTMLDivElement>) {
@@ -288,6 +324,19 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
     return () => cancelAnimationFrame(frame);
   }, [playing, speed]);
 
+  if (edit && editor) {
+    return <div className="overlay lyrics-overlay" onClick={event => event.stopPropagation()}>
+      <div ref={ref} className="lyrics-modal lyrics-editor" role="dialog" aria-modal="true" aria-label={`Editar ${edit.song.name}`}>
+        <SongForm song={edit.song} scope={edit.editor.scope} saveLabel={edit.editor.saveLabel} onCancel={finishEdit}
+          onSave={async input => {
+            await edit.editor.save(input);
+            finishEdit();
+          }}
+        />
+      </div>
+    </div>;
+  }
+
   return <div className="overlay lyrics-overlay" onClick={e => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }}>
     <div ref={ref} className={`lyrics-modal musician-viewer ${link ? '' : 'no-video'}`} role="dialog" aria-modal="true" aria-labelledby="lyrics-title">
       <header className="lyrics-head">
@@ -302,7 +351,14 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose }: { son
             {songs.length > 1 && <Button variant="source" size="source" type="button" className="lyrics-nav-button" aria-label="Siguiente canción" title="Siguiente canción" disabled={songIndex === songs.length - 1} onClick={() => selectSong(songIndex + 1)}><ChevronRight className="icon" /></Button>}
           </div>
         </div>
-        <Button variant="source" size="source" type="button" className="lyrics-close" aria-label="Cerrar letra" onClick={onClose}><X className="icon" /></Button>
+        <div className="lyrics-head-actions">
+          {editor && <Button ref={pencil} variant="source" size="source" type="button" className="lyrics-close lyrics-edit" aria-label={`Editar canción ${song.name}`} title="Editar canción" onClick={() => {
+            setPlaying(false);
+            setYoutubePlayback({ playing: false, currentTime: 0 });
+            setEdit({ song, editor });
+          }}><Pencil className="icon" /></Button>}
+          <Button variant="source" size="source" type="button" className="lyrics-close" aria-label="Cerrar letra" onClick={onClose}><X className="icon" /></Button>
+        </div>
       </header>
       {settingsError && <p className="lyrics-settings-feedback" role="status">{settingsError}</p>}
 

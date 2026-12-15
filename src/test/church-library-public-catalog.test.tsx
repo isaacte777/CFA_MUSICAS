@@ -5,6 +5,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ScheduleEditor } from "@/components/ScheduleEditor";
 import { useChurchLibrary } from "@/lib/church-library";
 import { Route as IndexRoute } from "@/routes/index";
+import { RepertorioContent } from "@/routes/repertorio";
+import { dateKey, weekendDays } from "@/lib/cfa-data";
+import { serviceWeekend } from "@/hooks/use-service-weekend";
 import type { Service, Song } from "@/lib/cfa-data";
 import { importLibraryBackup, serializeLibraryBackup, type LibrarySong } from "@/lib/library-data";
 
@@ -91,7 +94,77 @@ describe("Public shared repertoire", () => {
     const { result } = renderHook(() => useChurchLibrary(), { wrapper });
 
     await waitFor(() => expect(result.current.songs).toEqual([sharedSong]));
+    expect(result.current.catalogEditor(sharedSong)).toBeUndefined();
     expect(tenantFunctions.listGlobalSongs).toHaveBeenCalledOnce();
+    client.clear();
+  });
+
+  it("edits the visible catalog entry by ID after navigating and keeps it selected after a rename", async () => {
+    Object.assign(authState, { multiTenantReady: true, isAdmin: true, isSuperAdmin: true });
+    const second = { ...sharedSong, name: "Segunda", id: "second" };
+    const catalog = [sharedSong, second];
+    tenantFunctions.listGlobalSongs.mockResolvedValue(catalog);
+    tenantFunctions.saveGlobalSong.mockImplementationOnce(async ({ data }) => {
+      tenantFunctions.listGlobalSongs.mockResolvedValue([{ ...second, ...data }, sharedSong]);
+    });
+    const client = new QueryClient();
+    client.setQueryData(["services", new Date().getFullYear()], []);
+    render(<QueryClientProvider client={client}><RepertorioContent /></QueryClientProvider>);
+    fireEvent.click(await screen.findByRole("button", { name: "Ver letra de Admirable" }));
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente canción" }));
+    fireEvent.click(screen.getByRole("button", { name: "Editar canción Segunda" }));
+    fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "A primera" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    await screen.findByRole("button", { name: "Editar canción A primera" });
+    expect(tenantFunctions.saveGlobalSong).toHaveBeenCalledWith({
+      data: expect.objectContaining({ id: second.id, name: "A primera", lyrics: second.lyrics }),
+    });
+    expect(screen.getByRole("button", { name: "Canción anterior" })).toBeDisabled();
+    client.clear();
+  });
+
+  it("edits only the selected service row and keeps the original version on a failed save", async () => {
+    const churchId = "4a537243-9e03-45e8-9835-7dbdbe956fe1";
+    Object.assign(authState, { multiTenantReady: true, isAdmin: true, isChurchAdmin: true, activeChurchId: churchId });
+    const { year, month } = serviceWeekend(new Date()).period;
+    const date = dateKey(weekendDays(year, month).find(day => day.getDay() === 0)!);
+    const first = { name: "Mismo título", source: "", lead: "", note: "", lyrics: "Primera letra" };
+    const second = { ...first, lyrics: "Otra versión" };
+    const content = {
+      publishSchedule: true, roles: [], voces: [],
+      sections: [
+        { title: "Inicio", songs: [first, { ...first, name: "" }] },
+        { title: "Final", songs: [second] },
+      ],
+    };
+    const updatedAt = "2026-12-15T12:00:00Z";
+    const rows = [{ date, content, updatedAt }];
+    servicesFunctions.listChurchServices.mockResolvedValue(rows);
+    servicesFunctions.saveService.mockReset().mockRejectedValueOnce(new Error("La lista cambió."));
+    const client = new QueryClient();
+    client.setQueryData(["services", churchId, year, "admin"], rows);
+    const Component = IndexRoute.options.component!;
+    render(<QueryClientProvider client={client}><Component /></QueryClientProvider>);
+    await waitFor(() => expect(document.querySelector(".cal-cell .cal-loaded-label")).toBeInTheDocument());
+    fireEvent.click(document.querySelector(".cal-cell .cal-loaded-label")!);
+    fireEvent.click(screen.getAllByRole("button", { name: "Ver letra de Mismo título" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente canción" }));
+    fireEvent.click(screen.getByRole("button", { name: "Editar canción Mismo título" }));
+    expect(screen.getByLabelText("Letra y acordes")).toHaveValue("Otra versión");
+    fireEvent.change(screen.getByLabelText("Letra y acordes"), { target: { value: "Letra corregida" } });
+    const newer = structuredClone(content);
+    newer.sections[0]!.songs[0]!.name = "Cambio externo";
+    client.setQueryData(["services", churchId, year, "admin"], [{ date, content: newer, updatedAt: "2026-12-15T12:01:00Z" }]);
+    await screen.findByRole("button", { name: "Ver letra de Cambio externo" });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("La lista cambió.");
+    const { data } = servicesFunctions.saveService.mock.calls[0]![0];
+    expect(data).toMatchObject({ churchId, date, originalDate: date, expectedUpdatedAt: updatedAt });
+    expect(data.content.sections[0]).toEqual(content.sections[0]);
+    expect(data.content.sections[1].songs[0].lyrics).toBe("Letra corregida");
+    expect(screen.getByLabelText("Letra y acordes")).toHaveValue("Letra corregida");
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.getByText("Otra versión")).toBeInTheDocument();
     client.clear();
   });
 
@@ -175,10 +248,14 @@ describe("Public shared repertoire", () => {
       </QueryClientProvider>,
     );
 
+    fireEvent.click(screen.getByRole("tab", { name: "ADORACIÓN" }));
     fireEvent.click(await screen.findByRole("button", { name: "Buscar en repertorio" }));
     fireEvent.change(await screen.findByRole("textbox", { name: "Buscar en el repertorio" }), {
       target: { value: "solo tu de un corazon" },
     });
+    fireEvent.click(await screen.findByRole("button", { name: `Ver letra de ${songName}` }));
+    expect(screen.queryByRole("button", { name: /Editar canción/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar letra" }));
     fireEvent.click(await screen.findByRole("button", { name: `Agregar ${songName} a la lista` }));
 
     expect(onChange).toHaveBeenCalledWith({
@@ -235,6 +312,7 @@ describe("Public shared repertoire", () => {
       </QueryClientProvider>,
     );
 
+    fireEvent.click(screen.getByRole("tab", { name: "ADORACIÓN" }));
     fireEvent.change(await screen.findByRole("textbox", { name: "Canción" }), {
       target: { value: "solo tu de un corazon" },
     });
@@ -288,6 +366,7 @@ describe("Public shared repertoire", () => {
       </QueryClientProvider>,
     );
 
+    fireEvent.click(screen.getByRole("tab", { name: "ADORACIÓN" }));
     fireEvent.change(screen.getAllByRole("textbox", { name: "Canción" })[1]!, {
       target: { value: "solo tu" },
     });
