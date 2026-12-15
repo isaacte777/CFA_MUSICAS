@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SongLyricsButton } from '@/components/SongLyrics';
-import { estimateTimings, karaokePosition, karaokeSheet, selectTimings } from '@/lib/karaoke';
+import { estimateTimings, karaokePosition, karaokeSheet, selectTimings, videoTimings } from '@/lib/karaoke';
 
 const lyrics = 'Tono: C\n[Verso]\nC     G\nCielo azul\n\nCoro:\nF    G\nLuz de día\nUn final';
 const track = {
@@ -35,6 +35,29 @@ describe('Karaoke con YouTube', () => {
     expect(selectTimings(phrases, [{ ...track, syncedLyrics: '[00:02]Otra canción' }], 42)).toBeNull();
     expect(estimateTimings(phrases, 0)).toEqual([]);
     expect(estimateTimings(phrases, 30).map(c => c.time)).toEqual([0, 10, 20]);
+  });
+
+  it('preserves enhanced LRC word times through spacing changes and held notes', () => {
+    const sheet = karaokeSheet('Cielo     azul\nLuz de día\nUn final');
+    const syncedLyrics = '[00:03]<00:03.10>Cielo <00:07.50>azul\n[00:11]Luz de dia\n[00:16]Un final';
+    const synced = selectTimings(sheet.phrases, [{ ...track, syncedLyrics }], 42)!;
+    expect(karaokePosition(sheet.lines, synced.cues, 7.49, 42)?.start).toBe(0);
+    expect(karaokePosition(sheet.lines, synced.cues, 7.50, 42)?.start).toBe(10);
+    expect(karaokePosition(sheet.lines, synced.cues, 10.99, 42)?.start).toBe(10);
+  });
+
+  it('holds the last word until the next vocal entry in the December recording', () => {
+    const track = { duration: 327, cues: [{ time: 53.01, line: 8, from: 0 }] };
+    const rows = [[25, 7], [23, 5], [24, 8], [20, 6], [18, 4], [21, 3], [16, 4], [17, 5]] as const;
+    const sheet = karaokeSheet(rows.map(([length, count]) => 'a '.repeat(count - 1) + 'b'.repeat(length - count + 1)).join('\n') + '\nOtro verso');
+    const synced = videoTimings('z_n5cKj1Ltw', sheet.phrases, track, 330)!;
+    const at = (time: number) => karaokePosition(sheet.lines, synced.cues, time, 330);
+    expect(at(43.75)).toMatchObject({ line: 5, start: 2 });
+    expect(at(47.24)).toMatchObject({ line: 5, start: 4 });
+    expect(at(47.25)).toMatchObject({ line: 6, start: 0 });
+    expect(synced.cues.at(-1)?.time).toBeCloseTo(56.51);
+    expect(videoTimings('other', sheet.phrases, track, 330)).toBe(track);
+    expect(videoTimings('z_n5cKj1Ltw', sheet.phrases.slice(1), track, 330)).toBe(track);
   });
 
   it('accepts exact per-chord timestamps without moving the syllables in the sheet', () => {
@@ -72,13 +95,13 @@ describe('Karaoke con YouTube', () => {
     await screen.findByText('LRCLIB');
     expect(lookup.mock.calls[0]?.[0]).toBe('https://lrclib.net/api/search?track_name=Prueba&artist_name=Grupo');
     await waitFor(() => expect(document.querySelector('mark')).toHaveTextContent('Cielo'));
-    time = 10.8;
+    time = 10.95;
     act(() => change?.({ data: 2 }));
     await screen.findByText('En pausa');
     await waitFor(() => expect(document.querySelector('.karaoke-chord button')).toHaveTextContent('G'));
-    fireEvent.click(screen.getByRole('button', { name: 'Adelantar la letra medio segundo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Adelantar la letra 0,1 segundos' }));
     await waitFor(() => expect(document.querySelector('mark')).toHaveTextContent('Luz'));
-    expect(localStorage.getItem('cfa-karaoke-offset:abcdefghijk')).toBe('0.5');
+    expect(localStorage.getItem('cfa-karaoke-offset:abcdefghijk')).toBe('0.1');
     time = 16;
     await waitFor(() => expect(document.querySelector('mark')).toHaveTextContent('Un'));
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente canción' }));
