@@ -45,7 +45,7 @@ function findSongSuggestions(librarySongs: LibrarySong[], sections: Service['sec
     if (!candidates.has(identity)) candidates.set(identity, song);
   }
   return [...candidates.values()]
-    .filter(song => normalizeSongSearch(song.name).includes(query))
+    .filter(song => normalizeSongSearch(`${song.name} ${song.source}`).includes(query))
     .sort((a, b) => {
       const exactMatch = Number(normalizeSongSearch(b.name) === query) - Number(normalizeSongSearch(a.name) === query);
       return exactMatch || a.name.localeCompare(b.name, 'es') || a.source.localeCompare(b.source, 'es');
@@ -302,7 +302,7 @@ function SectionCard({
                 ? 'Buscando en el repertorio…'
                 : library.songsError
                   ? 'No se pudo cargar el repertorio. Revisa el aviso de error.'
-                  : 'No encontramos coincidencias en el repertorio de esta iglesia y año.'}
+                  : 'No encontramos coincidencias en el repertorio de esta iglesia.'}
             </p>}
           </div>}
         </div>

@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { servicesOptions } from '@/lib/services-query';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,10 +12,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { songLink, type Service } from '@/lib/cfa-data';
+import { songLink } from '@/lib/cfa-data';
 import { ArrowLeft, Download, Library, LockKeyhole, Music2, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import {
-  recordSavedServices,
+  matchesSongSearch,
   type LibraryEntry,
   type LibrarySong,
 } from '@/lib/library-data';
@@ -47,6 +46,7 @@ type Tab = 'songs' | 'people';
 type Editing = { mode: 'new' } | { mode: 'edit'; song: LibrarySong } | null;
 type RepertorioContentProps = {
   inline?: boolean;
+  serviceYear?: number;
   activeTab?: Tab;
   onActiveTabChange?: (tab: Tab) => void;
 };
@@ -60,30 +60,19 @@ type RepertorioContentProps = {
  * título y subtítulo; la página completa /repertorio no lo muestra porque
  * ya tiene su propia cabecera.
  */
-export function RepertorioContent({ inline = false, activeTab, onActiveTabChange }: RepertorioContentProps) {
-  const year = new Date().getFullYear();
-  const library = useChurchLibrary(year);
+export function RepertorioContent({ inline = false, activeTab, onActiveTabChange, serviceYear }: RepertorioContentProps) {
+  const library = useChurchLibrary(serviceYear);
   const { songs, people, roles } = library;
   const auth = useAdminAuth();
-  const queryClient = useQueryClient();
-  const { data: savedLists } = useSuspenseQuery(servicesOptions(year, auth.multiTenantReady ? auth.activeChurchId : null));
-  useEffect(() => {
-    if (!auth.isAdmin || auth.multiTenantReady) return;
-    const cachedLists = queryClient.getQueriesData<Array<{ content: Service; updatedAt: string }>>({ queryKey: ['services'] });
-    recordSavedServices(cachedLists.flatMap(([, rows]) => rows ?? []));
-  }, [savedLists, auth.isAdmin, auth.multiTenantReady, queryClient]);
   const [internalTab, setInternalTab] = useState<Tab>('songs');
   const tab = activeTab ?? internalTab;
   const setTab = onActiveTabChange ?? setInternalTab;
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<Editing>(null);
-  const [mounted, setMounted] = useState(false);
   const [backupFeedback, setBackupFeedback] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
   const [syncingLocalCatalog, setSyncingLocalCatalog] = useState(false);
   const backupInput = useRef<HTMLInputElement>(null);
 
-  // Avoid SSR/client hydration mismatch: personalize only after mount.
-  useEffect(() => setMounted(true), []);
   useEffect(() => {
     function handleAppBack(event: Event) {
       if (event.defaultPrevented || tab !== 'people') return;
@@ -95,8 +84,7 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
   }, [tab]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = q ? songs.filter(s => `${s.name} ${s.source} ${s.lead}`.toLowerCase().includes(q)) : songs;
+    const list = query ? songs.filter(song => matchesSongSearch(song, query)) : songs;
     return [...list].sort((a, b) => a.name.localeCompare(b.name, 'es'));
   }, [songs, query]);
 
@@ -199,6 +187,7 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
             {tab === 'songs' ? (
               <SongsTab
                 songs={filtered}
+                loading={library.songsLoading}
                 isAdmin={auth.multiTenantReady ? auth.isSuperAdmin : auth.isAdmin}
                 catalogEditor={library.catalogEditor}
                 editing={editing}
@@ -267,6 +256,7 @@ function Repertorio() {
 
 function SongsTab({
   songs,
+  loading,
   isAdmin,
   catalogEditor,
   editing,
@@ -279,6 +269,7 @@ function SongsTab({
   onDelete,
 }: {
   songs: LibrarySong[];
+  loading: boolean;
   isAdmin: boolean;
   catalogEditor: (song: LibrarySong | undefined, clearFilter?: () => void) => SongEditor | undefined;
   editing: Editing;
@@ -327,7 +318,7 @@ function SongsTab({
         </div>
         {isAdmin && <Button variant="source" size="source" className="primary-btn" onClick={onAdd}><Plus className="icon" />Agregar canción</Button>}
       </div>
-      {!isAdmin && <p className="repertorio-note">Solo Super Admin puede crear, editar o eliminar canciones del catálogo global.</p>}
+      {!isAdmin && <p className="repertorio-note">Aquí también aparecen las canciones de las listas guardadas de esta iglesia. Solo Super Admin puede modificar el catálogo global.</p>}
 
       {editing && (
         <div ref={songFormRef} className="song-form-scroll-target">
@@ -335,7 +326,9 @@ function SongsTab({
         </div>
       )}
 
-      {songs.length === 0 ? (
+      {songs.length === 0 && loading ? (
+        <p className="hint" role="status">Buscando en el catálogo y las listas guardadas…</p>
+      ) : songs.length === 0 ? (
         <p className="hint">{query ? `No hay canciones para “${query}”.` : 'Aún no hay canciones en el repertorio.'}</p>
       ) : (
         <div className={`song-grid ${songs.length >= 12 ? 'is-scroll' : ''}`}>

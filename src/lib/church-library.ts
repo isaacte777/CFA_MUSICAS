@@ -1,6 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
+import { useMemo } from 'react';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
+import { isServicePublished } from '@/lib/cfa-data';
 import { servicesOptions } from '@/lib/services-query';
 import {
   addPerson,
@@ -8,7 +10,9 @@ import {
   addSong,
   importLibraryBackup,
   mergeSavedServiceSongs,
+  mergeServiceSongs,
   parseLibraryBackup,
+  readSavedSongs,
   removePerson,
   removeRole,
   removeSong,
@@ -62,27 +66,49 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
     queryKey: ['global-songs'],
     queryFn: () => getSongs(),
   });
-  const serviceListsQuery = useQuery({
-    ...servicesOptions(serviceYear, auth.multiTenantReady ? auth.activeChurchId : null),
-    enabled: auth.multiTenantReady && Boolean(auth.activeChurchId),
+  const churchId = auth.multiTenantReady ? auth.activeChurchId : null;
+  const currentYear = new Date().getFullYear();
+  const years = new Set([serviceYear, currentYear]);
+  // The calendar starts in 2026. Keep past services available after the year changes.
+  for (let year = 2026; year < currentYear; year++) years.add(year);
+  const serviceLists = useQueries({
+    queries: [...years].map(year => ({
+      ...servicesOptions(year, churchId, auth.isAdmin),
+      enabled: !auth.loading,
+      ...(year !== serviceYear && year !== currentYear ? { refetchInterval: false as const } : {}),
+    })),
+    combine: queries => ({
+      rows: queries.flatMap(query => query.data ?? []),
+      error: queries.find(query => query.error)?.error ?? null,
+      loading: queries.some(query => query.isLoading),
+    }),
   });
   const rosterQuery = useQuery({
     queryKey: ['church-roster', auth.activeChurchId],
     queryFn: () => getRoster({ data: { churchId: auth.activeChurchId! } }),
     enabled: auth.multiTenantReady && Boolean(auth.activeChurchId),
   });
-  const catalogSongs = songsQuery.data
-    ? enrichGlobalSongsWithLocalDetails(songsQuery.data, localLibrary.songs)
-    : auth.multiTenantReady ? [] : localLibrary.songs;
-  const songs = auth.multiTenantReady && auth.activeChurchId && serviceListsQuery.data
-    ? mergeSavedServiceSongs(catalogSongs, serviceListsQuery.data)
-    : catalogSongs;
+  const catalogSongs = useMemo(() => {
+    if (songsQuery.data) return enrichGlobalSongsWithLocalDetails(songsQuery.data, localLibrary.songs);
+    return auth.multiTenantReady ? [] : localLibrary.songs;
+  }, [songsQuery.data, localLibrary.songs, auth.multiTenantReady]);
+  const songs = useMemo(() => {
+    const rows = serviceLists.rows.filter(row => (!auth.loading && auth.isAdmin) || isServicePublished(row.content));
+    const merged = mergeSavedServiceSongs(songsQuery.data ?? catalogSongs, rows);
+    const fromLists = songsQuery.data ? enrichGlobalSongsWithLocalDetails(merged, catalogSongs) : merged;
+    if (auth.loading || !auth.isAdmin) return fromLists;
+    // Device history can supply missing details, but never override the server.
+    if (auth.multiTenantReady) {
+      if (!auth.isChurchAdmin || !churchId || !auth.email) return fromLists;
+      return mergeServiceSongs(fromLists, readSavedSongs(churchId, auth.email), -1);
+    }
+    return mergeServiceSongs(fromLists, localLibrary.songs.filter(song => song.updatedAt > 0), -1);
+  }, [songsQuery.data, catalogSongs, serviceLists.rows, auth.loading, auth.isAdmin, auth.multiTenantReady, auth.isChurchAdmin, churchId, auth.email, localLibrary.songs]);
   const people = auth.multiTenantReady ? rosterQuery.data?.people ?? [] : localLibrary.people;
   const roles = auth.multiTenantReady ? rosterQuery.data?.roles ?? [] : localLibrary.roles;
-  const songsError = auth.multiTenantReady ? songsQuery.error ?? serviceListsQuery.error ?? null : null;
+  const songsError = (auth.multiTenantReady ? songsQuery.error : null) ?? serviceLists.error;
   const error = songsError ?? rosterQuery.error ?? null;
-  const songsLoading = songsQuery.isLoading
-    || (auth.multiTenantReady && Boolean(auth.activeChurchId && serviceListsQuery.isLoading));
+  const songsLoading = songsQuery.isLoading || serviceLists.loading;
   const editableSongIds = new Set(
     !auth.loading && (auth.multiTenantReady ? auth.isSuperAdmin : auth.isAdmin)
       ? catalogSongs.map(song => song.id)

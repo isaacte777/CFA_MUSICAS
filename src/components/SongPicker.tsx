@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Search, X } from 'lucide-react';
-import { normalizeSongSearch, useLibrary, type LibrarySong } from '@/lib/library-data';
+import { matchesSongSearch, useLibrary, type LibrarySong } from '@/lib/library-data';
 import { SongLyricsButton } from '@/components/SongLyrics';
 import type { SongEditor } from '@/components/SongForm';
 
@@ -27,8 +27,7 @@ export function SongPicker({ onSelect, onClose, songs: suppliedSongs, isLoading 
   }, [onClose]);
 
   const filtered = useMemo(() => {
-    const q = normalizeSongSearch(query);
-    const list = q ? songs.filter(s => normalizeSongSearch(`${s.name} ${s.source} ${s.lead}`).includes(q)) : songs;
+    const list = query ? songs.filter(song => matchesSongSearch(song, query)) : songs;
     return [...list].sort((a, b) => a.name.localeCompare(b.name, 'es'));
   }, [songs, query]);
 

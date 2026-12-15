@@ -9,7 +9,7 @@ import { RepertorioContent } from "@/routes/repertorio";
 import { dateKey, weekendDays } from "@/lib/cfa-data";
 import { serviceWeekend } from "@/hooks/use-service-weekend";
 import type { Service, Song } from "@/lib/cfa-data";
-import { importLibraryBackup, serializeLibraryBackup, type LibrarySong } from "@/lib/library-data";
+import { importLibraryBackup, readSavedSongs, serializeLibraryBackup, type LibrarySong } from "@/lib/library-data";
 
 const authState = vi.hoisted(() => ({
   multiTenantReady: false,
@@ -42,6 +42,7 @@ const tenantFunctions = vi.hoisted(() => ({
 }));
 const servicesFunctions = vi.hoisted(() => ({
   listServices: vi.fn(),
+  listAuthenticatedServices: vi.fn(),
   listChurchServices: vi.fn(),
   saveService: vi.fn(),
   deleteService: vi.fn(),
@@ -84,6 +85,7 @@ describe("Public shared repertoire", () => {
     tenantFunctions.importGlobalSongs.mockReset().mockResolvedValue({ imported: 1 });
     tenantFunctions.listChurchRoster.mockReset().mockResolvedValue({ people: [], roles: [] });
     servicesFunctions.listServices.mockReset().mockResolvedValue([]);
+    servicesFunctions.listAuthenticatedServices.mockReset().mockResolvedValue([]);
     servicesFunctions.listChurchServices.mockReset().mockResolvedValue([]);
   });
 
@@ -96,6 +98,33 @@ describe("Public shared repertoire", () => {
     await waitFor(() => expect(result.current.songs).toEqual([sharedSong]));
     expect(result.current.catalogEditor(sharedSong)).toBeUndefined();
     expect(tenantFunctions.listGlobalSongs).toHaveBeenCalledOnce();
+    client.clear();
+  });
+
+  it("finds published songs by the full list label and fills catalog gaps without duplicates", async () => {
+    const song = { ...sharedSong, name: "Navidad es Jesús", source: "Rojo ft Marcos Witt", note: "E (Mi)" };
+    const link = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+    tenantFunctions.listGlobalSongs.mockResolvedValue([{ ...song, link, lyrics: "", note: "" }]);
+    const extra = { ...song, name: "Nació en Belén", source: "Cfa Music", link };
+    const row = (songs: Song[], publishSchedule = true, isExample = false) => ({
+      date: "2026-12-20", updatedAt: "2026-12-15T10:00:00Z", isExample,
+      content: { roles: [], voces: [], publishSchedule, sections: [{ title: "Inicio", songs }] },
+    });
+    servicesFunctions.listServices.mockResolvedValue([
+      row([song, extra, { ...extra, lyrics: "" }]),
+      row([{ ...song, name: "Privada" }], false),
+      row([{ ...song, name: "Ejemplo" }], true, true),
+    ]);
+    const client = new QueryClient();
+    render(<QueryClientProvider client={client}><RepertorioContent /></QueryClientProvider>);
+    await screen.findByRole("heading", { name: extra.name });
+    expect(document.querySelectorAll(".song-card")).toHaveLength(2);
+    fireEvent.change(screen.getByLabelText("Buscar canción"), { target: { value: "Navidad es Jesús (Rojo ft Marcos Witt)" } });
+    expect(screen.getAllByRole("heading", { name: song.name })).toHaveLength(1);
+    expect(screen.getByRole("link", { name: link })).toHaveAttribute("href", link);
+    expect(screen.getByText(/E \(Mi\)/)).toBeInTheDocument();
+    expect(document.querySelector(".song-card-lyrics")?.textContent).toBe(song.lyrics);
+    expect(client.getQueryData(["global-songs"])).toMatchObject([{ lyrics: "", note: "" }]);
     client.clear();
   });
 
@@ -125,7 +154,7 @@ describe("Public shared repertoire", () => {
 
   it("edits only the selected service row and keeps the original version on a failed save", async () => {
     const churchId = "4a537243-9e03-45e8-9835-7dbdbe956fe1";
-    Object.assign(authState, { multiTenantReady: true, isAdmin: true, isChurchAdmin: true, activeChurchId: churchId });
+    Object.assign(authState, { multiTenantReady: true, isAdmin: true, isChurchAdmin: true, activeChurchId: churchId, email: "admin@example.com" });
     const { year, month } = serviceWeekend(new Date()).period;
     const date = dateKey(weekendDays(year, month).find(day => day.getDay() === 0)!);
     const first = { name: "Mismo título", source: "", lead: "", note: "", lyrics: "Primera letra" };
@@ -158,6 +187,7 @@ describe("Public shared repertoire", () => {
     await screen.findByRole("button", { name: "Ver letra de Cambio externo" });
     fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("La lista cambió.");
+    expect(readSavedSongs(churchId, authState.email)).toEqual([]);
     const { data } = servicesFunctions.saveService.mock.calls[0]![0];
     expect(data).toMatchObject({ churchId, date, originalDate: date, expectedUpdatedAt: updatedAt });
     expect(data.content.sections[0]).toEqual(content.sections[0]);
@@ -251,7 +281,7 @@ describe("Public shared repertoire", () => {
     fireEvent.click(screen.getByRole("tab", { name: "ADORACIÓN" }));
     fireEvent.click(await screen.findByRole("button", { name: "Buscar en repertorio" }));
     fireEvent.change(await screen.findByRole("textbox", { name: "Buscar en el repertorio" }), {
-      target: { value: "solo tu de un corazon" },
+      target: { value: "solo tu de un corazon (CFA Music)" },
     });
     fireEvent.click(await screen.findByRole("button", { name: `Ver letra de ${songName}` }));
     expect(screen.queryByRole("button", { name: /Editar canción/ })).not.toBeInTheDocument();

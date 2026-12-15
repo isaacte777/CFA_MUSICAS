@@ -3,7 +3,7 @@
 // base de datos. Cada administrador construye su propio repertorio mientras carga listas;
 // el mismo dato alimenta el selector rápido dentro del editor de planillas.
 import { useEffect, useSyncExternalStore } from 'react';
-import { exampleServices, type Service, type Song } from '@/lib/cfa-data';
+import { exampleServices, isServicePublished, type Service, type Song } from '@/lib/cfa-data';
 
 export type LibrarySong = {
   id: string;
@@ -36,7 +36,11 @@ function norm(value: string): string {
 }
 
 export function normalizeSongSearch(value: string): string {
-  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[()]/g, ' ').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+export function matchesSongSearch(song: Song, query: string) {
+  return normalizeSongSearch(`${song.name} ${song.source} ${song.lead}`).includes(normalizeSongSearch(query));
 }
 
 export function songKey(song: Pick<Song, 'name' | 'source'>): string {
@@ -287,21 +291,50 @@ export function upsertSongFromService(song: Song): void {
   if (songs !== state.songs) commit({ ...state, songs });
 }
 
+type SavedList = { content: Service; updatedAt: string; isExample?: boolean };
+
 /** Merge saved service songs into a repertoire view without writing to storage. */
 export function mergeSavedServiceSongs(
   library: LibrarySong[],
-  rows: ReadonlyArray<{ content: Service; updatedAt: string }>,
+  rows: readonly SavedList[],
 ): LibrarySong[] {
   let songs = library;
   for (const row of [...rows].sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))) {
+    if (row.isExample) continue;
     const version = Date.parse(row.updatedAt);
     songs = mergeServiceSongs(songs, row.content.sections.flatMap(section => section.songs), Number.isFinite(version) ? version : 0);
   }
   return songs;
 }
 
+// Keep a personal copy of published songs even if a later edit removes them from the list.
+function historyKey(churchId: string, email: string) {
+  return `cfa-song-history:${churchId}:${norm(email)}`;
+}
+
+export function readSavedSongs(churchId: string, email: string): LibrarySong[] {
+  try {
+    const raw: unknown = JSON.parse(window.localStorage.getItem(historyKey(churchId, email)) ?? '[]');
+    return Array.isArray(raw) ? raw.map(sanitizeSong).filter((song): song is LibrarySong => song !== null) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function rememberPublishedSongs(churchId: string, email: string, service: Service) {
+  if (!email || !isServicePublished(service)) return;
+  const history = readSavedSongs(churchId, email);
+  const next = mergeServiceSongs(history, service.sections.flatMap(section => section.songs), Date.now());
+  if (next === history) return;
+  try {
+    window.localStorage.setItem(historyKey(churchId, email), JSON.stringify(next));
+  } catch {
+    // The saved service remains available from the server when storage is full.
+  }
+}
+
 /** Rebuild missing repertoire details from already-saved lists; never writes to the database. */
-export function recordSavedServices(rows: ReadonlyArray<{ content: Service; updatedAt: string }>): void {
+export function recordSavedServices(rows: readonly SavedList[]): void {
   initLibrary();
   const songs = mergeSavedServiceSongs(state.songs, rows);
   if (songs !== state.songs) commit({ ...state, songs });

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRouter, createMemoryHistory, RouterContextProvider } from '@tanstack/react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { mergeSavedServiceSongs, mergeServiceSongs, recordService, recordSavedServices, toSong, type LibrarySong } from '@/lib/library-data';
+import { mergeSavedServiceSongs, mergeServiceSongs, recordService, recordSavedServices, rememberPublishedSongs, toSong, type LibrarySong } from '@/lib/library-data';
 import type { Service, Song } from '@/lib/cfa-data';
 import { RepertorioContent, Route } from '@/routes/repertorio';
 import { routeTree } from '@/routeTree.gen';
@@ -29,6 +29,7 @@ vi.mock('@/components/AdminAuthProvider', () => ({
 }));
 vi.mock('@/lib/services.functions', () => ({
   listServices: vi.fn(async () => testState.localServices),
+  listAuthenticatedServices: vi.fn(async () => testState.localServices),
   listChurchServices: vi.fn(async () => testState.churchServices),
   saveService: vi.fn(),
   deleteService: vi.fn(),
@@ -110,6 +111,26 @@ describe('Repertoire coordination with saved lists', () => {
       note: complete.note,
       lyrics: complete.lyrics,
     });
+  });
+
+  it('retains published songs removed from a later list only for the saving admin and church', async () => {
+    testState.auth.isChurchAdmin = true;
+    testState.auth.multiTenantReady = true;
+    testState.auth.activeChurchId = activeChurchId;
+    const email = testState.auth.email;
+    rememberPublishedSongs(activeChurchId, email, { ...service(complete), publishSchedule: true });
+    rememberPublishedSongs(activeChurchId, email, { ...service({ ...complete, name: 'Siguiente' }), publishSchedule: true });
+    rememberPublishedSongs(activeChurchId, email, { ...service({ ...complete, name: 'Privada' }), publishSchedule: false });
+    rememberPublishedSongs(activeChurchId, 'other@example.com', service({ ...complete, name: 'Otra cuenta' }));
+    rememberPublishedSongs('other', email, service({ ...complete, name: 'Otra iglesia' }));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(['global-songs'], []);
+    render(<QueryClientProvider client={client}><RepertorioContent /></QueryClientProvider>);
+    expect(await screen.findByRole('heading', { name: complete.name })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Siguiente' })).toBeInTheDocument();
+    expect(document.querySelectorAll('.song-card')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: `Editar ${complete.name}` })).not.toBeInTheDocument();
+    client.clear();
   });
 
   it('shows saved weekend songs and their details only in the active church repertoire', async () => {

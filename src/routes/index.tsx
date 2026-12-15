@@ -18,7 +18,7 @@ import { MusicAssistant } from '@/components/MusicAssistant';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cfaLogoUrl } from '@/lib/brand';
 import { MONTHS, DAYS, defaults, emptyServiceTemplate, weekendDays, serviceSongs, dateKey, parseDate, longDate, songLink, isServicePublished, unpublishedServiceMessage, type Service } from '@/lib/cfa-data';
-import { recordService, recordSavedServices } from '@/lib/library-data';
+import { recordService, recordSavedServices, rememberPublishedSongs } from '@/lib/library-data';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
 import { exportSheetAsImage, exportSheetAsPdf } from '@/lib/export-sheet';
 import { useServiceWeekend, weekendDateForYear } from '@/hooks/use-service-weekend';
@@ -344,7 +344,7 @@ function Index() {
           <CloudCheck size={16} aria-hidden="true" /> Listas publicadas disponibles sin conexión
         </p>
       )}
-      {tab === 'repertorio' && <section id="tab-repertorio" className="tab-panel active" role="tabpanel"><RepertorioContent inline activeTab={repertoireTab} onActiveTabChange={setRepertoireTab} /></section>}
+      {tab === 'repertorio' && <section id="tab-repertorio" className="tab-panel active" role="tabpanel"><RepertorioContent inline serviceYear={period.year} activeTab={repertoireTab} onActiveTabChange={setRepertoireTab} /></section>}
       {tab === 'playback' && <section id="tab-playback" className="tab-panel active" role="tabpanel"><PlaybackPanel inline year={period.year} /></section>}
       {tab === 'churches' && <section id="tab-churches" className="tab-panel active" role="tabpanel"><ChurchesPage inline /></section>}
       <MusicAssistant key={assistantKey} memoryKey={assistantKey} rows={rows} year={period.year} />
@@ -370,6 +370,7 @@ function ServiceViewer({ offline, date, service, version, isExample, isAdmin, ch
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const save = useServerFn(saveService), remove = useServerFn(deleteService);
+  const { email } = useAdminAuth();
   const queryClient = useQueryClient();
   function close() { if (!changed || window.confirm('Hay cambios sin guardar. ¿Descartarlos y cerrar?')) onClose(); }
   const ref = useDialog(close);
@@ -397,8 +398,9 @@ function ServiceViewer({ offline, date, service, version, isExample, isAdmin, ch
   async function saveList(content: Service, destination: string, expectedUpdatedAt: string | null) {
     const result = await save({ data: { date: destination, content, originalDate: expectedUpdatedAt ? date : null, expectedUpdatedAt, churchId } });
     if (legacyMode) recordService(content);
+    else if (churchId && email) rememberPublishedSongs(churchId, email, content);
     await queryClient.invalidateQueries({ queryKey: ['services'] });
-    await queryClient.ensureQueryData(servicesOptions(parseDate(result.date).getFullYear(), churchId));
+    await queryClient.ensureQueryData(servicesOptions(parseDate(result.date).getFullYear(), churchId, isAdmin));
     return result;
   }
   function serviceSongEditor(index: number): SongEditor | undefined {
