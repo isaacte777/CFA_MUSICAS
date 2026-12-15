@@ -157,7 +157,8 @@
 
 /* Three solid colors for the site, including selected and focus states. */
 :root {
-  --blue: oklch(0.49 0.19 262);
+  --brand: oklch(0.55 0.1 178);
+  --blue: var(--brand); /* Alias para los componentes que usan el nombre anterior. */
   --black: oklch(0 0 0);
   --white: oklch(1 0 0);
   --source-tone-24: transparent;
