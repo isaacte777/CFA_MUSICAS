@@ -14,6 +14,7 @@ import { AdminAuthProvider } from "@/components/AdminAuthProvider";
 import { AdminModalHost } from "@/components/AdminModalHost";
 import { AnnouncementPopup } from "@/components/AnnouncementPopup";
 import { AndroidUpdatePrompt } from "@/components/AndroidUpdatePrompt";
+import { FirstVisitIntro } from "@/components/FirstVisitIntro";
 import { NativeBackButtonHandler } from "@/components/NativeBackButtonHandler";
 import appCss from "../styles.css?url";
 import responsiveCss from "../responsive.css?url";
@@ -152,8 +153,10 @@ function RootComponent() {
       <AdminAuthProvider>
         <AdminModalHost>
           <NativeBackButtonHandler />
-          <AndroidUpdatePrompt />
-          <AnnouncementPopup />
+          <FirstVisitIntro>
+            <AndroidUpdatePrompt />
+            <AnnouncementPopup />
+          </FirstVisitIntro>
           <Outlet />
         </AdminModalHost>
       </AdminAuthProvider>

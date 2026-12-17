@@ -17,7 +17,7 @@ function offlineCalendar(): Plugin {
       const files = ['manifest.json', 'cfa-logo.png', 'favicon.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
       for (const file of files) version.update(readFileSync(p('./gh-pages/public/' + file)));
       for (const file of Object.values(bundle)) {
-        if (file.fileName !== 'index.html' && !/^assets\/.*\.(js|css|woff2?|svg|png)$/.test(file.fileName)) continue;
+        if (file.fileName !== 'index.html' && !/^assets\/.*\.(js|css|woff2?|svg|png|webp)$/.test(file.fileName)) continue;
         files.push(file.fileName === 'index.html' ? './' : file.fileName);
         version.update(file.fileName).update(file.type === 'chunk' ? file.code : file.source);
       }
