@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test.use({ viewport: { width: 390, height: 820 }, hasTouch: true });
 
@@ -67,7 +67,7 @@ test('Back closes the chat and admin dialog before navigating away', async ({ pa
   await expect(page.getByRole('tab', { name: 'Calendario', exact: true })).toHaveAttribute('aria-selected', 'true');
 });
 
-test('one Android Back closes a lyric, without also leaving Repertorio', async ({ page }) => {
+async function mockAndroid(page: Page) {
   await page.addInitScript(() => {
     const win = window as Window & { pressCfaBack?: () => number };
     const callbacks = new Map<number, (event: {canGoBack: boolean}) => void>();
@@ -97,6 +97,10 @@ test('one Android Back closes a lyric, without also leaving Repertorio', async (
     });
   });
   await page.route('https://api.github.com/**', route => route.fulfill({ json: [] }));
+}
+
+test('one Android Back closes a lyric, without also leaving Repertorio', async ({ page }) => {
+  await mockAndroid(page);
   await page.goto('/');
   const repertoire = page.getByRole('tab', {name: 'Repertorio', exact: true});
   await repertoire.click();
@@ -107,4 +111,20 @@ test('one Android Back closes a lyric, without also leaving Repertorio', async (
   await expect(repertoire).toHaveAttribute('aria-selected', 'true');
   expect(await page.evaluate(() => (window as Window & {pressCfaBack: () => number}).pressCfaBack())).toBe(1);
   await expect(page.getByRole('tab', {name: 'Calendario', exact: true})).toHaveAttribute('aria-selected', 'true');
+});
+
+test('the native APK closes a service sheet even after Android drops focus', async ({ page }) => {
+  await mockAndroid(page);
+  await page.goto('/');
+  await page.locator('.m-day:visible,.cal-cell.day:visible').first().click();
+  const sheet = page.locator('.service-panel');
+  await expect(sheet).toBeVisible();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+
+  const back = () => page.evaluate(() =>
+    (window as Window & { __cfaAndroidBack: (canGoBack: boolean) => string }).__cfaAndroidBack(false));
+  expect(await back()).toBe('handled');
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'Calendario', exact: true })).toHaveAttribute('aria-selected', 'true');
+  expect(await back()).toBe('home');
 });

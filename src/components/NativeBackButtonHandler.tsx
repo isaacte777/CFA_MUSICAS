@@ -5,6 +5,9 @@ import { useEffect } from "react";
 
 import { APP_BACK_EVENT } from "@/lib/app-back-navigation";
 
+type NativeBackResult = "handled" | "home";
+type AndroidWindow = Window & { __cfaAndroidBack?: (canGoBack: boolean) => NativeBackResult };
+
 export function NativeBackButtonHandler() {
   const router = useRouter({ warn: false });
 
@@ -14,7 +17,7 @@ export function NativeBackButtonHandler() {
     let disposed = false;
     let removeListener: (() => void) | undefined;
 
-    void App.addListener("backButton", ({ canGoBack }) => {
+    function handleBack(canGoBack: boolean): NativeBackResult {
       function tryEscape() {
         const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
         (document.activeElement ?? document).dispatchEvent(event);
@@ -25,10 +28,14 @@ export function NativeBackButtonHandler() {
         '[data-state="open"][role="alertdialog"], [data-state="open"][role="dialog"], ' +
         '[data-radix-popper-content-wrapper] [data-state="open"], [data-chord-popover]',
       );
-      if (frontPopup && tryEscape()) return;
+      if (frontPopup && tryEscape()) return "handled";
       const backEvent = new Event(APP_BACK_EVENT, { cancelable: true });
       window.dispatchEvent(backEvent);
-      if (backEvent.defaultPrevented || (!frontPopup && tryEscape())) return;
+      if (backEvent.defaultPrevented || (!frontPopup && tryEscape())) return "handled";
+
+      // Never report that it is safe to leave while a modal visibly covers the app.
+      const modal = document.querySelector('[aria-modal="true"][role="dialog"], [role="alertdialog"]');
+      if (modal instanceof HTMLElement && modal.getClientRects().length) return "handled";
 
       const base = import.meta.env.BASE_URL;
       const currentPath = window.location.pathname.replace(/\/$/, '');
@@ -40,11 +47,11 @@ export function NativeBackButtonHandler() {
       }
       if (router?.history.canGoBack()) {
         router.history.back();
-        return;
+        return "handled";
       }
       if (canGoBack && sameAppReferrer) {
         window.history.back();
-        return;
+        return "handled";
       }
       if (!home) {
         if (router) {
@@ -52,12 +59,21 @@ export function NativeBackButtonHandler() {
             console.error("Unable to return to the calendar:", error);
           });
         } else window.location.replace(base);
-        return;
+        return "handled";
       }
 
-      void App.exitApp().catch((error: unknown) => {
-        console.error("Unable to close the app:", error);
-      });
+      return "home";
+    }
+
+    const android = window as AndroidWindow;
+    android.__cfaAndroidBack = handleBack;
+    // Keep compatibility with APKs released before MainActivity owned the Back button.
+    void App.addListener("backButton", ({ canGoBack }) => {
+      if (handleBack(canGoBack) === "home") {
+        void App.exitApp().catch((error: unknown) => {
+          console.error("Unable to close the app:", error);
+        });
+      }
     })
       .then((listener) => {
         const remove = () => {
@@ -77,6 +93,7 @@ export function NativeBackButtonHandler() {
 
     return () => {
       disposed = true;
+      if (android.__cfaAndroidBack === handleBack) delete android.__cfaAndroidBack;
       removeListener?.();
     };
   }, [router]);

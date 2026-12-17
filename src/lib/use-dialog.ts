@@ -18,7 +18,12 @@ export function useDialog(onClose: () => void) {
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     }
     function appBack(event: Event) {
-      if (event.defaultPrevented || !ref.current?.contains(document.activeElement)) return;
+      if (event.defaultPrevented || !ref.current) return;
+      const visible = [...document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"], [role="alertdialog"]')]
+        .filter(dialog => dialog.getClientRects().length && dialog.getAttribute('aria-hidden') !== 'true');
+      const top = visible.at(-1);
+      // Android WebView can drop DOM focus when its keyboard is dismissed.
+      if (top ? top !== ref.current : !ref.current.contains(document.activeElement)) return;
       event.preventDefault();
       close.current();
     }
