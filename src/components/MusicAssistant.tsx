@@ -8,7 +8,8 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { CalendarDays, MessageCircle, Music2, Send, SquarePen, X } from "lucide-react";
+import { CalendarDays, Music2, Send, SquarePen, X } from "lucide-react";
+import { ChatToggle } from "./ChatToggle";
 import { parseLyrics } from "@/lib/song-transposition";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -992,15 +993,7 @@ export function MusicAssistant({
           </p>
         </section>
       )}
-      <button
-        type="button"
-        className="music-assistant-toggle"
-        aria-label={open ? "Cerrar asistente de música" : "Abrir asistente de música"}
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-      >
-        {open ? <X aria-hidden="true" /> : <MessageCircle aria-hidden="true" />}
-      </button>
+      <ChatToggle open={open} onToggle={() => setOpen((value) => !value)} />
     </div>
   );
 }
