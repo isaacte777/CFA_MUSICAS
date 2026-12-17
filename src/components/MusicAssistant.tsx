@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CalendarDays, Music2, Send, SquarePen, X } from "lucide-react";
 import { ChatToggle } from "./ChatToggle";
+import { ChatMascotLine, TravelingChatMascot, useChatPanelMascot } from "./ChatPanelMascot";
 import { parseLyrics } from "@/lib/song-transposition";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -632,6 +633,10 @@ export function MusicAssistant({
     retry: false,
   });
   const [messages, setMessages] = useState<ChatMessage[]>(() => readConversation(memoryKey));
+  const mascot = useChatPanelMascot({ open, sending, draft: question, latest: messages.at(-1) });
+  const lastBotIndex = messages.reduce((last, message, index) => message.role === "assistant" ? index : last, -1);
+  const mascotTarget = sending ? "thinking" : lastBotIndex < 0 ? "greeting" : `answer-${lastBotIndex}`;
+
   useEffect(() => {
     if (!memoryKey || sending) return;
     try {
@@ -814,9 +819,7 @@ export function MusicAssistant({
         >
           <header className="music-assistant-header">
             <div className="music-assistant-identity">
-              <span className="music-assistant-symbol" aria-hidden="true">
-                <Music2 />
-              </span>
+              <span className="music-assistant-symbol" aria-hidden="true"><Music2 /></span>
               <div>
                 <h2 id="music-assistant-title">Asistente CFA Música</h2>
                 <p>Calendario {year} y ayuda musical</p>
@@ -850,55 +853,68 @@ export function MusicAssistant({
             </button>
           </header>
           <div className="music-assistant-messages" aria-live="polite" ref={messagesRef}>
+            <TravelingChatMascot transcript={messagesRef} target={mascotTarget} state={mascot} />
+            <ChatMascotLine dockKey="greeting" state={mascotTarget === "greeting" ? mascot : undefined}>
+              <div className="music-assistant-message assistant">
+                ¡Hola! Puedo ayudarte con el calendario, las convocatorias y la música.
+              </div>
+            </ChatMascotLine>
             {messages.map((item, index) =>
-              item.convocations || item.matchedNames?.length ? (
-                <article
+              item.role === "assistant" ? (
+                <ChatMascotLine
                   key={`${item.role}-${index}`}
-                  className="music-assistant-message assistant music-assistant-convocations"
+                  dockKey={`answer-${index}`}
+                  state={mascotTarget === `answer-${index}` ? mascot : undefined}
                 >
-                  <div className="music-assistant-convocations-intro">
-                    <AssistantText content={item.content} />
-                  </div>
-                  {item.matchedNames?.length ? (
-                    <strong>{item.matchedNames.join(", ")}</strong>
-                  ) : null}
-                  {item.convocations?.map((service, serviceIndex) => (
-                    <section
-                      key={`${service.date}-${serviceIndex}`}
-                      className="music-assistant-convocation"
+                  {item.convocations || item.matchedNames?.length ? (
+                    <article
+                      className="music-assistant-message assistant music-assistant-convocations"
                     >
-                      <h3>{service.date}</h3>
-                      {item.showAssignments !== false && (
-                        <div className="music-assistant-assignment">
-                          <span>Convocado específicamente como:</span>
-                          <div>
-                            {service.assignments.map((assignment) => (
-                              <strong key={assignment}>{assignment}</strong>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                      {service.songs.length > 0 && (
-                        <div className="music-assistant-songs">
-                          <span>Canciones del servicio</span>
-                          <ul>
-                            {service.songs.map((song, songIndex) => (
-                              <li key={`${song.name}-${songIndex}`}>
-                                {song.name}
-                                {song.note ? ` — Nota: ${song.note}` : ""}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </section>
-                  ))}
-                </article>
-              ) : item.role === "assistant" ? (
-                <div key={`${item.role}-${index}`} className="music-assistant-message assistant">
-                  {item.content && <AssistantText content={item.content} />}
-                  {item.versions && <LyricCards versions={item.versions} />}
-                </div>
+                      <div className="music-assistant-convocations-intro">
+                        <AssistantText content={item.content} />
+                      </div>
+                      {item.matchedNames?.length ? (
+                        <strong>{item.matchedNames.join(", ")}</strong>
+                      ) : null}
+                      {item.convocations?.map((service, serviceIndex) => (
+                        <section
+                          key={`${service.date}-${serviceIndex}`}
+                          className="music-assistant-convocation"
+                        >
+                          <h3>{service.date}</h3>
+                          {item.showAssignments !== false && (
+                            <div className="music-assistant-assignment">
+                              <span>Convocado específicamente como:</span>
+                              <div>
+                                {service.assignments.map((assignment) => (
+                                  <strong key={assignment}>{assignment}</strong>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          {service.songs.length > 0 && (
+                            <div className="music-assistant-songs">
+                              <span>Canciones del servicio</span>
+                              <ul>
+                                {service.songs.map((song, songIndex) => (
+                                  <li key={`${song.name}-${songIndex}`}>
+                                    {song.name}
+                                    {song.note ? ` — Nota: ${song.note}` : ""}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </section>
+                      ))}
+                    </article>
+                  ) : (
+                    <div className="music-assistant-message assistant">
+                      {item.content && <AssistantText content={item.content} />}
+                      {item.versions && <LyricCards versions={item.versions} />}
+                    </div>
+                  )}
+                </ChatMascotLine>
               ) : (
                 <p key={`${item.role}-${index}`} className="music-assistant-message user">
                   {item.content}
@@ -924,17 +940,19 @@ export function MusicAssistant({
               </div>
             )}
             {sending && (
-              <div
-                className="music-assistant-message assistant music-assistant-thinking"
-                role="status"
-              >
-                <span>Preparando respuesta</span>
-                <span className="music-assistant-dots" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              </div>
+              <ChatMascotLine dockKey="thinking" state={mascot}>
+                <div
+                  className="music-assistant-message assistant music-assistant-thinking"
+                  role="status"
+                >
+                  <span>Preparando respuesta</span>
+                  <span className="music-assistant-dots" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                </div>
+              </ChatMascotLine>
             )}
             {catalogQuery.isError && (
               <p className="music-assistant-error" role="status">

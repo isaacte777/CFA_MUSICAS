@@ -374,6 +374,34 @@ describe("MusicAssistant", () => {
     },
   );
 
+  it("moves the same mascot to each new reply without leaving old avatars", async () => {
+    mockReplies("Probá una progresión en Sol.", "En el bajo podés empezar con la raíz.");
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MusicAssistant rows={[]} year={2026} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Abrir asistente de música" }));
+    const input = screen.getByLabelText("Pregunta para el asistente");
+    await waitFor(() => expect(input).toBeEnabled());
+    const actor = container.querySelector(".music-assistant-traveling-mascot");
+    expect(actor).toHaveAttribute("data-destination", "greeting");
+    const submit = (question: string) => {
+      fireEvent.change(input, { target: { value: question } });
+      fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
+      expect(actor).toHaveAttribute("data-destination", "thinking");
+    };
+    submit("¿Qué acordes toco?");
+    await screen.findByText("Probá una progresión en Sol.");
+    expect(actor).toHaveAttribute("data-destination", "answer-1");
+    submit("¿Y con el bajo?");
+    await screen.findByText("En el bajo podés empezar con la raíz.");
+    expect(actor).toHaveAttribute("data-destination", "answer-3");
+    expect(container.querySelectorAll(".chat-panel-mascot")).toHaveLength(1);
+    expect(container.querySelector(".music-assistant-traveling-mascot")).toBe(actor);
+    expect(container.querySelectorAll(".music-assistant-character-line[data-current-mascot-line]")).toHaveLength(1);
+  });
+
   it("shows a service failure instead of a fallback greeting", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Servicio sin conexión")));
     const { container } = render(
@@ -387,7 +415,10 @@ describe("MusicAssistant", () => {
     fireEvent.change(input, { target: { value: "hola" } });
     fireEvent.click(screen.getByRole("button", { name: "Enviar pregunta" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Servicio sin conexión");
-    expect(container.querySelector(".music-assistant-message.assistant")).toBeNull();
+    const bubbles = container.querySelectorAll(".music-assistant-message.assistant");
+    expect(bubbles).toHaveLength(1);
+    expect(bubbles[0]).toHaveTextContent("¡Hola! Puedo ayudarte");
+    expect(container.querySelector('.chat-panel-mascot[data-pose="speaking"]')).toBeNull();
   });
 
   it("keeps rejected turns and calendar details out of musical follow-ups and filters unrelated replies", async () => {
