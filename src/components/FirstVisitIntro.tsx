@@ -6,12 +6,17 @@ import './first-visit-intro.css';
 const seenKey = 'cfa-artes:entrada-aa';
 const duration = 2700;
 
-function rememberIntro() {
-  try {
-    localStorage.setItem(seenKey, '1');
-  } catch {
-    try { sessionStorage.setItem(seenKey, '1'); } catch { /* Storage is optional. */ }
+function takeIntroTurn() {
+  for (const name of ['localStorage', 'sessionStorage'] as const) {
+    try {
+      const storage = window[name];
+      // The previous first-visit intro also left '1' after showing it.
+      const show = storage.getItem(seenKey) !== '1';
+      storage.setItem(seenKey, show ? '1' : '0');
+      return show;
+    } catch { /* Try session storage when persistence is unavailable. */ }
   }
+  return true;
 }
 
 // Stroke start, end, width and points in the original 88 × 75 logo coordinates.
@@ -30,32 +35,26 @@ const strokes = [
 export function FirstVisitIntro({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<'checking' | 'loading' | 'playing' | 'done'>('checking');
   const loaded = useRef(0);
+  const showThisVisit = useRef<boolean | null>(null);
   function finish() { setPhase('done'); }
-  function skip() {
-    rememberIntro();
-    finish();
-  }
 
   useLayoutEffect(() => {
     const home = import.meta.env.BASE_URL.replace(/\/$/, '');
     const path = window.location.pathname.replace(/\/(index\.html)?$/, '');
     const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     if (path !== home || motion?.matches) return finish();
-    try {
-      if (localStorage.getItem(seenKey)) return finish();
-    } catch { /* Try the session if persistent storage is unavailable. */ }
-    try { if (sessionStorage.getItem(seenKey)) return finish(); } catch { /* Storage is optional. */ }
-    setPhase('loading');
+    // StrictMode can run this effect twice during the same visit.
+    showThisVisit.current ??= takeIntroTurn();
+    setPhase(showThisVisit.current ? 'loading' : 'done');
   }, []);
 
   useEffect(() => {
     if (phase === 'checking' || phase === 'done') return;
     const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') skip();
+      if (event.key === 'Escape') finish();
     };
     const timer = window.setTimeout(finish, phase === 'loading' ? 2500 : duration);
-    if (phase === 'playing') rememberIntro();
     motion?.addEventListener?.('change', finish);
     window.addEventListener('keydown', onKey);
     window.addEventListener('pagehide', finish);
@@ -73,7 +72,7 @@ export function FirstVisitIntro({ children }: { children: ReactNode }) {
     if (++loaded.current === 2) setPhase('playing');
   }
   return (
-    <div className="cfa-intro" data-playing={phase === 'playing'} aria-hidden="true" onClick={skip}>
+    <div className="cfa-intro" data-playing={phase === 'playing'} aria-hidden="true" onClick={finish}>
       <svg viewBox="0 0 184 117" focusable="false">
         <defs>
           <mask id="cfa-intro-ink" maskUnits="userSpaceOnUse" x="48" y="21" width="88" height="75">

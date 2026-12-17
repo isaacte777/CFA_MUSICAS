@@ -34,6 +34,39 @@ describe('Entrada de CFA Artes', () => {
     expect(screen.getByText('Avisos')).toBeVisible();
   });
 
+  it('plays on visits 1, 3 and 5 across sessions, counting each opening once', () => {
+    for (let visit = 1; visit <= 6; visit++) {
+      sessionStorage.clear();
+      const { container, unmount } = render(opening);
+      const intro = container.querySelector('.cfa-intro');
+      if (visit % 2 === 1) {
+        expect(intro).toBeInTheDocument();
+        fireEvent.click(intro!);
+      } else {
+        expect(intro).toBeNull();
+      }
+      expect(screen.getByText('Avisos')).toBeVisible();
+      unmount();
+    }
+  });
+
+  it('continues the cycle for visitors who already saw the previous intro', () => {
+    localStorage.setItem('cfa-artes:entrada-aa', '1');
+    const { unmount } = render(opening);
+    expect(screen.getByText('Avisos')).toBeVisible();
+    unmount();
+    expect(render(opening).container.querySelector('.cfa-intro')).toBeInTheDocument();
+  });
+
+  it('alternates within the tab when local storage is blocked', () => {
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => { throw new Error('Blocked'); });
+    for (const expected of [true, false, true]) {
+      const { container, unmount } = render(opening);
+      expect(Boolean(container.querySelector('.cfa-intro'))).toBe(expected);
+      unmount();
+    }
+  });
+
   it('lets the visitor skip with Escape even before the images arrive', () => {
     const { unmount } = render(opening);
     fireEvent.keyDown(window, { key: 'Escape' });
