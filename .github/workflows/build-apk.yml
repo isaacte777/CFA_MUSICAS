@@ -104,7 +104,11 @@ jobs:
           APKSIGNER="$ANDROID_HOME/build-tools/37.0.0/apksigner"
           OLD_CERT="$("$APKSIGNER" verify --print-certs "$PREVIOUS" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
           NEW_CERT="$("$APKSIGNER" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
-          [[ -n "$OLD_CERT" && "$OLD_CERT" == "$NEW_CERT" ]] || { echo "::error::APK signer differs from 1.0.1"; exit 1; }
+          EXPECTED_CERT=dd9a24f68f730d8f7e5ec6c714ac631f62ddde14b6f84cc9d685e9ef9e194f69
+          [[ "$OLD_CERT" == "$EXPECTED_CERT" ]] || { echo "::error::Could not confirm the published 1.0.1 certificate"; exit 1; }
+          [[ "$NEW_CERT" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::Could not read the new APK certificate"; exit 1; }
+          printf 'Public certificate SHA-256 for the new APK: %s\n' "$NEW_CERT"
+          [[ "$NEW_CERT" == "$EXPECTED_CERT" ]] || { echo "::error::APK signer differs from 1.0.1"; exit 1; }
           MANIFEST="$("$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK" | sed -n '1p')"
           [[ "$MANIFEST" == *"name='com.cfamusicas.app'"* && "$MANIFEST" == *"versionCode='3'"* && "$MANIFEST" == *"versionName='1.0.2'"* ]] || { echo "::error::Unexpected APK package or version"; exit 1; }
           cp "$APK" "$RUNNER_TEMP/cfa-musicas-android.apk"
