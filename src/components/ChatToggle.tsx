@@ -9,6 +9,8 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
   useEffect(() => {
     const button = buttonRef.current!;
     const icon = mascotRef.current!;
+    const body = icon.querySelector<SVGGElement>(".chat-mascot-body")!;
+    const eyes = icon.querySelector<SVGGElement>(".chat-mascot-look")!;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     let exitTimer = 0;
@@ -25,6 +27,31 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
       icon.removeAttribute("data-cfa-track");
     }
 
+    function release() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      if (!tracking) return;
+      tracking = false;
+      icon.setAttribute("data-cfa-track", "returning");
+      exitTimer = window.setTimeout(reset, 400);
+    }
+
+    function follow() {
+      clearTimeout(exitTimer);
+      tracking = true;
+      if (!icon.hasAttribute("data-cfa-track")) {
+        // Preserve the current idle pose before cancelling its keyframes.
+        for (const part of [body, eyes]) {
+          part.style.transform = getComputedStyle(part).transform;
+        }
+        icon.setAttribute("data-cfa-track", "starting");
+        icon.getBoundingClientRect();
+        body.style.removeProperty("transform");
+        eyes.style.removeProperty("transform");
+      }
+      icon.setAttribute("data-cfa-track", "following");
+    }
+
     function draw() {
       frame = 0;
       const rect = button.getBoundingClientRect();
@@ -34,20 +61,15 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
       const distance = Math.hypot(dx, dy);
       const edge = distance - Math.min(rect.width, rect.height) / 2;
       // Enter two pixels inside the radius to avoid jitter at the edge.
-      if (edge > (tracking ? 72 : 70)) {
-        if (!tracking) return;
-        tracking = false;
-        exitTimer = window.setTimeout(reset, 165);
-      } else if (!tracking) {
-        clearTimeout(exitTimer);
-        tracking = true;
-        icon.setAttribute("data-cfa-track", "");
-      }
-      const scale = tracking ? 1 / Math.max(16, distance) : 0;
-      icon.style.setProperty("--look-x", dx * scale * 2.8 + "px");
-      icon.style.setProperty("--look-y", dy * scale * 2.1 + "px");
-      icon.style.setProperty("--lean-x", dx * scale * 1.05 + "px");
-      icon.style.setProperty("--lean-a", dx * scale * 5.5 + "deg");
+      if (edge > (tracking ? 72 : 70)) return release();
+      if (!tracking) follow();
+      // Ease in across the outer 42px and soften direction changes near the center.
+      const proximity = Math.min(1, (72 - edge) / 42);
+      const scale = (proximity * proximity * (3 - 2 * proximity)) / Math.max(22, distance);
+      icon.style.setProperty("--look-x", dx * scale * 2.2 + "px");
+      icon.style.setProperty("--look-y", dy * scale * 1.7 + "px");
+      icon.style.setProperty("--lean-x", dx * scale * 0.7 + "px");
+      icon.style.setProperty("--lean-a", dx * scale * 3 + "deg");
     }
 
     function move(event: PointerEvent) {
@@ -58,7 +80,7 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
     }
 
     function leave(event: PointerEvent) {
-      if (!event.relatedTarget) reset();
+      if (!event.relatedTarget) release();
     }
 
     function untap() {
@@ -94,9 +116,9 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
     expanded.observe(button, { attributes: true, attributeFilter: ["aria-expanded"] });
     sync();
     window.addEventListener("pointerout", leave);
-    window.addEventListener("blur", reset);
-    window.addEventListener("scroll", reset, true);
-    window.addEventListener("resize", reset);
+    window.addEventListener("blur", release);
+    window.addEventListener("scroll", release, true);
+    window.addEventListener("resize", release);
     button.addEventListener("pointercancel", untap);
     document.addEventListener("visibilitychange", sync);
     reduced.addEventListener("change", sync);
@@ -106,9 +128,9 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
       expanded.disconnect();
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerout", leave);
-      window.removeEventListener("blur", reset);
-      window.removeEventListener("scroll", reset, true);
-      window.removeEventListener("resize", reset);
+      window.removeEventListener("blur", release);
+      window.removeEventListener("scroll", release, true);
+      window.removeEventListener("resize", release);
       button.removeEventListener("pointerdown", press);
       button.removeEventListener("pointercancel", untap);
       document.removeEventListener("visibilitychange", sync);

@@ -327,12 +327,19 @@ svg[data-chat-paused]
 svg[data-cfa-track] .chat-mascot-body {
   animation: none !important;
   transform: translateX(var(--lean-x, 0px)) rotate(var(--lean-a, 0deg));
-  transition: transform 115ms ease-out;
+  transition: transform 310ms cubic-bezier(0.22, 0.7, 0.32, 1);
 }
 svg[data-cfa-track] .chat-mascot-look {
   animation: none !important;
   transform: translate(var(--look-x, 0px), var(--look-y, 0px));
-  transition: transform 85ms ease-out;
+  transition: transform 215ms cubic-bezier(0.22, 0.7, 0.32, 1);
+}
+svg[data-cfa-track="starting"] :is(.chat-mascot-body, .chat-mascot-look) {
+  transition: none;
+}
+svg[data-cfa-track="returning"] :is(.chat-mascot-body, .chat-mascot-look) {
+  transform: none;
+  transition: transform 380ms ease-in-out;
 }
 svg[data-cfa-track]
   :is(
