@@ -19,6 +19,7 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
     const button = buttonRef.current!;
     const icon = mascotRef.current!;
     const eyes = icon.querySelector<SVGGElement>(".chat-mascot-look")!;
+    const body = icon.querySelector<SVGGElement>(".chat-mascot-body")!;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     let exitTimer = 0;
@@ -26,12 +27,15 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
     let tracking = false;
     let idleX = 0;
     let idleY = 0;
+    const neutralBody = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+    let idleBody = neutralBody;
     let x = 0,
       y = 0;
 
     function centerGaze() {
       icon.style.setProperty("--look-x", "0px");
       icon.style.setProperty("--look-y", "0px");
+      icon.style.setProperty("--chat-lean", "matrix(1, 0, 0, 1, 0, 0)");
     }
 
     function reset() {
@@ -50,7 +54,7 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
       tracking = false;
       centerGaze();
       // Resume the idle animation only after the additive gaze reaches zero.
-      exitTimer = window.setTimeout(reset, 280);
+      exitTimer = window.setTimeout(reset, 360);
     }
 
     function follow() {
@@ -60,13 +64,41 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
       icon.setAttribute("data-cfa-track", "");
       idleX = 0;
       idleY = 0;
+      idleBody = neutralBody;
       try {
         const pose = new DOMMatrixReadOnly(getComputedStyle(eyes).transform);
         idleX = pose.m41;
         idleY = pose.m42;
+        idleBody = new DOMMatrixReadOnly(getComputedStyle(body).transform);
       } catch {
         // The neutral pose is a safe fallback for older WebViews.
       }
+    }
+
+    function lean(strength: number, direction: number) {
+      // Compose the new lean over the frozen idle pose, without replacing that pose.
+      const { a, b, c, d, e, f } = idleBody;
+      const det = a * d - b * c;
+      if (Math.abs(det) < 0.001) return;
+
+      const angle = (direction * 3 * Math.PI) / 180;
+      const sin = Math.sin(angle);
+      const cos = Math.cos(angle);
+      const A = a + (cos - a) * strength;
+      const B = b + (sin - b) * strength;
+      const C = c + (-sin - c) * strength;
+      const D = d + (cos - d) * strength;
+      const E = e + (direction * 0.7 - e) * strength;
+      const F = f * (1 - strength);
+
+      const x = (A * d - C * b) / det;
+      const y = (B * d - D * b) / det;
+      const u = (C * a - A * c) / det;
+      const v = (D * a - B * c) / det;
+      icon.style.setProperty(
+        "--chat-lean",
+        `matrix(${x}, ${y}, ${u}, ${v}, ${E - x * e - u * f}, ${F - y * e - v * f})`,
+      );
     }
 
     function draw() {
@@ -80,12 +112,13 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
       // Enter two pixels inside the radius to avoid jitter at the edge.
       if (edge > (tracking ? 72 : 70)) return release();
       if (!tracking) follow();
-      const blend = Math.max(0, Math.min(1, (72 - edge) / 34));
+      const blend = Math.max(0, Math.min(1, (72 - edge) / 42));
       const scale = (blend * blend * (3 - 2 * blend)) / Math.max(18, distance);
       const towardsX = dx * scale * 2.4 - idleX * blend;
       const towardsY = dy * scale * 1.7 - idleY * blend;
       icon.style.setProperty("--look-x", `${towardsX}px`);
       icon.style.setProperty("--look-y", `${towardsY}px`);
+      lean(blend, dx / Math.max(22, distance));
     }
 
     function move(event: PointerEvent) {
@@ -257,56 +290,58 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
       >
         <circle cx="28" cy="28" r="27" fill="#95B4BA" />
         <g className="chat-mascot-tap-wrap">
-          <g className="chat-mascot-body">
-            <g transform="translate(28 28) scale(.88) translate(-28 -28)">
-              <path
-                d="M28 15.3a12.1 12.1 0 0 0-10.62 17.92l-.91 4.19 4.37-1.13A12.1 12.1 0 1 0 28 15.3Z"
-                fill="none"
-                stroke="#0a0a0a"
-                strokeWidth="1.85"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <g className="chat-mascot-look">
-                <g className="chat-mascot-gaze">
-                  <g className="chat-mascot-blink" fill="#0a0a0a">
-                    <ellipse cx="23.8" cy="25.7" rx="1.72" ry="2.54" />
-                    <ellipse cx="32.15" cy="25.7" rx="1.72" ry="2.54" />
-                    <circle cx="24.29" cy="24.8" r=".46" fill="#95B4BA" />
-                    <circle cx="32.64" cy="24.8" r=".46" fill="#95B4BA" />
+          <g className="chat-mascot-lean">
+            <g className="chat-mascot-body">
+              <g transform="translate(28 28) scale(.88) translate(-28 -28)">
+                <path
+                  d="M28 15.3a12.1 12.1 0 0 0-10.62 17.92l-.91 4.19 4.37-1.13A12.1 12.1 0 1 0 28 15.3Z"
+                  fill="none"
+                  stroke="#0a0a0a"
+                  strokeWidth="1.85"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <g className="chat-mascot-look">
+                  <g className="chat-mascot-gaze">
+                    <g className="chat-mascot-blink" fill="#0a0a0a">
+                      <ellipse cx="23.8" cy="25.7" rx="1.72" ry="2.54" />
+                      <ellipse cx="32.15" cy="25.7" rx="1.72" ry="2.54" />
+                      <circle cx="24.29" cy="24.8" r=".46" fill="#95B4BA" />
+                      <circle cx="32.64" cy="24.8" r=".46" fill="#95B4BA" />
+                    </g>
                   </g>
                 </g>
+                <path
+                  d="M20.75 29.9h1.32m11.46 0h1.32"
+                  fill="none"
+                  stroke="#0a0a0a"
+                  opacity=".24"
+                  strokeLinecap="round"
+                  strokeWidth="1.3"
+                />
+                <path
+                  className="chat-mascot-smile"
+                  d="M25.65 30.3Q27.96 33.2 30.27 30.3"
+                  fill="none"
+                  stroke="#0a0a0a"
+                  strokeWidth="1.43"
+                  strokeLinecap="round"
+                />
+                <path
+                  className="chat-mascot-grin"
+                  d="M25.25 29.9q2.71 1.55 5.42 0q-.35 3.55-2.71 3.55q-2.36 0-2.71-3.55Z"
+                  fill="#0a0a0a"
+                />
+                <ellipse
+                  className="chat-mascot-voice-mouth"
+                  cx="27.96"
+                  cy="31.1"
+                  rx="1.48"
+                  ry="1.36"
+                  fill="#0a0a0a"
+                />
+                <circle className="chat-mascot-hum" cx="27.96" cy="31.1" r="1.12" fill="#0a0a0a" />
               </g>
-              <path
-                d="M20.75 29.9h1.32m11.46 0h1.32"
-                fill="none"
-                stroke="#0a0a0a"
-                opacity=".24"
-                strokeLinecap="round"
-                strokeWidth="1.3"
-              />
-              <path
-                className="chat-mascot-smile"
-                d="M25.65 30.3Q27.96 33.2 30.27 30.3"
-                fill="none"
-                stroke="#0a0a0a"
-                strokeWidth="1.43"
-                strokeLinecap="round"
-              />
-              <path
-                className="chat-mascot-grin"
-                d="M25.25 29.9q2.71 1.55 5.42 0q-.35 3.55-2.71 3.55q-2.36 0-2.71-3.55Z"
-                fill="#0a0a0a"
-              />
-              <ellipse
-                className="chat-mascot-voice-mouth"
-                cx="27.96"
-                cy="31.1"
-                rx="1.48"
-                ry="1.36"
-                fill="#0a0a0a"
-              />
-              <circle className="chat-mascot-hum" cx="27.96" cy="31.1" r="1.12" fill="#0a0a0a" />
             </g>
           </g>
         </g>

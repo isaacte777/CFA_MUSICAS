@@ -76,10 +76,13 @@ describe("CFA chat mascot", () => {
     expect(icon).toHaveAttribute("data-cfa-track");
     expect(parseFloat(icon.style.getPropertyValue("--look-x"))).toBeGreaterThan(0);
     expect(parseFloat(icon.style.getPropertyValue("--look-y"))).toBeLessThan(0);
+    expect(icon.style.getPropertyValue("--chat-lean")).toMatch(/^matrix\(/);
+    expect(icon.style.getPropertyValue("--chat-lean")).not.toBe("matrix(1, 0, 0, 1, 0, 0)");
     pointer(100, 100);
     expect(icon).toHaveAttribute("data-cfa-track");
     expect(icon.style.getPropertyValue("--look-x")).toBe("0px");
-    act(() => vi.advanceTimersByTime(300));
+    expect(icon.style.getPropertyValue("--chat-lean")).toBe("matrix(1, 0, 0, 1, 0, 0)");
+    act(() => vi.advanceTimersByTime(400));
     expect(icon).not.toHaveAttribute("data-cfa-track");
     unmount();
   });
