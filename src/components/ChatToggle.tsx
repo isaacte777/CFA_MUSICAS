@@ -19,6 +19,7 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
     const button = buttonRef.current!;
     const icon = mascotRef.current!;
     const eyes = icon.querySelector<SVGGElement>(".chat-mascot-look")!;
+    const gaze = icon.querySelector<SVGGElement>(".chat-mascot-gaze")!;
     const body = icon.querySelector<SVGGElement>(".chat-mascot-body")!;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
@@ -27,6 +28,9 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
     let tracking = false;
     let idleX = 0;
     let idleY = 0;
+    let acquiredAt = 0;
+    let entranceX = 0;
+    let entranceY = 0;
     const neutralBody = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
     let idleBody = neutralBody;
     let x = 0,
@@ -52,16 +56,30 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
       frame = 0;
       if (!tracking) return;
       tracking = false;
+      icon.setAttribute("data-cfa-track", "returning");
       centerGaze();
       // Resume the idle animation only after the additive gaze reaches zero.
-      exitTimer = window.setTimeout(reset, 360);
+      exitTimer = window.setTimeout(reset, 365);
     }
 
-    function follow() {
+    function follow(now: number) {
       clearTimeout(exitTimer);
       tracking = true;
-      if (icon.hasAttribute("data-cfa-track")) return;
-      icon.setAttribute("data-cfa-track", "");
+      acquiredAt = now;
+      entranceX = 0;
+      entranceY = 0;
+      if (icon.hasAttribute("data-cfa-track")) {
+        try {
+          const rendered = new DOMMatrixReadOnly(getComputedStyle(gaze).transform);
+          entranceX = rendered.e;
+          entranceY = rendered.f;
+        } catch {
+          // Start from the neutral offset on browsers without DOMMatrix.
+        }
+        icon.setAttribute("data-cfa-track", "following");
+        return;
+      }
+      icon.setAttribute("data-cfa-track", "following");
       idleX = 0;
       idleY = 0;
       idleBody = neutralBody;
@@ -75,33 +93,26 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
       }
     }
 
-    function lean(strength: number, direction: number) {
+    function lean(offsetX: number, rotation: number) {
       // Compose the new lean over the frozen idle pose, without replacing that pose.
       const { a, b, c, d, e, f } = idleBody;
       const det = a * d - b * c;
       if (Math.abs(det) < 0.001) return;
 
-      const angle = (direction * 3 * Math.PI) / 180;
+      const angle = (rotation * Math.PI) / 180;
       const sin = Math.sin(angle);
       const cos = Math.cos(angle);
-      const A = a + (cos - a) * strength;
-      const B = b + (sin - b) * strength;
-      const C = c + (-sin - c) * strength;
-      const D = d + (cos - d) * strength;
-      const E = e + (direction * 0.7 - e) * strength;
-      const F = f * (1 - strength);
-
-      const x = (A * d - C * b) / det;
-      const y = (B * d - D * b) / det;
-      const u = (C * a - A * c) / det;
-      const v = (D * a - B * c) / det;
+      const x = (cos * d + sin * b) / det;
+      const y = (sin * d - cos * b) / det;
+      const u = (-sin * a - cos * c) / det;
+      const v = (cos * a - sin * c) / det;
       icon.style.setProperty(
         "--chat-lean",
-        `matrix(${x}, ${y}, ${u}, ${v}, ${E - x * e - u * f}, ${F - y * e - v * f})`,
+        `matrix(${x}, ${y}, ${u}, ${v}, ${offsetX - x * e - u * f}, ${-y * e - v * f})`,
       );
     }
 
-    function draw() {
+    function draw(now: number) {
       frame = 0;
       const rect = button.getBoundingClientRect();
       if (!rect.width || !rect.height) return reset();
@@ -111,14 +122,21 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
       const edge = distance - Math.min(rect.width, rect.height) / 2;
       // Enter two pixels inside the radius to avoid jitter at the edge.
       if (edge > (tracking ? 72 : 70)) return release();
-      if (!tracking) follow();
-      const blend = Math.max(0, Math.min(1, (72 - edge) / 42));
-      const scale = (blend * blend * (3 - 2 * blend)) / Math.max(18, distance);
-      const towardsX = dx * scale * 2.4 - idleX * blend;
-      const towardsY = dy * scale * 1.7 - idleY * blend;
-      icon.style.setProperty("--look-x", `${towardsX}px`);
-      icon.style.setProperty("--look-y", `${towardsY}px`);
-      lean(blend, dx / Math.max(22, distance));
+      if (!tracking) follow(now);
+      // Match the approved demo's pose; only the transition into and out of it differs.
+      const gain = Math.min(1, distance / 16);
+      const horizontal = distance ? (dx / distance) * gain : 0;
+      const vertical = distance ? (dy / distance) * gain : 0;
+      // Apply easing only once, on entry. Subsequent pointer coordinates
+      // go directly to the eyes on the next frame instead of restarting a transition.
+      const progress = Math.min(1, Math.max(0, (now - acquiredAt) / 115));
+      const ease = progress * progress * (3 - 2 * progress);
+      const targetX = horizontal * 2.8 - idleX;
+      const targetY = vertical * 2.1 - idleY;
+      icon.style.setProperty("--look-x", `${entranceX + (targetX - entranceX) * ease}px`);
+      icon.style.setProperty("--look-y", `${entranceY + (targetY - entranceY) * ease}px`);
+      lean(horizontal * 1.05, horizontal * 5.5);
+      if (progress < 1) frame = requestAnimationFrame(draw);
     }
 
     function move(event: PointerEvent) {

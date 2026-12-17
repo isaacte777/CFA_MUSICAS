@@ -328,11 +328,13 @@ svg[data-chat-paused]
   transform-box: view-box;
   transform-origin: 28px 28px;
   transform: var(--chat-lean, matrix(1, 0, 0, 1, 0, 0));
-  transition: transform 330ms cubic-bezier(0.37, 0.03, 0.3, 1);
+  transition: transform 335ms cubic-bezier(0.37, 0.025, 0.3, 1);
 }
 .chat-mascot-gaze {
   transform: translate(var(--look-x, 0px), var(--look-y, 0px));
-  transition: transform 250ms cubic-bezier(0.38, 0.02, 0.29, 1);
+}
+svg[data-cfa-track="returning"] .chat-mascot-gaze {
+  transition: transform 240ms cubic-bezier(0.37, 0.025, 0.3, 1);
 }
 svg:is([data-cfa-track], [data-cfa-speaking])
   :is(
@@ -472,7 +474,8 @@ svg[data-cfa-tap] .chat-mascot-grin {
 }
 @media (prefers-reduced-motion: reduce) {
   .chat-mascot-lean,
-  .chat-mascot-gaze {
+  .chat-mascot-gaze,
+  svg[data-cfa-track="returning"] .chat-mascot-gaze {
     transform: none;
     transition: none;
   }

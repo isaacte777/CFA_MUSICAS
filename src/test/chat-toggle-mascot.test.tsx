@@ -72,6 +72,20 @@ describe("CFA chat mascot", () => {
     const icon = button.querySelector("svg")!;
     pointer(100, 100);
     expect(icon).not.toHaveAttribute("data-cfa-track");
+    pointer(350, 628);
+    expect(parseFloat(icon.style.getPropertyValue("--look-x"))).toBeLessThan(2.8);
+    act(() => vi.advanceTimersByTime(150));
+    expect(parseFloat(icon.style.getPropertyValue("--look-x"))).toBeCloseTo(2.8);
+    const straight = icon.style
+      .getPropertyValue("--chat-lean")
+      .match(/[^,()]+/g)
+      ?.slice(1);
+    expect(Number(straight?.[4])).toBeCloseTo(1.05);
+    expect(Number(straight?.[1])).toBeCloseTo(Math.sin((5.5 * Math.PI) / 180));
+    pointer(252, 628);
+    expect(parseFloat(icon.style.getPropertyValue("--look-x"))).toBeCloseTo(-2.8);
+    pointer(350, 628);
+    expect(parseFloat(icon.style.getPropertyValue("--look-x"))).toBeCloseTo(2.8);
     pointer(340, 609);
     expect(icon).toHaveAttribute("data-cfa-track");
     expect(parseFloat(icon.style.getPropertyValue("--look-x"))).toBeGreaterThan(0);
