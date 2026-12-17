@@ -26,6 +26,7 @@ import { WeekendJump } from '@/components/WeekendJump';
 import { useOnline } from '@/hooks/use-online';
 import { lastPublicCalendar, publicListsReady, readPublicLists, rememberCalendar } from '@/lib/offline-services';
 import { CloudCheck, WifiOff } from 'lucide-react';
+import { HolidayLights } from '@/components/HolidayLights';
 import './offline.css';
 
 export const Route = createFileRoute('/')({
@@ -204,7 +205,7 @@ function Index() {
   const hasChurchSwitcher = auth.multiTenantReady && auth.churches.length > 0;
   const hasAdminHeaderMenu = auth.isAdmin && (hasChurchSwitcher || (auth.multiTenantReady && Boolean(auth.email)));
   return <>
-    <header className="app-header"><div className={`header-inner ${hasAdminHeaderMenu ? 'has-admin-dropdown' : ''}`}>
+    <header className="app-header cfa-holiday-header"><div className={`header-inner ${hasAdminHeaderMenu ? 'has-admin-dropdown' : ''}`}>
       <div className="brand"><div className="brand-logo"><img src={cfaLogoUrl} alt="CFA Artes" className="logo-img" /></div><div className="brand-text"><h1>CFA ARTES</h1><p>Calendario de Ministerio · Artes Caacupé</p></div><div className="mobile-header-tools" role="group" aria-label="Acciones rápidas">
         {auth.isSuperAdmin && <AnnouncementAction />}
         <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : "Administrar"} title={auth.isAdmin ? "Administradores" : "Administrar"}><LockKeyhole className="icon" /></a></SourceButton>
@@ -264,7 +265,7 @@ function Index() {
       >
         <ChevronDown className="icon" aria-hidden="true" />
       </SourceButton>}
-    </div></header>
+    </div><HolidayLights /></header>
     {(tab === 'calendar' || tab === 'year') && <div className="sub-bar"><div className="sub-bar-inner"><div className="period-nav">
       <SourceButton className="arrow-btn" aria-label="Anterior" onClick={() => move(-1)}><ChevronLeft className="icon" /></SourceButton>
       <div key={`${period.year}-${period.month}`} className="period-label">{tab !== 'year' && <span className="period-month">{MONTHS[period.month]}</span>}<span className="period-year">{period.year}</span></div>
