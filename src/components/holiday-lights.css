@@ -1,7 +1,6 @@
 @media screen {
   .app-header.cfa-holiday-header {
     --cfa-holiday-depth: 30px;
-    margin-block-end: var(--cfa-holiday-depth);
   }
 
   .cfa-holiday-lights {
@@ -11,7 +10,8 @@
     inset-block-start: calc(100% + 1px);
     block-size: var(--cfa-holiday-depth);
     pointer-events: none;
-    background: var(--paper);
+    /* The decorative overlay never reserves room or covers the calendar background. */
+    background: transparent;
   }
 
   .cfa-holiday-lights svg {
