@@ -1,29 +1,45 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import "./chat-mascot.css";
+
+const ENCOURAGEMENTS = [
+  "Jesús te ama",
+  "Sos muy valioso para Dios",
+  "El amor de Dios no falla",
+  "Dios te sostiene con amor",
+  "Nada te separa de su amor",
+] as const;
 
 export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const mascotRef = useRef<SVGSVGElement>(null);
+  const [encouragement, setEncouragement] = useState<string | null>(null);
 
   useEffect(() => {
     const button = buttonRef.current!;
     const icon = mascotRef.current!;
-    const body = icon.querySelector<SVGGElement>(".chat-mascot-body")!;
     const eyes = icon.querySelector<SVGGElement>(".chat-mascot-look")!;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     let exitTimer = 0;
     let tapTimer = 0;
     let tracking = false;
+    let idleX = 0;
+    let idleY = 0;
     let x = 0,
       y = 0;
+
+    function centerGaze() {
+      icon.style.setProperty("--look-x", "0px");
+      icon.style.setProperty("--look-y", "0px");
+    }
 
     function reset() {
       cancelAnimationFrame(frame);
       clearTimeout(exitTimer);
       frame = 0;
       tracking = false;
+      centerGaze();
       icon.removeAttribute("data-cfa-track");
     }
 
@@ -32,24 +48,25 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
       frame = 0;
       if (!tracking) return;
       tracking = false;
-      icon.setAttribute("data-cfa-track", "returning");
-      exitTimer = window.setTimeout(reset, 400);
+      centerGaze();
+      // Resume the idle animation only after the additive gaze reaches zero.
+      exitTimer = window.setTimeout(reset, 280);
     }
 
     function follow() {
       clearTimeout(exitTimer);
       tracking = true;
-      if (!icon.hasAttribute("data-cfa-track")) {
-        // Preserve the current idle pose before cancelling its keyframes.
-        for (const part of [body, eyes]) {
-          part.style.transform = getComputedStyle(part).transform;
-        }
-        icon.setAttribute("data-cfa-track", "starting");
-        icon.getBoundingClientRect();
-        body.style.removeProperty("transform");
-        eyes.style.removeProperty("transform");
+      if (icon.hasAttribute("data-cfa-track")) return;
+      icon.setAttribute("data-cfa-track", "");
+      idleX = 0;
+      idleY = 0;
+      try {
+        const pose = new DOMMatrixReadOnly(getComputedStyle(eyes).transform);
+        idleX = pose.m41;
+        idleY = pose.m42;
+      } catch {
+        // The neutral pose is a safe fallback for older WebViews.
       }
-      icon.setAttribute("data-cfa-track", "following");
     }
 
     function draw() {
@@ -63,13 +80,12 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
       // Enter two pixels inside the radius to avoid jitter at the edge.
       if (edge > (tracking ? 72 : 70)) return release();
       if (!tracking) follow();
-      // Ease in across the outer 42px and soften direction changes near the center.
-      const proximity = Math.min(1, (72 - edge) / 42);
-      const scale = (proximity * proximity * (3 - 2 * proximity)) / Math.max(22, distance);
-      icon.style.setProperty("--look-x", dx * scale * 2.2 + "px");
-      icon.style.setProperty("--look-y", dy * scale * 1.7 + "px");
-      icon.style.setProperty("--lean-x", dx * scale * 0.7 + "px");
-      icon.style.setProperty("--lean-a", dx * scale * 3 + "deg");
+      const blend = Math.max(0, Math.min(1, (72 - edge) / 34));
+      const scale = (blend * blend * (3 - 2 * blend)) / Math.max(18, distance);
+      const towardsX = dx * scale * 2.4 - idleX * blend;
+      const towardsY = dy * scale * 1.7 - idleY * blend;
+      icon.style.setProperty("--look-x", `${towardsX}px`);
+      icon.style.setProperty("--look-y", `${towardsY}px`);
     }
 
     function move(event: PointerEvent) {
@@ -122,6 +138,7 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
     button.addEventListener("pointercancel", untap);
     document.addEventListener("visibilitychange", sync);
     reduced.addEventListener("change", sync);
+
     return () => {
       reset();
       untap();
@@ -137,6 +154,90 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
       reduced.removeEventListener("change", sync);
     };
   }, []);
+
+  useEffect(() => {
+    const button = buttonRef.current!;
+    const icon = mascotRef.current!;
+    if (open) {
+      setEncouragement(null);
+      return;
+    }
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let index = 0;
+    let next = 0;
+    let hide = 0;
+    let speaking = 0;
+    let showing = false;
+
+    function stopSpeech() {
+      window.clearTimeout(speaking);
+      icon.removeAttribute("data-cfa-speaking");
+    }
+
+    function dismiss() {
+      window.clearTimeout(hide);
+      stopSpeech();
+      if (showing) {
+        showing = false;
+        setEncouragement(null);
+      }
+    }
+
+    function schedule(delay: number) {
+      window.clearTimeout(next);
+      next = window.setTimeout(show, delay);
+    }
+
+    function show() {
+      if (document.hidden) return;
+      if (icon.hasAttribute("data-cfa-track")) {
+        schedule(14_000);
+        return;
+      }
+      if (button.clientWidth === 0 || button.getBoundingClientRect().top < 60) {
+        schedule(25_000);
+        return;
+      }
+      button.style.setProperty("--chat-caption-anchor", `${button.clientWidth / 2}px`);
+      setEncouragement(ENCOURAGEMENTS[index] ?? ENCOURAGEMENTS[0]);
+      index = (index + 1) % ENCOURAGEMENTS.length;
+      showing = true;
+      if (!reduced.matches) {
+        icon.setAttribute("data-cfa-speaking", "");
+        speaking = window.setTimeout(stopSpeech, 655);
+      }
+      hide = window.setTimeout(dismiss, 3_400);
+      schedule(60_000);
+    }
+
+    function visibility() {
+      if (document.hidden) {
+        window.clearTimeout(next);
+        dismiss();
+      } else {
+        schedule(25_000);
+      }
+    }
+
+    const trackingObserver = new MutationObserver(() => {
+      if (icon.hasAttribute("data-cfa-track")) dismiss();
+    });
+    trackingObserver.observe(icon, { attributes: true, attributeFilter: ["data-cfa-track"] });
+    schedule(18_000);
+    button.addEventListener("pointerdown", dismiss);
+    document.addEventListener("visibilitychange", visibility);
+    reduced.addEventListener("change", stopSpeech);
+    return () => {
+      window.clearTimeout(next);
+      window.clearTimeout(hide);
+      stopSpeech();
+      trackingObserver.disconnect();
+      button.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("visibilitychange", visibility);
+      reduced.removeEventListener("change", stopSpeech);
+    };
+  }, [open]);
 
   return (
     <button
@@ -167,11 +268,13 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
                 strokeLinejoin="round"
               />
               <g className="chat-mascot-look">
-                <g className="chat-mascot-blink" fill="#0a0a0a">
-                  <ellipse cx="23.8" cy="25.7" rx="1.72" ry="2.54" />
-                  <ellipse cx="32.15" cy="25.7" rx="1.72" ry="2.54" />
-                  <circle cx="24.29" cy="24.8" r=".46" fill="#95B4BA" />
-                  <circle cx="32.64" cy="24.8" r=".46" fill="#95B4BA" />
+                <g className="chat-mascot-gaze">
+                  <g className="chat-mascot-blink" fill="#0a0a0a">
+                    <ellipse cx="23.8" cy="25.7" rx="1.72" ry="2.54" />
+                    <ellipse cx="32.15" cy="25.7" rx="1.72" ry="2.54" />
+                    <circle cx="24.29" cy="24.8" r=".46" fill="#95B4BA" />
+                    <circle cx="32.64" cy="24.8" r=".46" fill="#95B4BA" />
+                  </g>
                 </g>
               </g>
               <path
@@ -195,6 +298,14 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
                 d="M25.25 29.9q2.71 1.55 5.42 0q-.35 3.55-2.71 3.55q-2.36 0-2.71-3.55Z"
                 fill="#0a0a0a"
               />
+              <ellipse
+                className="chat-mascot-voice-mouth"
+                cx="27.96"
+                cy="31.1"
+                rx="1.48"
+                ry="1.36"
+                fill="#0a0a0a"
+              />
               <circle className="chat-mascot-hum" cx="27.96" cy="31.1" r="1.12" fill="#0a0a0a" />
             </g>
           </g>
@@ -210,6 +321,12 @@ export function ChatToggle({ open, onToggle }: { open: boolean; onToggle: () => 
         />
       </svg>
       {open && <X aria-hidden="true" />}
+      {!open && encouragement && (
+        <span className="chat-mascot-caption" aria-hidden="true">
+          {encouragement}
+          <span className="chat-mascot-caption-heart">♥</span>
+        </span>
+      )}
     </button>
   );
 }
