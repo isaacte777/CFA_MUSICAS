@@ -15,12 +15,16 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
   isAndroidVersionNewer,
+  parseAndroidRelease,
   parseLatestAndroidRelease,
   type AndroidRelease,
 } from "@/lib/android-updates";
 
 const latestReleaseUrl =
   "https://api.github.com/repos/isaacte777/CFA_MUSICAS/releases?per_page=100";
+
+// The site also advertises the last verified APK without needing GitHub API access.
+const siteReleaseUrl = `${import.meta.env.BASE_URL}android-release.json`;
 
 export function AndroidUpdatePrompt() {
   const [release, setRelease] = useState<AndroidRelease | null>(null);
@@ -32,39 +36,46 @@ export function AndroidUpdatePrompt() {
     let active = true;
     let checking = false;
     let checkedAt = 0;
-    const request = new AbortController();
+    let request: AbortController | undefined;
     let removeResume: (() => Promise<void>) | undefined;
 
     const checkForUpdate = async () => {
-      if (!active || checking || !navigator.onLine || (checkedAt && Date.now() - checkedAt < 30_000)) return;
+      if (!active || checking || (checkedAt && Date.now() - checkedAt < 30_000)) return;
       checking = true;
+      const currentRequest = new AbortController();
+      request = currentRequest;
+      const timeout = window.setTimeout(() => currentRequest.abort(), 8000);
       try {
-        const [appInfo, response] = await Promise.all([
-          App.getInfo(),
-          fetch(latestReleaseUrl, {
-            headers: { Accept: "application/vnd.github+json" },
+        const appInfo = await App.getInfo();
+        const readRelease = async (
+          url: string,
+          parse: (payload: unknown) => AndroidRelease | null,
+        ) => {
+          const response = await fetch(url, {
             cache: "no-store",
-            signal: request.signal,
-          }),
+            signal: currentRequest.signal,
+          });
+          if (!response.ok) throw new Error(`Release check failed with HTTP ${response.status}`);
+          const candidate = parse(await response.json());
+          checkedAt = Date.now();
+          if (!active || !candidate || !isAndroidVersionNewer(candidate.version, appInfo.version)) return;
+          // Respect dismissal even if the second source arrives after the first dialog closes.
+          setRelease(current => {
+            if (candidate.version === dismissedVersion.current) return current;
+            return current && !isAndroidVersionNewer(candidate.version, current.version) ? current : candidate;
+          });
+        };
+        const results = await Promise.allSettled([
+          readRelease(siteReleaseUrl, parseAndroidRelease),
+          readRelease(latestReleaseUrl, parseLatestAndroidRelease),
         ]);
-
-        if (!response.ok) {
-          throw new Error(`GitHub release check failed with HTTP ${response.status}`);
-        }
-
-        const latestRelease = parseLatestAndroidRelease(await response.json());
-        checkedAt = Date.now();
-        if (
-          active &&
-          latestRelease &&
-          latestRelease.version !== dismissedVersion.current &&
-          isAndroidVersionNewer(latestRelease.version, appInfo.version)
-        ) {
-          setRelease(latestRelease);
+        if (results.every(result => result.status === "rejected")) {
+          throw new Error("No Android release source was available");
         }
       } catch (error) {
         if (active) console.warn("No se pudo comprobar la actualización de Android:", error);
       } finally {
+        window.clearTimeout(timeout);
         checking = false;
       }
     };
@@ -82,7 +93,7 @@ export function AndroidUpdatePrompt() {
     });
     return () => {
       active = false;
-      request.abort();
+      request?.abort();
       window.removeEventListener("online", onResume);
       document.removeEventListener("visibilitychange", onVisible);
       void removeResume?.().catch(() => undefined);
