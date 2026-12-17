@@ -1,10 +1,11 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { createFileRoute, Link, useBlocker, useRouter } from '@tanstack/react-router';
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil, Save, Trash2, Copy, RotateCcw, Library, PlugZap, AudioLines, Building2, MessageSquare, EyeOff, Image } from 'lucide-react';
 import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
 import { useDialog } from '@/lib/use-dialog';
+import { hasBackPanel } from '@/lib/use-back-panel';
 import { servicesOptions } from '@/lib/services-query';
 import { saveService, deleteService, hidePastServices } from '@/lib/services.functions';
 import { Button } from '@/components/ui/button';
@@ -78,18 +79,34 @@ function AnnouncementAction() {
 }
 
 type Tab = 'calendar' | 'year' | 'repertorio' | 'playback' | 'churches';
-type MainLocation = { tab: Tab; period: { year: number; month: number } | null; dayFilter: 'sunday' | 'saturday'; repertoireTab: 'songs' | 'people' };
+type MainLocation = {
+  tab: Tab;
+  period: { year: number; month: number } | null;
+  dayFilter: 'sunday' | 'saturday';
+  repertoireTab: 'songs' | 'people';
+  selected: string | null;
+};
+const calendarStart: MainLocation = {
+  tab: 'calendar', period: null, dayFilter: 'sunday', repertoireTab: 'songs', selected: null,
+};
+const mainHistoryKey = 'cfaCalendarView';
+type CalendarHistoryEntry = { depth: number; view: MainLocation };
+function readCalendarEntry(state: object) {
+  return (state as { [mainHistoryKey]?: CalendarHistoryEntry })[mainHistoryKey];
+}
+
 function Index() {
+  const { history } = useRouter();
+  const initial = useRef(readCalendarEntry(history.location.state)?.view ?? calendarStart).current;
   const weekend = useServiceWeekend();
-  const [browsingPeriod, setPeriod] = useState<MainLocation['period']>(null);
+  const [browsingPeriod, setPeriod] = useState<MainLocation['period']>(initial.period);
   const period = browsingPeriod ?? weekend?.period ?? { year: 2026, month: 10 };
-  const [tab, setTab] = useState<Tab>('calendar');
+  const [tab, setTab] = useState<Tab>(initial.tab);
   const jumpDate = tab === 'year' ? weekendDateForYear(weekend, period.year) : undefined;
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
-  const [dayFilter, setDayFilter] = useState<'sunday' | 'saturday'>('sunday');
-  const [repertoireTab, setRepertoireTab] = useState<'songs' | 'people'>('songs');
-  const [selected, setSelected] = useState<string | null>(null);
-  const backStack = useRef<MainLocation[]>([]);
+  const [dayFilter, setDayFilter] = useState<MainLocation['dayFilter']>(initial.dayFilter);
+  const [repertoireTab, setRepertoireTab] = useState<MainLocation['repertoireTab']>(initial.repertoireTab);
+  const [selected, setSelected] = useState<string | null>(initial.selected);
   const auth = useAdminAuth();
   const assistantKey = JSON.stringify(['cfa-music-chat', auth.activeChurchId, auth.email]);
   const queryClient = useQueryClient();
@@ -136,28 +153,79 @@ function Index() {
     return [...dates.values()].sort((a,b) => a.getTime() - b.getTime());
   }
   const [expanded, setExpanded] = useState<string | null>(null);
+  const applyView = useCallback((view: MainLocation) => {
+    setTab(view.tab);
+    setPeriod(view.period);
+    setDayFilter(view.dayFilter);
+    setRepertoireTab(view.repertoireTab);
+    setSelected(view.selected);
+    setMobileToolsOpen(false);
+  }, []);
+  const currentView: MainLocation = { tab, period: browsingPeriod, dayFilter, repertoireTab, selected };
+  function openView(next: Partial<MainLocation>) {
+    const { href, state } = history.location;
+    const depth = readCalendarEntry(state)?.depth ?? 0;
+    const view = { ...currentView, ...next };
+    // Same URL, separate browser entries. Android's WebView and mobile browsers
+    // can go back even when a tab swap never opened a new page.
+    history.replace(href, { ...state, [mainHistoryKey]: { depth, view: currentView } });
+    history.flush();
+    history.push(href, { ...state, [mainHistoryKey]: { depth: depth + 1, view } });
+    history.flush();
+    applyView(view);
+  }
   function openTab(nextTab: Tab) {
     if (nextTab === tab) return;
+    openView({ tab: nextTab });
     window.scrollTo({ top: 0, behavior: 'instant' });
-    backStack.current.push({ tab, period: browsingPeriod, dayFilter, repertoireTab });
-    setTab(nextTab);
-    setMobileToolsOpen(false);
+  }
+  function openRepertoireTab(next: MainLocation['repertoireTab']) {
+    if (next !== repertoireTab) openView({ repertoireTab: next });
+  }
+  function openService(day: string) {
+    openView({ selected: day });
+  }
+  function replaceServiceDate(date: string) {
+    const localDate = parseDate(date);
+    const next = { ...currentView, period: { year: localDate.getFullYear(), month: localDate.getMonth() }, selected: date };
+    const { href, state } = history.location;
+    const entry = readCalendarEntry(state);
+    if (entry) {
+      history.replace(href, { ...state, [mainHistoryKey]: { ...entry, view: next } }, { ignoreBlocker: true });
+      history.flush();
+    }
+    applyView(next);
+  }
+  function closeService() {
+    const entry = readCalendarEntry(history.location.state);
+    if (entry?.depth && entry.view.selected === selected) history.back({ ignoreBlocker: true });
+    else setSelected(null);
   }
   useEffect(() => {
+    let view = JSON.stringify(readCalendarEntry(history.location.state));
+    return history.subscribe(({ action, location }) => {
+      const entry = readCalendarEntry(location.state);
+      const next = JSON.stringify(entry);
+      // Closing a chat or another window must not reset the active calendar view.
+      if (action.type !== 'PUSH' && action.type !== 'REPLACE' && view !== next) {
+        applyView(entry?.view ?? calendarStart);
+      }
+      view = next;
+    });
+  }, [history, applyView]);
+  useEffect(() => {
     function handleAppBack(event: Event) {
-      if (event.defaultPrevented) return;
+      // A focused sheet or a nested modal gets its own Back action before the section.
+      if (event.defaultPrevented || selected || hasBackPanel(history.location.state) ||
+          document.querySelector('[role="dialog"][aria-modal="true"], [role="alertdialog"]')) return;
       if (mobileToolsOpen) {
         setMobileToolsOpen(false);
         event.preventDefault();
         return;
       }
-      const previous = backStack.current.pop();
-      if (previous) {
-        setTab(previous.tab);
-        setPeriod(previous.period);
-        setDayFilter(previous.dayFilter);
-        setRepertoireTab(previous.repertoireTab);
+      if (readCalendarEntry(history.location.state)?.depth) {
         event.preventDefault();
+        history.back();
         return;
       }
       if (tab !== 'calendar') {
@@ -167,7 +235,7 @@ function Index() {
     }
     window.addEventListener(APP_BACK_EVENT, handleAppBack);
     return () => window.removeEventListener(APP_BACK_EVENT, handleAppBack);
-  }, [mobileToolsOpen, tab]);
+  }, [history, mobileToolsOpen, selected, tab]);
   const days = monthDates(period.year, period.month);
   const filtered = days.filter(d => (d.getDay() === 0 ? 'sunday' : d.getDay() === 6 ? 'saturday' : '') === dayFilter);
   const weekendDateCount = days.filter(d => d.getDay() === 0 || d.getDay() === 6).length;
@@ -290,7 +358,7 @@ function Index() {
             <SourceButton className="hide-past-btn" disabled={hidePastBusy || (auth.multiTenantReady && !auth.activeChurchId)} onClick={() => void hidePastMonths()}>
               <EyeOff className="icon" />{hidePastBusy ? 'Ocultando…' : 'Ocultar meses pasados'}
             </SourceButton>
-            <SourceButton className="primary-btn" onClick={() => { const day = days.find(d => !services[dateKey(d)]) ?? new Date(period.year, period.month + 1, 1); setSelected(dateKey(day)); }}><Plus className="icon" />Nueva lista</SourceButton>
+            <SourceButton className="primary-btn" onClick={() => { const day = days.find(d => !services[dateKey(d)]) ?? new Date(period.year, period.month + 1, 1); openService(dateKey(day)); }}><Plus className="icon" />Nueva lista</SourceButton>
           </div>
         </div>
         {hidePastError && <p className="form-error" role="alert">{hidePastError}</p>}
@@ -303,7 +371,7 @@ function Index() {
           const showSchedule = auth.isAdmin || published;
           const showStatus = Boolean(service && (auth.isAdmin || published));
           const leads = showSchedule ? [...new Set(songs.map(s => s.lead).filter(Boolean))] : [];
-          return <ServiceDayButton key={key} date={date} highlighted={weekend?.dates.has(key)} className={`cal-cell day ${dow}`} onClick={() => setSelected(key)}>
+          return <ServiceDayButton key={key} date={date} highlighted={weekend?.dates.has(key)} className={`cal-cell day ${dow}`} onClick={() => openService(key)}>
             <span className="cal-day-heading">
               <span className="cal-daynum">{date.getDate()}</span>
               <span className="cal-day-title">{DAYS[date.getDay()]}<small>{MONTHS[period.month]} {period.year}</small></span>
@@ -323,7 +391,7 @@ function Index() {
           const summary = auth.isAdmin && !offline
             ? service ? `${songs.length} canciones · ${songs.slice(0,2).map(s => s.name).join(' · ')}` : 'Sin lista todavía'
             : null;
-          return <ServiceDayButton key={key} date={date} highlighted={weekend?.dates.has(key)} className={`m-day ${showStatus ? 'has-list' : ''}`} onClick={() => setSelected(key)}><span className="m-day-num">{date.getDate()}</span><span className="m-day-info"><span className={`m-day-dow ${dow}`}>{DAYS[date.getDay()]} · {MONTHS[period.month]}</span><span className="m-day-sub">{summary ?? (showStatus ? 'Lista cargada' : emptyLabel)}</span></span><span className={`m-day-status ${showStatus ? 'ok' : ''}`}>{showStatus ? <Check className="icon" /> : <ChevronRight className="icon" />}</span></ServiceDayButton>;
+          return <ServiceDayButton key={key} date={date} highlighted={weekend?.dates.has(key)} className={`m-day ${showStatus ? 'has-list' : ''}`} onClick={() => openService(key)}><span className="m-day-num">{date.getDate()}</span><span className="m-day-info"><span className={`m-day-dow ${dow}`}>{DAYS[date.getDay()]} · {MONTHS[period.month]}</span><span className="m-day-sub">{summary ?? (showStatus ? 'Lista cargada' : emptyLabel)}</span></span><span className={`m-day-status ${showStatus ? 'ok' : ''}`}>{showStatus ? <Check className="icon" /> : <ChevronRight className="icon" />}</span></ServiceDayButton>;
         })}</div>{!filtered.length && <p className="hint">No hay servicios que coincidan con los filtros seleccionados.</p>}
       </section>}
       {tab === 'year' && <section key={`y-${period.year}`} id="tab-year" className="tab-panel active" role="tabpanel"><div className="year-grid">{MONTHS.map((month,m) => {
@@ -336,7 +404,7 @@ function Index() {
           const scheduleBadge = auth.isAdmin
             ? service ? `${songs.length} canciones` : 'vacía'
             : '';
-          return <ServiceDayButton key={key} date={date} highlighted={weekend?.dates.has(key)} id={`year-day-${key}`} className="year-day" onClick={() => setSelected(key)}><span className={`yd-dot ${date.getDay() === 0 ? 'sunday' : 'saturday'}`} /><span className="yd-date">{DAYS[date.getDay()]?.slice(0,3)} {date.getDate()} {month.slice(0,3).toUpperCase()}</span>{auth.isAdmin && <><span className="yd-info">{scheduleInfo}</span><span className={`yd-badge ${service ? '' : 'empty'}`}>{scheduleBadge}</span></>}</ServiceDayButton>;
+          return <ServiceDayButton key={key} date={date} highlighted={weekend?.dates.has(key)} id={`year-day-${key}`} className="year-day" onClick={() => openService(key)}><span className={`yd-dot ${date.getDay() === 0 ? 'sunday' : 'saturday'}`} /><span className="yd-date">{DAYS[date.getDay()]?.slice(0,3)} {date.getDate()} {month.slice(0,3).toUpperCase()}</span>{auth.isAdmin && <><span className="yd-info">{scheduleInfo}</span><span className={`yd-badge ${service ? '' : 'empty'}`}>{scheduleBadge}</span></>}</ServiceDayButton>;
         })}</div></article>;
       })}</div></section>}
       {jumpDate && <WeekendJump key={jumpDate} date={jumpDate} />}
@@ -345,7 +413,7 @@ function Index() {
           <CloudCheck size={16} aria-hidden="true" /> Listas publicadas disponibles sin conexión
         </p>
       )}
-      {tab === 'repertorio' && <section id="tab-repertorio" className="tab-panel active" role="tabpanel"><RepertorioContent inline serviceYear={period.year} activeTab={repertoireTab} onActiveTabChange={setRepertoireTab} /></section>}
+      {tab === 'repertorio' && <section id="tab-repertorio" className="tab-panel active" role="tabpanel"><RepertorioContent inline serviceYear={period.year} activeTab={repertoireTab} onActiveTabChange={openRepertoireTab} /></section>}
       {tab === 'playback' && <section id="tab-playback" className="tab-panel active" role="tabpanel"><PlaybackPanel inline year={period.year} /></section>}
       {tab === 'churches' && <section id="tab-churches" className="tab-panel active" role="tabpanel"><ChurchesPage inline /></section>}
       <MusicAssistant key={assistantKey} memoryKey={assistantKey} rows={rows} year={period.year} />
@@ -358,7 +426,7 @@ function Index() {
         <span>Ministerio de alabanza y adoración</span>
       </p>
     </footer>
-    {selected && <ServiceViewer key={`${churchId}:${selected}`} offline={offline} date={selected} service={services[selected]} version={versions[selected] ?? null} isExample={examples[selected] ?? false} isAdmin={!offline && (auth.multiTenantReady ? auth.isChurchAdmin : auth.isAdmin)} churchId={auth.multiTenantReady ? auth.activeChurchId : null} legacyMode={!auth.multiTenantReady} onClose={() => setSelected(null)} onSaved={key => { const d = parseDate(key); setPeriod({ year: d.getFullYear(), month: d.getMonth() }); setSelected(key); }} />}
+    {selected && <ServiceViewer key={`${churchId}:${selected}`} offline={offline} date={selected} service={services[selected]} version={versions[selected] ?? null} isExample={examples[selected] ?? false} isAdmin={!offline && (auth.multiTenantReady ? auth.isChurchAdmin : auth.isAdmin)} churchId={auth.multiTenantReady ? auth.activeChurchId : null} legacyMode={!auth.multiTenantReady} onClose={closeService} onSaved={replaceServiceDate} />}
   </>;
 }
 
@@ -373,7 +441,13 @@ function ServiceViewer({ offline, date, service, version, isExample, isAdmin, ch
   const save = useServerFn(saveService), remove = useServerFn(deleteService);
   const { email } = useAdminAuth();
   const queryClient = useQueryClient();
-  function close() { if (!changed || window.confirm('Hay cambios sin guardar. ¿Descartarlos y cerrar?')) onClose(); }
+  const confirmClose = () => !changed || window.confirm('Hay cambios sin guardar. ¿Descartarlos y cerrar?');
+  function close() { if (!busy && confirmClose()) onClose(); }
+  useBlocker({
+    disabled: !changed && !busy,
+    shouldBlockFn: () => busy || !confirmClose(),
+    enableBeforeUnload: changed || busy,
+  });
   const ref = useDialog(close);
   const sheet = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
@@ -458,10 +532,6 @@ function ServiceViewer({ offline, date, service, version, isExample, isAdmin, ch
     finally { setBusy(false); }
   }
   useEffect(() => { if (!isAdmin) setEditing(false); }, [isAdmin]);
-  useEffect(() => {
-    function warn(e: BeforeUnloadEvent) { if (changed) e.preventDefault(); }
-    window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn);
-  }, [changed]);
   function scale(value: number) { setZoom(Math.min(4, Math.max(.35, value))); }
 
   // Exportación de la planilla como imagen y PDF, tal como se ve en la página.
@@ -534,7 +604,7 @@ function ServiceViewer({ offline, date, service, version, isExample, isAdmin, ch
         <div className="cfa-col cfa-right">
           {sheetContent.sections.map((section,i) => <div className="cfa-group" key={i}>
             <div className="cfa-row">{i === 0 ? <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell cfa-teal cfa-center cfa-bold">VOCES</div></> : <><div className="cfa-cell cfa-teal cfa-bold">{section.title}</div><div className="cfa-cell" /></>}</div>
-            {section.songs.map((song,j) => <div className="cfa-row" key={j}><div className="cfa-cell cfa-song"><span>{song.name || '—'}{song.source && ` (${song.source})`}{song.note && <small className="song-note">{song.note}</small>}</span>{song.name && <SongLyricsButton song={song} songs={lyricSongs} songIndex={lyricSongIndex(i, j)} getEditor={serviceSongEditor} />}</div><div className={`cfa-cell cfa-center ${!song.lead || /confirmar/i.test(song.lead) ? 'cfa-italic' : ''}`}>{song.lead || 'Pendiente de confirmar'}</div></div>)}
+            {section.songs.map((song,j) => <div className="cfa-row" key={j}><div className="cfa-cell cfa-song"><span>{song.name || '—'}{song.source && ` (${song.source})`}{song.note && <small className="song-note">{song.note}</small>}</span>{song.name && <SongLyricsButton song={song} songs={lyricSongs} songIndex={lyricSongIndex(i, j)} getEditor={isAdmin ? serviceSongEditor : undefined} />}</div><div className={`cfa-cell cfa-center ${!song.lead || /confirmar/i.test(song.lead) ? 'cfa-italic' : ''}`}>{song.lead || 'Pendiente de confirmar'}</div></div>)}
           </div>)}
           <div className="cfa-fill" />
         </div>

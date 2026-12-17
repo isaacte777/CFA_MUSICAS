@@ -18,16 +18,16 @@ export function useDialog(onClose: () => void) {
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     }
     function appBack(event: Event) {
-      if (!ref.current?.contains(document.activeElement)) return;
+      if (event.defaultPrevented || !ref.current?.contains(document.activeElement)) return;
       event.preventDefault();
       close.current();
     }
     document.addEventListener('keydown', keydown);
-    window.addEventListener(APP_BACK_EVENT, appBack);
+    window.addEventListener(APP_BACK_EVENT, appBack, true);
     return () => {
       document.body.style.overflow = overflow;
       document.removeEventListener('keydown', keydown);
-      window.removeEventListener(APP_BACK_EVENT, appBack);
+      window.removeEventListener(APP_BACK_EVENT, appBack, true);
       previous?.focus();
     };
   }, []);

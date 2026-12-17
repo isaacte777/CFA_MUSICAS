@@ -35,6 +35,7 @@ import { SongLine } from '@/components/SongLine';
 import { KaraokeBar } from '@/components/KaraokeBar';
 import { SongVideoPanel, type YouTubePlaybackState } from '@/components/SongVideoPanel';
 import { SongForm, type SongEditor } from '@/components/SongForm';
+import { useBackPanel } from '@/lib/use-back-panel';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { instruments, isInstrument, type Instrument } from '@/lib/instrument-chords';
@@ -111,14 +112,15 @@ type EditAccess = { getEditor?: (index: number) => SongEditor | undefined };
 /** "Letra" button for a song row; opens a window with the title, artist, lyrics and YouTube video. */
 export function SongLyricsButton({ song, songs, songIndex, ...access }: EditAccess & { song: ViewerSong; songs?: ViewerSong[]; songIndex?: number }) {
   const [open, setOpen] = useState(false);
+  const lyricsBack = useBackPanel(open, setOpen, !access.getEditor);
   if (!song.name) return null;
   const playlist = songs?.length ? songs : [song];
   const matchedIndex = playlist.indexOf(song);
   const fallbackIndex = playlist.findIndex(item => songKey(item) === songKey(song));
   const initialIndex = songIndex ?? (matchedIndex >= 0 ? matchedIndex : Math.max(fallbackIndex, 0));
   return <>
-    <Button variant="source" size="source" type="button" className="song-go song-lyrics" aria-label={`Ver letra de ${song.name}`} title="Ver letra" onClick={e => { e.stopPropagation(); setOpen(true); }}><ScrollText className="icon" /></Button>
-    {open && createPortal(<LyricsWindow {...access} song={song} songs={playlist} initialIndex={initialIndex} onClose={() => setOpen(false)} />, document.body)}
+    <Button variant="source" size="source" type="button" className="song-go song-lyrics" aria-label={`Ver letra de ${song.name}`} title="Ver letra" onClick={e => { e.stopPropagation(); lyricsBack.show(); }}><ScrollText className="icon" /></Button>
+    {open && createPortal(<LyricsWindow {...access} song={song} songs={playlist} initialIndex={initialIndex} onClose={lyricsBack.hide} />, document.body)}
   </>;
 }
 
@@ -188,6 +190,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     }
     function appBack(event: Event) {
+      if (event.defaultPrevented) return;
       event.preventDefault();
       event.stopPropagation();
       close.current();

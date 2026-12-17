@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { APP_BACK_EVENT } from "@/lib/app-back-navigation";
 
 export function NativeBackButtonHandler() {
-  const router = useRouter();
+  const router = useRouter({ warn: false });
 
   useEffect(() => {
     if (Capacitor.getPlatform() !== "android") return;
@@ -15,27 +15,43 @@ export function NativeBackButtonHandler() {
     let removeListener: (() => void) | undefined;
 
     void App.addListener("backButton", ({ canGoBack }) => {
+      function tryEscape() {
+        const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+        (document.activeElement ?? document).dispatchEvent(event);
+        return event.defaultPrevented;
+      }
+      // Let a dialog or dropdown layered over the page consume Back first.
+      const frontPopup = document.querySelector(
+        '[data-state="open"][role="alertdialog"], [data-state="open"][role="dialog"], ' +
+        '[data-radix-popper-content-wrapper] [data-state="open"], [data-chord-popover]',
+      );
+      if (frontPopup && tryEscape()) return;
       const backEvent = new Event(APP_BACK_EVENT, { cancelable: true });
       window.dispatchEvent(backEvent);
-      if (backEvent.defaultPrevented) return;
+      if (backEvent.defaultPrevented || (!frontPopup && tryEscape())) return;
 
-      const escapeEvent = new KeyboardEvent("keydown", {
-        key: "Escape",
-        bubbles: true,
-        cancelable: true,
-      });
-      document.dispatchEvent(escapeEvent);
-      if (escapeEvent.defaultPrevented) return;
-
-      if (canGoBack) {
+      const base = import.meta.env.BASE_URL;
+      const currentPath = window.location.pathname.replace(/\/$/, '');
+      const home = currentPath === base.replace(/\/$/, '') || currentPath === `${base}index.html`;
+      let sameAppReferrer = false;
+      if (document.referrer) {
+        const referrer = new URL(document.referrer);
+        sameAppReferrer = referrer.origin === window.location.origin && referrer.pathname.startsWith(base);
+      }
+      if (router?.history.canGoBack()) {
+        router.history.back();
+        return;
+      }
+      if (canGoBack && sameAppReferrer) {
         window.history.back();
         return;
       }
-
-      if (router.state.location.pathname !== "/") {
-        void router.navigate({ to: "/" }).catch((error: unknown) => {
-          console.error("Unable to return to the calendar:", error);
-        });
+      if (!home) {
+        if (router) {
+          void router.navigate({ to: "/", replace: true }).catch((error: unknown) => {
+            console.error("Unable to return to the calendar:", error);
+          });
+        } else window.location.replace(base);
         return;
       }
 

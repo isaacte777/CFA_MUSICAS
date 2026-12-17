@@ -23,6 +23,7 @@ import { useChurchLibrary } from '@/lib/church-library';
 import { SongLyricsButton } from '@/components/SongLyrics';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
 import { cfaLogoUrl } from '@/lib/brand';
+import { useBackPanel } from '@/lib/use-back-panel';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
 import { splitSongDrumDetails } from '@/lib/drum-tablature';
 import { SongForm, type SongEditor } from '@/components/SongForm';
@@ -67,6 +68,14 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
   const [internalTab, setInternalTab] = useState<Tab>('songs');
   const tab = activeTab ?? internalTab;
   const setTab = onActiveTabChange ?? setInternalTab;
+  const peopleBack = useBackPanel(tab === 'people', open => setInternalTab(open ? 'people' : 'songs'), !inline);
+  const closePeople = useRef(peopleBack.hide);
+  closePeople.current = peopleBack.hide;
+  function openRepertoireTab(next: Tab) {
+    if (inline) setTab(next);
+    else if (next === 'songs') peopleBack.hide();
+    else peopleBack.show();
+  }
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<Editing>(null);
   const [backupFeedback, setBackupFeedback] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
@@ -74,14 +83,15 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
   const backupInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (inline) return; // The calendar owns browser history for inline tabs.
     function handleAppBack(event: Event) {
       if (event.defaultPrevented || tab !== 'people') return;
-      setTab('songs');
       event.preventDefault();
+      closePeople.current();
     }
     window.addEventListener(APP_BACK_EVENT, handleAppBack);
     return () => window.removeEventListener(APP_BACK_EVENT, handleAppBack);
-  }, [tab]);
+  }, [inline, tab]);
 
   const filtered = useMemo(() => {
     const list = query ? songs.filter(song => matchesSongSearch(song, query)) : songs;
@@ -176,10 +186,10 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
       </div>}
       {library.error && <p className="library-backup-feedback error" role="alert">{library.error instanceof Error ? library.error.message : 'No se pudo cargar el repertorio.'}</p>}
       <div className="repertorio-tabs" role="tablist" aria-label="Secciones del repertorio">
-          <Button variant="source" size="source" className={`rep-tab ${tab === 'songs' ? 'active' : ''}`} role="tab" aria-selected={tab === 'songs'} onClick={() => setTab('songs')}>
+          <Button variant="source" size="source" className={`rep-tab ${tab === 'songs' ? 'active' : ''}`} role="tab" aria-selected={tab === 'songs'} onClick={() => openRepertoireTab('songs')}>
                 <Music2 className="icon" />Canciones <span className="rep-count">{songs.length}</span>
               </Button>
-              <Button variant="source" size="source" className={`rep-tab ${tab === 'people' ? 'active' : ''}`} role="tab" aria-selected={tab === 'people'} onClick={() => setTab('people')}>
+              <Button variant="source" size="source" className={`rep-tab ${tab === 'people' ? 'active' : ''}`} role="tab" aria-selected={tab === 'people'} onClick={() => openRepertoireTab('people')}>
                 <Library className="icon" />Convocados <span className="rep-count">{people.length + roles.length}</span>
               </Button>
             </div>
@@ -345,7 +355,7 @@ function SongsTab({
                   {song.source && <p>{song.source}</p>}
                 </div>
                 <div className="song-card-actions">
-                  {(editable || song.lyrics.trim() || songLink(song)) && <SongLyricsButton song={song} songs={songs} songIndex={index} getEditor={i => catalogEditor(songs[i], () => onQuery(''))} />}
+                  {(editable || song.lyrics.trim() || songLink(song)) && <SongLyricsButton song={song} songs={songs} songIndex={index} getEditor={isAdmin ? i => catalogEditor(songs[i], () => onQuery('')) : undefined} />}
                   {editable && (
                     <>
                       <Button variant="source" size="source" className="icon-btn" aria-label={`Editar ${song.name}`} title="Editar" onClick={() => onEditSong(song)}><Pencil className="icon" /></Button>

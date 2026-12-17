@@ -5,6 +5,7 @@ import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { routeTree } from '@/routeTree.gen';
 import { AdminAuthProvider } from '@/components/AdminAuthProvider';
 import { AdminDialog } from '@/components/AdminDialog';
+import { NativeBackButtonHandler } from '@/components/NativeBackButtonHandler';
 import '@/styles.css';
 import '@/responsive.css';
 
@@ -21,7 +22,12 @@ const router = createRouter({
 const root = document.getElementById('root');
 if (root) {
   if (window.location.pathname.replace(/\/$/, '').endsWith('/admin')) {
-    createRoot(root).render(<QueryClientProvider client={queryClient}><AdminAuthProvider><AdminDialog onClose={() => window.location.assign(import.meta.env.BASE_URL)} /></AdminAuthProvider></QueryClientProvider>);
+    createRoot(root).render(<QueryClientProvider client={queryClient}><AdminAuthProvider><NativeBackButtonHandler /><AdminDialog onClose={() => {
+        const home = import.meta.env.BASE_URL;
+        const referrer = document.referrer ? new URL(document.referrer) : null;
+        if (referrer?.origin === window.location.origin && referrer.pathname.startsWith(home) && window.history.length > 1) window.history.back();
+        else window.location.replace(home);
+      }} /></AdminAuthProvider></QueryClientProvider>);
   } else {
     createRoot(root).render(<StrictMode><RouterProvider router={router} /></StrictMode>);
   }

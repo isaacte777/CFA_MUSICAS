@@ -141,7 +141,7 @@ export function ChurchesPage({ inline = false }: { inline?: boolean } = {}) {
   }
 
   if (auth.loading) return <PageWrapper className={`church-page ${inline ? 'is-inline' : ''}`}><p>Verificando sesión…</p></PageWrapper>;
-  if (!auth.email) return <PageWrapper className={`church-page ${inline ? 'is-inline' : ''}`}><AdminDialog /></PageWrapper>;
+  if (!auth.email) return <PageWrapper className={`church-page ${inline ? 'is-inline' : ''}`}><AdminDialog />{!inline && <Link to="/" className="account-link">Volver al calendario</Link>}</PageWrapper>;
 
   return <PageWrapper className={`church-page ${inline ? 'is-inline' : ''}`}>
     <header className="church-page-head">

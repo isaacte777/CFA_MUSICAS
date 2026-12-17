@@ -1,3 +1,5 @@
+import { APP_BACK_EVENT } from "@/lib/app-back-navigation";
+import { useBackPanel } from "@/lib/use-back-panel";
 import {
   assistantTopic,
   isGreeting,
@@ -620,6 +622,19 @@ export function MusicAssistant({
 }) {
   const chat = useChatMascotHandoff();
   const { open } = chat;
+  const chatBack = useBackPanel(open, chat.toggle);
+  const closeChat = useRef(chatBack.hide);
+  closeChat.current = chatBack.hide;
+  useEffect(() => {
+    if (!open) return;
+    const closeOnBack = (event: Event) => {
+      if (event.defaultPrevented || document.querySelector('[aria-modal="true"]')) return;
+      event.preventDefault();
+      closeChat.current();
+    };
+    window.addEventListener(APP_BACK_EVENT, closeOnBack, true);
+    return () => window.removeEventListener(APP_BACK_EVENT, closeOnBack, true);
+  }, [open]);
   const [question, setQuestion] = useState("");
   const [sending, setSending] = useState(false);
   const [waitingForName, setWaitingForName] = useState(false);
@@ -857,7 +872,7 @@ export function MusicAssistant({
               type="button"
               className="music-assistant-close"
               aria-label="Cerrar asistente"
-              onClick={() => chat.toggle(false)}
+              onClick={chatBack.hide}
             >
               <X aria-hidden="true" />
             </button>
@@ -1021,7 +1036,7 @@ export function MusicAssistant({
           </p>
         </section>
       )}
-      <ChatToggle open={open} onToggle={() => chat.toggle(!open)} />
+      <ChatToggle open={open} onToggle={open ? chatBack.hide : chatBack.show} />
       {chat.overlay}
     </div>
   );

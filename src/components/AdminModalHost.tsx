@@ -5,27 +5,30 @@ import { AnnouncementManager } from './AnnouncementManager';
 import { Button } from '@/components/ui/button';
 import { useAdminAuth } from './AdminAuthProvider';
 import { useDialog } from '@/lib/use-dialog';
+import { useBackPanel } from '@/lib/use-back-panel';
 
 /** Opens the administrator sign-in as a floating window when the header "Administrar" link is pressed. */
 export function AdminModalHost({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [announcementsOpen, setAnnouncementsOpen] = useState(false);
   const auth = useAdminAuth();
+  const adminBack = useBackPanel(open, setOpen);
+  const announcementsBack = useBackPanel(announcementsOpen, setAnnouncementsOpen);
   function capture(event: MouseEvent<HTMLDivElement>) {
-    if (!(event.target instanceof Element)) return;
+    if (!(event.target instanceof Element) || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     if (event.target.closest('a.message-btn')) {
       event.preventDefault();
-      if (auth.isSuperAdmin) setAnnouncementsOpen(true);
+      if (auth.isSuperAdmin) announcementsBack.show();
       return;
     }
     if (!event.target.closest('a.admin-btn')) return;
     event.preventDefault();
-    setOpen(true);
+    adminBack.show();
   }
   return <div className="admin-modal-host" onClickCapture={capture}>
     {children}
-    {open && <AdminModal onClose={() => setOpen(false)} />}
-    {announcementsOpen && auth.isSuperAdmin && <AnnouncementModal onClose={() => setAnnouncementsOpen(false)} />}
+    {open && <AdminModal onClose={adminBack.hide} />}
+    {announcementsOpen && auth.isSuperAdmin && <AnnouncementModal onClose={announcementsBack.hide} />}
   </div>;
 }
 
