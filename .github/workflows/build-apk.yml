@@ -1,6 +1,9 @@
-name: Build Android APK
+name: Publish Android APK 1.0.2
 
 on:
+  push:
+    branches: [release/android-1.0.2]
+    paths: ['.github/workflows/build-apk.yml']
   workflow_dispatch:
     inputs:
       version_name:
@@ -21,6 +24,7 @@ concurrency:
 
 jobs:
   build-apk:
+    if: github.ref == 'refs/heads/release/android-1.0.2' && github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -43,7 +47,7 @@ jobs:
           log-accepted-android-sdk-licenses: false
 
       - name: Install Android SDK packages
-        run: sdkmanager 'platforms;android-37' 'build-tools;37.0.0'
+        run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
 
       - name: Validate release settings
         env:
@@ -51,8 +55,8 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          VERSION_NAME: ${{ inputs.version_name }}
-          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: 1.0.2
+          VERSION_CODE: 3
         run: |
           [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version_name must use MAJOR.MINOR.PATCH"; exit 1; }
           [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]] || { echo "::error::version_code must be a positive integer"; exit 1; }
@@ -82,8 +86,8 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          VERSION_NAME: ${{ inputs.version_name }}
-          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: 1.0.2
+          VERSION_CODE: 3
         run: |
           bash ./gradlew --no-daemon --max-workers=2 assembleRelease \
             -PandroidVersionName="$VERSION_NAME" \
@@ -94,21 +98,31 @@ jobs:
           APK=android/app/build/outputs/apk/release/app-release.apk
           test -s "$APK"
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$APK"
+          PREVIOUS="$RUNNER_TEMP/cfa-previous.apk"
+          curl --fail --silent --show-error --location --retry 2 "https://github.com/isaacte777/CFA_MUSICAS/releases/download/android-v1.0.1/cfa-musicas-android.apk" -o "$PREVIOUS"
+          echo "40e0868e8339b8c195a11d16199e880f99818aab54c67bf40373867208abe0e0  $PREVIOUS" | sha256sum --check --status
+          APKSIGNER="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          OLD_CERT="$("$APKSIGNER" verify --print-certs "$PREVIOUS" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          NEW_CERT="$("$APKSIGNER" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          [[ -n "$OLD_CERT" && "$OLD_CERT" == "$NEW_CERT" ]] || { echo "::error::APK signer differs from 1.0.1"; exit 1; }
+          MANIFEST="$("$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK" | sed -n '1p')"
+          [[ "$MANIFEST" == *"name='com.cfamusicas.app'"* && "$MANIFEST" == *"versionCode='3'"* && "$MANIFEST" == *"versionName='1.0.2'"* ]] || { echo "::error::Unexpected APK package or version"; exit 1; }
           cp "$APK" "$RUNNER_TEMP/cfa-musicas-android.apk"
 
       - name: Publish APK release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION_NAME: ${{ inputs.version_name }}
+          VERSION_NAME: 1.0.2
         run: |
           gh release create "android-v$VERSION_NAME" \
             "$RUNNER_TEMP/cfa-musicas-android.apk" \
+            --target "421739da1c529ed94fe384ca6a05de9394ee5758" \
             --title "CFA Músicas Android $VERSION_NAME" \
-            --generate-notes
+            --notes "Corrige el botón Atrás de Android: cierra una lista o vuelve a la sección anterior sin cerrar CFA Músicas. Instalá la actualización sobre la versión anterior."
 
       - uses: actions/upload-artifact@v4
         with:
-          name: cfa-musicas-android-${{ inputs.version_name }}
+          name: cfa-musicas-android-1.0.2
           path: ${{ runner.temp }}/cfa-musicas-android.apk
           if-no-files-found: error
           retention-days: 30
