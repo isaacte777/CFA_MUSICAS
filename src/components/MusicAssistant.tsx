@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CalendarDays, Music2, Send, SquarePen, X } from "lucide-react";
 import { ChatToggle } from "./ChatToggle";
+import { useChatMascotHandoff } from "./ChatMascotHandoff";
 import { ChatMascotLine, TravelingChatMascot, useChatPanelMascot } from "./ChatPanelMascot";
 import { parseLyrics } from "@/lib/song-transposition";
 import ReactMarkdown from "react-markdown";
@@ -617,7 +618,8 @@ export function MusicAssistant({
   year: number;
   memoryKey?: string;
 }) {
-  const [open, setOpen] = useState(false);
+  const chat = useChatMascotHandoff();
+  const { open } = chat;
   const [question, setQuestion] = useState("");
   const [sending, setSending] = useState(false);
   const [waitingForName, setWaitingForName] = useState(false);
@@ -663,8 +665,13 @@ export function MusicAssistant({
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (open) inputRef.current?.focus();
-  }, [open]);
+    if (!open) return;
+    if (window.matchMedia?.("(pointer: coarse)")?.matches) {
+      chat.root.current?.querySelector<HTMLElement>(".music-assistant-panel")?.focus({ preventScroll: true });
+    } else {
+      inputRef.current?.focus({ preventScroll: true });
+    }
+  }, [open, chat.root]);
 
   useEffect(() => {
     const container = messagesRef.current;
@@ -809,13 +816,16 @@ export function MusicAssistant({
   }
 
   return (
-    <div className="music-assistant">
-      {open && (
+    <div ref={chat.root} className="music-assistant cfa-chat-handoff-enabled" data-chat-handoff={chat.phase} data-chat-docked={chat.docked ? "" : undefined}>
+      {chat.showPanel && (
         <section
           className="music-assistant-panel"
           role="dialog"
           aria-modal="false"
           aria-labelledby="music-assistant-title"
+          aria-hidden={!open || undefined}
+          inert={!open}
+          tabIndex={-1}
         >
           <header className="music-assistant-header">
             <div className="music-assistant-identity">
@@ -847,7 +857,7 @@ export function MusicAssistant({
               type="button"
               className="music-assistant-close"
               aria-label="Cerrar asistente"
-              onClick={() => setOpen(false)}
+              onClick={() => chat.toggle(false)}
             >
               <X aria-hidden="true" />
             </button>
@@ -1011,7 +1021,8 @@ export function MusicAssistant({
           </p>
         </section>
       )}
-      <ChatToggle open={open} onToggle={() => setOpen((value) => !value)} />
+      <ChatToggle open={open} onToggle={() => chat.toggle(!open)} />
+      {chat.overlay}
     </div>
   );
 }

@@ -1,0 +1,59 @@
+.cfa-chat-handoff-enabled .music-assistant-panel { animation-duration: .17s; }
+.cfa-chat-courier {
+  position: fixed;
+  z-index: 90;
+  will-change: transform;
+  inset: 0 auto auto 0;
+  display: block;
+  width: 42px;
+  height: 42px;
+  visibility: hidden;
+  pointer-events: none;
+}
+.cfa-chat-courier[data-flying] { visibility: visible; }
+.cfa-chat-courier > svg { width: 100%; height: 100%; overflow: visible; }
+.cfa-chat-courier .chat-panel-mascot-body,
+.cfa-chat-courier .chat-panel-mascot-blink { animation: none; }
+.music-assistant[data-chat-handoff] .music-assistant-traveling-mascot,
+.music-assistant[data-chat-handoff] .music-assistant-toggle > svg[data-cfa-mascot] > :not(circle) {
+  visibility: hidden;
+}
+.music-assistant[data-chat-handoff="opening"] .music-assistant-messages { scroll-behavior: auto; }
+.music-assistant[data-chat-handoff="opening"] .music-assistant-toggle[aria-expanded="true"] > svg[data-cfa-mascot] { display: none; }
+.music-assistant[data-chat-handoff="opening"] .music-assistant-toggle[aria-expanded="true"] > svg:not([data-cfa-mascot]) { display: block; }
+.music-assistant[data-chat-handoff="closing"] .music-assistant-panel {
+  pointer-events: none;
+  animation: cfa-chat-panel-out .12s cubic-bezier(.32,.03,.64,1) both;
+}
+.music-assistant:is([data-chat-handoff="closing"],[data-chat-docked]) :is(.chat-mascot-body,.chat-mascot-tap-wrap,.chat-mascot-lean) {
+  animation: none;
+  transform: none;
+}
+.music-assistant[data-chat-docked] .music-assistant-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  pointer-events: none;
+  border: 1px solid #95B4BA;
+  border-radius: 50%;
+  animation: cfa-chat-docked .17s ease-out both;
+}
+@keyframes cfa-chat-panel-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(3px); }
+}
+@keyframes cfa-chat-docked {
+  from { opacity: .6; transform: scale(.94); }
+  to { opacity: 0; transform: scale(1.16); }
+}
+@media (max-width: 760px) {
+  body:has(.section-dock) .music-assistant[data-chat-handoff="opening"] .music-assistant-toggle[aria-expanded="true"] {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cfa-chat-courier { display: none; }
+  .music-assistant[data-chat-handoff="closing"] .music-assistant-panel,
+  .music-assistant[data-chat-docked] .music-assistant-toggle::after { animation: none; }
+}

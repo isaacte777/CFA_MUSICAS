@@ -97,7 +97,7 @@ export function ChatPanelMascot({ pose, mouth, accent }: { pose: Pose; mouth: Mo
     <svg viewBox="9 7 43 38" className="chat-panel-mascot" data-pose={pose} data-mouth={mouth} data-stress={accent && pose === "speaking" ? "" : undefined} aria-hidden="true" focusable="false">
       <g className="chat-panel-mascot-body">
         <g className="chat-panel-mascot-accent">
-          <path d={FACE} fill="none" stroke="#0a0a0a" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" />
+          <path className="chat-panel-mascot-outline" d={FACE} fill="none" stroke="#0a0a0a" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" />
           <g className="chat-panel-mascot-gaze">
             <g className="chat-panel-mascot-blink" fill="#0a0a0a">
               <ellipse cx="23.8" cy="25.7" rx="1.72" ry="2.54" />

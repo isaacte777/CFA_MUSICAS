@@ -374,6 +374,25 @@ describe("MusicAssistant", () => {
     },
   );
 
+  it("opens and closes without a handoff when motion is reduced", async () => {
+    vi.stubGlobal("matchMedia", vi.fn(() => ({
+      matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    })));
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MusicAssistant rows={[]} year={2026} />
+      </QueryClientProvider>,
+    );
+    const toggle = screen.getByRole("button", { name: "Abrir asistente de música" });
+    fireEvent.click(toggle);
+    expect(await screen.findByRole("dialog")).toBeVisible();
+    expect(document.querySelector(".cfa-chat-courier")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar asistente", exact: true }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveFocus();
+  });
+
   it("moves the same mascot to each new reply without leaving old avatars", async () => {
     mockReplies("Probá una progresión en Sol.", "En el bajo podés empezar con la raíz.");
     const { container } = render(
