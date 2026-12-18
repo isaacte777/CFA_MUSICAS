@@ -41,3 +41,10 @@
   .overlay.lyrics-overlay[data-lyrics-motion] .lyrics-head { touch-action: auto; }
 }
 .song-lyrics { touch-action: manipulation; }
+
+/* Touch devices don't have to composite a moving clip, shadow and backdrop blur. */
+@media (max-width: 959px), (hover: none) and (pointer: coarse) {
+  [data-lyrics-motion] .lyrics-motion-shade { backdrop-filter: none; }
+  [data-lyrics-motion] .lyrics-modal[data-lyrics-transitioning] { will-change: opacity; }
+  [data-lyrics-motion] :is(.lyrics-motion-shell, .lyrics-motion-icon) { display: none; }
+}

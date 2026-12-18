@@ -7,11 +7,12 @@ const song = { name: 'Prueba de animación', source: 'CFA', lead: '', note: 'E',
 function rect(x: number, y: number, width: number, height: number): DOMRect {
   return { x, y, width, height, left: x, top: y, right: x + width, bottom: y + height, toJSON() {} };
 }
-function setup(reduced = false) {
+function setup(reduced = false, compact = false) {
   vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
   const matchMedia = window.matchMedia;
   vi.spyOn(window, 'matchMedia').mockImplementation(q =>
-    q === '(prefers-reduced-motion: reduce)' ? { ...matchMedia(q), matches: reduced } : matchMedia(q));
+    q === '(prefers-reduced-motion: reduce)' ? { ...matchMedia(q), matches: reduced }
+      : q.startsWith('(max-width: 959px)') ? { ...matchMedia(q), matches: compact } : matchMedia(q));
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
     if (this.matches('.song-lyrics')) return rect(430, 280, 38, 38);
     if (this.matches('.lyrics-modal')) return rect(40, 20, 850, 580);
@@ -40,6 +41,32 @@ describe('Transición de la hojita', () => {
     expect(dialog).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
     expect(trigger).not.toHaveAttribute('data-lyrics-source-moving');
+  });
+
+  it('uses opacity only on touch screens, without moving the source or clipping the sheet', async () => {
+    const animate = vi.fn(() => ({
+      effect: { getComputedTiming: () => ({ progress: 1 }) },
+      finished: Promise.resolve(),
+      cancel: vi.fn(),
+    }));
+    const original = Element.prototype.animate;
+    Element.prototype.animate = animate as unknown as typeof original;
+    try {
+      const { trigger } = setup(false, true);
+      const panel = screen.getByRole('dialog');
+      expect(panel.closest('[data-lyrics-motion-fade]')).not.toBeNull();
+      expect(panel.style.clipPath).toBe('');
+      expect(trigger).not.toHaveAttribute('data-lyrics-source-moving');
+      expect(animate).toHaveBeenCalledTimes(2);
+      expect(animate.mock.calls[0]).toEqual([[{ opacity: 0 }, { opacity: 1 }], { duration: 170, easing: 'ease-out', fill: 'both' }]);
+      await act(async () => {});
+      fireEvent.click(screen.getByRole('button', { name: 'Cerrar letra' }));
+      await act(async () => {});
+      expect(panel).not.toBeInTheDocument();
+    } finally {
+      if (original) Element.prototype.animate = original;
+      else Reflect.deleteProperty(Element.prototype, 'animate');
+    }
   });
 
   it('does not wait for a transition with reduced motion', () => {

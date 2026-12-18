@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 
 type MotionOptions = {
   open: boolean;
@@ -17,7 +17,95 @@ function ramp(a: number, b: number, p: number) {
   return t * t * (3 - 2 * t);
 }
 
+const compactQuery = '(max-width: 959px), (hover: none) and (pointer: coarse)';
+const compactSnapshot = () => window.matchMedia?.(compactQuery)?.matches ?? false;
+function listenCompact(update: () => void) {
+  const media = window.matchMedia?.(compactQuery);
+  media?.addEventListener?.('change', update);
+  return () => media?.removeEventListener?.('change', update);
+}
+
+function compactFade({
+  panel, back, progress, open, media, onExited,
+}: {
+  panel: HTMLDivElement;
+  back: HTMLDivElement;
+  progress: RefObject<number>;
+  open: boolean;
+  media?: MediaQueryList;
+  onExited: () => void;
+}) {
+  let active: { view: Animation; shade: Animation; start: number; end: number } | null = null;
+  let goal = open ? 1 : 0;
+  const update = (p: number) => {
+    progress.current = clamp(p);
+    panel.style.opacity = String(progress.current);
+    back.style.opacity = String(progress.current);
+  };
+
+  function stop() {
+    if (!active) return;
+    const current = active;
+    active = null;
+    const t = current.view.effect?.getComputedTiming().progress ?? 0;
+    update(mix(current.start, current.end, t));
+    current.view.cancel();
+    current.shade.cancel();
+  }
+
+  function settle(end: number) {
+    stop();
+    update(end);
+    panel.removeAttribute('data-lyrics-transitioning');
+    if (end) {
+      panel.style.opacity = '';
+      back.style.opacity = '';
+    } else {
+      onExited();
+    }
+  }
+
+  function play(end: number) {
+    stop();
+    goal = end;
+    const start = progress.current;
+    if (start === end || media?.matches || !panel.animate || !back.animate) {
+      settle(end);
+      return;
+    }
+    panel.dataset.lyricsTransitioning = 'true';
+    const options: KeyframeAnimationOptions = {
+      duration: Math.max(45, (end ? 170 : 135) * Math.abs(end - start)),
+      easing: 'ease-out',
+      fill: 'both',
+    };
+    // Only opacity changes, so the browser can composite the whole viewer without
+    // resizing it, clipping its text, or repainting a blur behind it.
+    const keyframes = [{ opacity: start }, { opacity: end }];
+    const current = { view: panel.animate(keyframes, options), shade: back.animate(keyframes, options), start, end };
+    active = current;
+    void Promise.allSettled([current.view.finished, current.shade.finished]).then(() => {
+      if (active === current) settle(end);
+    });
+  }
+
+  function preferenceChanged() { if (media?.matches) settle(goal); }
+  media?.addEventListener?.('change', preferenceChanged);
+  return {
+    seek(p: number) { stop(); panel.dataset.lyricsTransitioning = 'true'; update(p); },
+    play,
+    dispose() {
+      stop();
+      media?.removeEventListener?.('change', preferenceChanged);
+      panel.removeAttribute('data-lyrics-transitioning');
+      panel.style.opacity = '';
+      back.style.opacity = '';
+    },
+  };
+}
+
 export function useLyricsMotion(options: MotionOptions) {
+  const compact = useSyncExternalStore(listenCompact, compactSnapshot, () => false);
   const shade = useRef<HTMLDivElement>(null);
   const shell = useRef<HTMLDivElement>(null);
   const icon = useRef<SVGSVGElement>(null);
@@ -38,6 +126,17 @@ export function useLyricsMotion(options: MotionOptions) {
     }
 
     const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (compact) {
+      stage.dataset.lyricsMotionFade = 'true';
+      const controller = compactFade({ panel, back, progress, open, media, onExited: () => latest.current.onExited() });
+      driver.current = controller;
+      controller.play(open ? 1 : 0);
+      return () => {
+        delete stage.dataset.lyricsMotionFade;
+        if (driver.current === controller) driver.current = null;
+        controller.dispose();
+      };
+    }
     if (media?.matches || !panel.getBoundingClientRect().width) {
       progress.current = open ? 1 : 0;
       if (!open) latest.current.onExited();
@@ -175,7 +274,7 @@ export function useLyricsMotion(options: MotionOptions) {
       if (driver.current === controller) driver.current = null;
       restoreVisuals();
     };
-  }, [open, enabled, source, overlay, modal]);
+  }, [open, enabled, compact, source, overlay, modal]);
 
   function startDrag(event: ReactPointerEvent<HTMLElement>) {
     if (!open || !driver.current || progress.current !== 1 || event.button !== 0 || !event.isPrimary) return;
