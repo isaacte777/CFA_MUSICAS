@@ -8,7 +8,7 @@
 .transpose-reset { margin-left: auto; gap: 6px; min-height: 36px; font-size: 12px; color: var(--ink-2); }
 .chord-sheet { overflow-x: auto; padding-bottom: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; line-height: 1.85; color: var(--ink-2); }
 .chord-line { display: flex; width: max-content; min-width: 100%; white-space: pre; margin-bottom: 6px; }
-.chord-segment { display: inline-flex; flex-direction: column; flex-shrink: 0; }
+.chord-segment { display: inline-flex; flex-direction: column; flex-shrink: 0; min-width: var(--chord-segment-width, 0px); }
 .chord-symbol { color: var(--song-go); font-weight: 700; min-height: 1.85em; }
 .chord-prose { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 820px) { .transpose-toolbar { padding: 10px 14px; gap: 6px; } .chord-sheet { font-size: 14px; } .transpose-key { min-width: 86px; } }

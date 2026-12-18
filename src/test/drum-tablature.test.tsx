@@ -201,11 +201,10 @@ describe('SongLyrics drum mode', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Herramientas' }));
     expect(screen.getByRole('button', { name: 'Subir medio tono' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('combobox', { name: 'Instrumento' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Batería' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Batería' }));
 
     expect(screen.queryByRole('button', { name: 'Subir medio tono' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: 'Posición del capo' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Posición del capo')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ver cifra de guitarra de D' })).not.toBeInTheDocument();
     expect(screen.getByText('Cuan grande es Dios')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Partitura de batería en compás 4/4' })).toBeInTheDocument();
@@ -543,8 +542,7 @@ describe('Drum PDF sheet support', () => {
     expect(screen.queryByRole('button', { name: 'Ver tablaturas de Hossana' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Ver letra de Hossana' }));
     fireEvent.click(screen.getByRole('button', { name: 'Herramientas' }));
-    fireEvent.click(screen.getByRole('combobox', { name: 'Instrumento' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Batería' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Batería' }));
 
     expect(await screen.findByLabelText('Partitura de batería en compás 4/4')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Formato de batería' })).toBeInTheDocument();
@@ -566,8 +564,7 @@ describe('Drum PDF sheet support', () => {
     expect(screen.queryByRole('region', { name: 'Partitura de Hosanna' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Herramientas' }));
-    fireEvent.click(screen.getByRole('combobox', { name: 'Instrumento' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Batería' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Batería' }));
 
     expect(await screen.findByText('3 páginas')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Partitura de Hosanna' })).toBeInTheDocument();
@@ -599,12 +596,10 @@ describe('Drum PDF sheet support', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Ver letra de Hosanna' }));
     fireEvent.click(screen.getByRole('button', { name: 'Herramientas' }));
-    fireEvent.click(screen.getByRole('combobox', { name: 'Instrumento' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Batería' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Batería' }));
     expect(await screen.findByText('3 páginas')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('combobox', { name: 'Instrumento' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Guitarra' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Guitarra' }));
 
     expect(screen.queryByRole('region', { name: 'Partitura de Hosanna' })).not.toBeInTheDocument();
     expect(mockPdfLoadingTaskDestroy).toHaveBeenCalledOnce();
@@ -620,8 +615,7 @@ describe('Drum PDF sheet support', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Ver letra de Hosanna' }));
     fireEvent.click(screen.getByRole('button', { name: 'Herramientas' }));
-    fireEvent.click(screen.getByRole('combobox', { name: 'Instrumento' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Batería' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Batería' }));
     expect(await screen.findByText('3 páginas')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar letra' }));
@@ -672,8 +666,7 @@ describe('Drum PDF sheet support', () => {
     render(<SongLyricsButton song={{ name: 'Hosanna playhead', source: 'Marco Barrientos', lead: '', note: '', lyrics: packed }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Ver letra de Hosanna playhead' }));
     fireEvent.click(screen.getByRole('button', { name: 'Herramientas' }));
-    fireEvent.click(screen.getByRole('combobox', { name: 'Instrumento' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Batería' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Batería' }));
 
     await screen.findByText('146');
     fireEvent.click(screen.getByRole('button', { name: 'Iniciar cursor' }));

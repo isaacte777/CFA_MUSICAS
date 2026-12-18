@@ -1,4 +1,4 @@
-import { memo, useMemo, type Dispatch, type SetStateAction } from 'react';
+import { memo, useMemo, type CSSProperties, type Dispatch, type SetStateAction } from 'react';
 import type { Instrument } from '@/lib/instrument-chords';
 import type { karaokePosition } from '@/lib/karaoke';
 import { chordSegments, transposeChord, transposeKeyLine, type LyricsLine } from '@/lib/song-transposition';
@@ -43,7 +43,7 @@ export const SongLine = memo(function SongLine({ line, index, position, chordShi
     {segments.map((segment, j) => {
       const label = transposeChord(segment.text, chordShift, preferFlats);
       const id = `${index}-${j}`;
-      return <span className={position?.chord === j ? 'chord-segment karaoke-chord' : 'chord-segment'} key={j} style={{ minWidth: `${segment.width}ch` }}>
+      return <span className={position?.chord === j ? 'chord-segment karaoke-chord' : 'chord-segment'} key={j} style={{ '--chord-segment-width': `${segment.width}ch` } as CSSProperties}>
         <span className="chord-symbol">
           <GuitarChordButton name={label} instrument={instrument} boundary={boundary} open={selectedChord === id}
             onOpenChange={open => setSelectedChord(c => open ? id : c === id ? null : c)} />{segment.suffix}
