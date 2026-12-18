@@ -229,7 +229,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    ref.current?.querySelector<HTMLElement>('button')?.focus();
+    ref.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true });
     // Capture phase: this window sits above the song sheet, so its keys must not reach the sheet's own dialog.
     function keydown(event: KeyboardEvent) {
       if (!isOpen.current) return;
@@ -548,12 +548,12 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
           </div>
         </div>;
 
-  return <div ref={motionOverlay} className="overlay lyrics-overlay" data-lyrics-motion="" inert={!open} aria-hidden={!open || undefined}
+  return <div ref={motionOverlay} className="overlay lyrics-overlay" data-lyrics-motion="" data-lyrics-closing={!open || undefined} aria-hidden={!open || undefined}
     onClick={e => { e.stopPropagation(); if (open && e.target === e.currentTarget) onClose(); }}>
     <div ref={motion.shade} className="lyrics-motion-shade" aria-hidden="true" />
     <div ref={motion.shell} className="lyrics-motion-shell" aria-hidden="true" hidden />
     <ScrollText ref={motion.icon} className="lyrics-motion-icon" aria-hidden="true" />
-    <div ref={ref} className={`lyrics-modal musician-viewer ${link ? '' : 'no-video'}${desktop ? ' lyrics-desktop' : ''}${expandedReading ? ' lyrics-rehearsal' : ''}`} role="dialog" aria-modal="true" aria-labelledby="lyrics-title">
+    <div ref={ref} className={`lyrics-modal musician-viewer ${link ? '' : 'no-video'}${desktop ? ' lyrics-desktop' : ''}${expandedReading ? ' lyrics-rehearsal' : ''}`} role="dialog" aria-modal="true" aria-labelledby="lyrics-title" inert={!open}>
       <header className="lyrics-head" {...motion.headerPointer}>
         <div className="lyrics-heading">
           <span className="lyrics-eyebrow"><Music2 className="icon" />{isDrums ? 'Letra y tablatura' : 'Letra y acordes'}</span>

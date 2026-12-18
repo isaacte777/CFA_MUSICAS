@@ -47,19 +47,20 @@
   max-height: var(--lyrics-locked-height);
 }
 
-/* Don't blend a live cross-origin surface over the moving shell on touch. The
-   player's thumbnail occupies the exact same box and the iframe isn't remounted. */
-@media (max-width: 959px), (hover: none) and (pointer: coarse) {
-  [data-lyrics-motion] .lyrics-video {
-    background-image: var(--lyrics-motion-poster, none);
-    background-size: cover;
-    background-position: center;
-  }
-  [data-lyrics-motion] .lyrics-video iframe { transition: opacity 110ms linear; }
-  [data-lyrics-motion] .lyrics-video[data-embed-ready="false"] iframe,
-  [data-lyrics-motion] [data-lyrics-video-hold] .lyrics-video iframe {
-    opacity: 0;
-    pointer-events: none;
-  }
-  [data-lyrics-motion] [data-lyrics-video-hold] .lyrics-video iframe { transition: none; }
+/* Keep the live cross-origin surface out of both opening and closing frames.
+   The preview covers the same box; holding it never remounts the player. */
+[data-lyrics-motion] .lyrics-video {
+  background-image: var(--lyrics-motion-poster, none);
+  background-size: cover;
+  background-position: center;
+}
+[data-lyrics-motion] .lyrics-video iframe { transition: opacity 110ms linear; }
+[data-lyrics-motion] .lyrics-video[data-embed-ready="false"] iframe,
+[data-lyrics-motion] [data-lyrics-video-hold] .lyrics-video iframe {
+  opacity: 0;
+  pointer-events: none;
+}
+[data-lyrics-motion] [data-lyrics-video-hold] .lyrics-video iframe { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  [data-lyrics-motion] .lyrics-video iframe { transition: none; }
 }

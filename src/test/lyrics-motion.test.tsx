@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SongLyricsButton } from '@/components/SongLyrics';
-import { lyricsMotionDuration } from '@/components/use-lyrics-motion';
+import { useRef } from 'react';
+import { lyricsMotionDuration, useLyricsMotion } from '@/components/use-lyrics-motion';
 
 const song = { name: 'Prueba de animación', source: 'CFA', lead: '', note: 'E', lyrics: '[Intro]\nE\n[Verso]\nLetra de prueba' };
 
@@ -10,7 +11,7 @@ function rect(x: number, y: number, width: number, height: number): DOMRect {
 }
 
 const originalAnimate = Element.prototype.animate;
-function setup(reduced = false, width = 940) {
+function mockMotion(reduced = false, width = 940) {
   vi.useFakeTimers();
   const matchMedia = window.matchMedia;
   vi.spyOn(window, 'matchMedia').mockImplementation(q =>
@@ -29,6 +30,11 @@ function setup(reduced = false, width = 940) {
       finished, cancel: () => { clearTimeout(timer); advance(); } };
   });
   Element.prototype.animate = animate as unknown as typeof originalAnimate;
+  return animate;
+}
+
+function setup(reduced = false, width = 940) {
+  const animate = mockMotion(reduced, width);
   render(<SongLyricsButton song={song} />);
   const trigger = screen.getByRole('button', { name: 'Ver letra de Prueba de animación' });
   trigger.focus();
@@ -64,12 +70,45 @@ describe('Transición compartida de la hojita', () => {
     expect(dialog).not.toHaveAttribute('data-lyrics-transitioning');
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(dialog).toBeInTheDocument();
-    expect(dialog.closest('[data-lyrics-motion]')).toHaveAttribute('inert');
+    expect(dialog).toHaveAttribute('inert');
+    expect(dialog.closest('[data-lyrics-motion]')).not.toHaveAttribute('inert');
+    expect(dialog.closest('[data-lyrics-motion]')).toHaveAttribute('data-lyrics-closing');
     expect(animate.mock.calls.at(-1)?.[1]).toMatchObject({ duration: lyricsMotionDuration.exit });
     await act(async () => { vi.advanceTimersByTime(lyricsMotionDuration.exit + 20); });
     expect(dialog).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
     expect(trigger).not.toHaveAttribute('data-lyrics-source-moving');
+  });
+
+  it('keeps the last frame closed even if the portal is not removed immediately', async () => {
+    mockMotion();
+    const onExited = vi.fn();
+    function Scene({ open }: { open: boolean }) {
+      const source = useRef<HTMLButtonElement>(null);
+      const overlay = useRef<HTMLDivElement>(null);
+      const modal = useRef<HTMLDivElement>(null);
+      const motion = useLyricsMotion({ open, enabled: true, source, overlay, modal,
+        onClose: () => {}, onExited });
+      return <>
+        <button className="song-lyrics" ref={source}>Origen</button>
+        <div ref={overlay}>
+          <div data-testid="shade" ref={motion.shade} />
+          <div data-testid="shell" ref={motion.shell} hidden />
+          <svg ref={motion.icon} />
+          <div data-testid="panel" className="lyrics-modal" ref={modal} />
+        </div>
+      </>;
+    }
+    const { rerender } = render(<Scene open />);
+    await act(async () => { vi.advanceTimersByTime(lyricsMotionDuration.enter + 20); });
+    rerender(<Scene open={false} />);
+    expect(screen.getByTestId('panel').style.opacity).toBe('1');
+    await act(async () => { vi.advanceTimersByTime(lyricsMotionDuration.exit + 20); });
+    expect(onExited).toHaveBeenCalledOnce();
+    expect(screen.getByTestId('panel').style.opacity).toBe('0');
+    expect(screen.getByTestId('shade').style.opacity).toBe('0');
+    expect(screen.getByTestId('shell')).toHaveAttribute('hidden');
+    expect(screen.getByRole('button', { name: 'Origen' })).not.toHaveAttribute('data-lyrics-source-moving');
   });
 
   it('closes instantly with reduced motion', () => {

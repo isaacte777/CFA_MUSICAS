@@ -65,11 +65,12 @@ export function useLyricsMotion(options: MotionOptions) {
     let revealFrame = 0;
     let revealNext = 0;
 
-    function prepareTouchSurface() {
-      if (!panel || !touch?.matches) return;
+    function prepareSurface() {
+      if (!panel) return;
       cancelAnimationFrame(revealFrame);
       cancelAnimationFrame(revealNext);
       panel.dataset.lyricsVideoHold = 'true';
+      if (!touch?.matches) return;
       if (!panel.hasAttribute('data-lyrics-touch-transition')) {
         lockedWidth = window.innerWidth;
         panel.style.setProperty('--lyrics-locked-height', `${panel.getBoundingClientRect().height}px`);
@@ -178,7 +179,15 @@ export function useLyricsMotion(options: MotionOptions) {
             revealNext = requestAnimationFrame(() => panel.removeAttribute('data-lyrics-video-hold'));
           });
         }
-      } else latest.current.onExited();
+      } else {
+        // Cancelling a filled WAAPI track restores its starting inline frame.
+        // Hold the closed frame until React removes the portal, even if commit is late.
+        paint(0);
+        if (card) card.hidden = true;
+        glyph?.removeAttribute('data-motion-visible');
+        anchor?.removeAttribute('data-lyrics-source-moving');
+        latest.current.onExited();
+      }
     }
 
     function play(end: number) {
@@ -186,7 +195,7 @@ export function useLyricsMotion(options: MotionOptions) {
       goal = end;
       const from = progress.current;
       if (from === end || reduced?.matches) { finish(end); return; }
-      prepareTouchSurface();
+      prepareSurface();
       measure();
       paint(from);
       const duration = (end ? lyricsMotionDuration.enter : lyricsMotionDuration.exit) * Math.max(.16,Math.abs(end-from));
@@ -204,7 +213,7 @@ export function useLyricsMotion(options: MotionOptions) {
     const controller = {
       seek(p: number) {
         stop();
-        prepareTouchSurface();
+        prepareSurface();
         if (!tracks.length || card.hidden) measure();
         paint(p);
       },
