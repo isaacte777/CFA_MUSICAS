@@ -18,7 +18,12 @@ describe('Mobile song tools drawer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Subir medio tono' }));
     fireEvent.click(screen.getByLabelText('Posición del capo'));
     fireEvent.click(screen.getByRole('button', { name: '2.º traste' }));
+    const visualControls = document.querySelector('.lyrics-tool-card');
+    expect(visualControls).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar herramientas' }));
+    expect(document.querySelector('.lyrics-tool-card')).toBe(visualControls);
+    expect(visualControls?.closest('aside')).toHaveAttribute('inert');
+    expect(visualControls?.closest('aside')).toHaveAttribute('aria-hidden', 'true');
     expect(document.querySelector('iframe')).toBe(player);
     expect(screen.queryByRole('button', { name: 'Iniciar desplazamiento' })).not.toBeInTheDocument();
     fireEvent.click(toggle);

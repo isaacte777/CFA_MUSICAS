@@ -41,7 +41,9 @@ export function LyricsToolsPanel({ open, close, closeRef, children }: {
         <div><span>Letra y acordes</span><h3 id="lyrics-mobile-tools-title">Herramientas</h3></div>
         <Button variant="source" size="source" type="button" aria-label="Cerrar herramientas" onClick={close} ref={closeRef}><X /></Button>
       </header>
-      {open && children}
+      {/* Keep the visual contents in place until the CSS slide-out finishes.
+          aria-hidden and inert already make the closed drawer non-interactive. */}
+      {children}
     </aside>
   </>;
 }
