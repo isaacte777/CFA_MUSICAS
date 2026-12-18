@@ -1,0 +1,43 @@
+.overlay.lyrics-overlay[data-lyrics-motion] {
+  animation: none;
+  background: transparent;
+  backdrop-filter: none;
+  isolation: isolate;
+}
+.lyrics-motion-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--ink) 43%, transparent);
+  backdrop-filter: blur(9px) saturate(.9);
+}
+.overlay.lyrics-overlay[data-lyrics-motion] > .lyrics-modal {
+  position: relative;
+  z-index: 2;
+}
+.lyrics-motion-shell {
+  position: absolute;
+  inset: 0 auto auto 0;
+  background: color-mix(in srgb, #95b4ba var(--lyrics-card-tint, 0%), var(--paper));
+  box-shadow: 0 18px 52px rgba(10, 26, 29, .24);
+  will-change: transform;
+  pointer-events: none;
+}
+.lyrics-motion-icon {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 3;
+  width: 18px;
+  height: 18px;
+  color: #26535c;
+  pointer-events: none;
+}
+[data-lyrics-source-moving] > svg { visibility: hidden; }
+[data-lyrics-transitioning] { will-change: clip-path, opacity; }
+.overlay.lyrics-overlay[data-lyrics-motion] .lyrics-head { touch-action: none; }
+.lyrics-motion-shell[hidden], .lyrics-motion-icon:not([data-motion-visible]) { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .lyrics-motion-shade { backdrop-filter: none; }
+  .overlay.lyrics-overlay[data-lyrics-motion] .lyrics-head { touch-action: auto; }
+}
+.song-lyrics { touch-action: manipulation; }

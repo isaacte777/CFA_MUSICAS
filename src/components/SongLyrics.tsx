@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type TouchEvent as ReactTouchEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject, type TouchEvent as ReactTouchEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useOnline } from '@/hooks/use-online';
 import {
@@ -51,6 +51,8 @@ import '@/song-transposition.css';
 import '@/components/musician-tools.css';
 import '@/components/chord-diagram.css';
 import '@/components/lyrics-desktop.css';
+import '@/components/lyrics-motion.css';
+import { useLyricsMotion } from './use-lyrics-motion';
 
 const desktopQuery = '(min-width: 960px)';
 function desktopSnapshot() {
@@ -130,6 +132,11 @@ type EditAccess = { getEditor?: (index: number) => SongEditor | undefined };
 /** "Letra" button for a song row; opens a window with the title, artist, lyrics and YouTube video. */
 export function SongLyricsButton({ song, songs, songIndex, ...access }: EditAccess & { song: ViewerSong; songs?: ViewerSong[]; songIndex?: number }) {
   const [open, setOpen] = useState(false);
+  const [retained, setRetained] = useState(false);
+  const motionSource = useRef<HTMLButtonElement>(null);
+  const entryTap = useRef<{ id: number; x: number; y: number; time: number } | null>(null);
+  const lastTouchOpen = useRef(-Infinity);
+  useLayoutEffect(() => { if (open) setRetained(true); }, [open]);
   const lyricsBack = useBackPanel(open, setOpen, !access.getEditor);
   if (!song.name) return null;
   const playlist = songs?.length ? songs : [song];
@@ -137,12 +144,34 @@ export function SongLyricsButton({ song, songs, songIndex, ...access }: EditAcce
   const fallbackIndex = playlist.findIndex(item => songKey(item) === songKey(song));
   const initialIndex = songIndex ?? (matchedIndex >= 0 ? matchedIndex : Math.max(fallbackIndex, 0));
   return <>
-    <Button variant="source" size="source" type="button" className="song-go song-lyrics" aria-label={`Ver letra de ${song.name}`} title="Ver letra" onClick={e => { e.stopPropagation(); lyricsBack.show(); }}><ScrollText className="icon" /></Button>
-    {open && createPortal(<LyricsWindow {...access} song={song} songs={playlist} initialIndex={initialIndex} onClose={lyricsBack.hide} />, document.body)}
+    <Button ref={motionSource} variant="source" size="source" type="button" className="song-go song-lyrics"
+      aria-label={`Ver letra de ${song.name}`} title="Ver letra"
+      onPointerDown={e => {
+        if (e.pointerType === 'touch' && e.isPrimary) entryTap.current = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp };
+      }}
+      onPointerCancel={() => { entryTap.current = null; }}
+      onPointerUp={e => {
+        const tap = entryTap.current;
+        entryTap.current = null;
+        // A completed touch tap can follow a swipe dismissal before a browser emits clicks again.
+        if (!tap || tap.id !== e.pointerId || e.pointerType !== 'touch' || e.timeStamp - tap.time > 500 ||
+          Math.hypot(tap.x - e.clientX, tap.y - e.clientY) > 10) return;
+        e.stopPropagation();
+        lastTouchOpen.current = e.timeStamp;
+        lyricsBack.show();
+      }}
+      onClick={e => {
+        e.stopPropagation();
+        if (e.detail === 0 || e.timeStamp - lastTouchOpen.current > 450) lyricsBack.show();
+      }}><ScrollText className="icon" /></Button>
+    {(open || retained) && createPortal(<LyricsWindow {...access} song={song} songs={playlist} initialIndex={initialIndex} onClose={lyricsBack.hide} open={open} motionSource={motionSource} onMotionExited={() => setRetained(false)} />, document.body)}
   </>;
 }
 
-function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEditor }: EditAccess & { song: ViewerSong; songs: ViewerSong[]; initialIndex: number; onClose: () => void }) {
+function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEditor, open, motionSource, onMotionExited }: EditAccess & {
+  song: ViewerSong; songs: ViewerSong[]; initialIndex: number; onClose: () => void;
+  open: boolean; motionSource: RefObject<HTMLButtonElement | null>; onMotionExited: () => void;
+}) {
   const online = useOnline();
   const desktop = useSyncExternalStore(subscribeToDesktop, desktopSnapshot, () => false);
   const [rehearsal, setRehearsal] = useState(false);
@@ -178,6 +207,10 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   const textRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const motionOverlay = useRef<HTMLDivElement>(null);
+  const motion = useLyricsMotion({ open, enabled: !edit, source: motionSource, overlay: motionOverlay, modal: ref, onClose, onExited: onMotionExited });
+  const isOpen = useRef(open);
+  isOpen.current = open;
   function finishEdit() {
     setEdit(null);
     requestAnimationFrame(() => pencil.current?.focus());
@@ -199,6 +232,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
     ref.current?.querySelector<HTMLElement>('button')?.focus();
     // Capture phase: this window sits above the song sheet, so its keys must not reach the sheet's own dialog.
     function keydown(event: KeyboardEvent) {
+      if (!isOpen.current) return;
       if (document.querySelector('[data-musician-instrument-menu]')) return;
       if (event.key === 'Escape') {
         if (ref.current?.querySelector('[data-chord-popover]')) return;
@@ -212,7 +246,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     }
     function appBack(event: Event) {
-      if (event.defaultPrevented) return;
+      if (!isOpen.current || event.defaultPrevented) return;
       event.preventDefault();
       event.stopPropagation();
       close.current();
@@ -223,9 +257,10 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
       document.body.style.overflow = overflow;
       document.removeEventListener('keydown', keydown, true);
       window.removeEventListener(APP_BACK_EVENT, appBack, true);
-      previous?.focus();
+      const source = motionSource.current;
+      (source?.isConnected ? source : previous)?.focus({ preventScroll: true });
     };
-  }, []);
+  }, [motionSource]);
 
   const activeSettingsKey = songKey(song);
   const settings = settingsBySong[activeSettingsKey] ?? DEFAULT_SONG_SETTINGS;
@@ -513,9 +548,13 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
           </div>
         </div>;
 
-  return <div className="overlay lyrics-overlay" onClick={e => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }}>
+  return <div ref={motionOverlay} className="overlay lyrics-overlay" data-lyrics-motion="" inert={!open} aria-hidden={!open || undefined}
+    onClick={e => { e.stopPropagation(); if (open && e.target === e.currentTarget) onClose(); }}>
+    <div ref={motion.shade} className="lyrics-motion-shade" aria-hidden="true" />
+    <div ref={motion.shell} className="lyrics-motion-shell" aria-hidden="true" hidden />
+    <ScrollText ref={motion.icon} className="lyrics-motion-icon" aria-hidden="true" />
     <div ref={ref} className={`lyrics-modal musician-viewer ${link ? '' : 'no-video'}${desktop ? ' lyrics-desktop' : ''}${expandedReading ? ' lyrics-rehearsal' : ''}`} role="dialog" aria-modal="true" aria-labelledby="lyrics-title">
-      <header className="lyrics-head">
+      <header className="lyrics-head" {...motion.headerPointer}>
         <div className="lyrics-heading">
           <span className="lyrics-eyebrow"><Music2 className="icon" />{isDrums ? 'Letra y tablatura' : 'Letra y acordes'}</span>
           <div className="lyrics-title-row">
