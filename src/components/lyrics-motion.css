@@ -40,3 +40,26 @@
 @media (prefers-reduced-motion: reduce) {
   .overlay.lyrics-overlay[data-lyrics-motion] .lyrics-head { touch-action: auto; }
 }
+
+/* The mobile track keeps its original geometry while browser chrome resizes. */
+.musician-viewer.lyrics-modal[data-lyrics-touch-transition] {
+  height: var(--lyrics-locked-height);
+  max-height: var(--lyrics-locked-height);
+}
+
+/* Don't blend a live cross-origin surface over the moving shell on touch. The
+   player's thumbnail occupies the exact same box and the iframe isn't remounted. */
+@media (max-width: 959px), (hover: none) and (pointer: coarse) {
+  [data-lyrics-motion] .lyrics-video {
+    background-image: var(--lyrics-motion-poster, none);
+    background-size: cover;
+    background-position: center;
+  }
+  [data-lyrics-motion] .lyrics-video iframe { transition: opacity 110ms linear; }
+  [data-lyrics-motion] .lyrics-video[data-embed-ready="false"] iframe,
+  [data-lyrics-motion] [data-lyrics-video-hold] .lyrics-video iframe {
+    opacity: 0;
+    pointer-events: none;
+  }
+  [data-lyrics-motion] [data-lyrics-video-hold] .lyrics-video iframe { transition: none; }
+}

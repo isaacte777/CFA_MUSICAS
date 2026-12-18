@@ -68,6 +68,21 @@ describe("Video presentation", () => {
     expect(players[2]?.src).toContain("/embed/first?");
   });
 
+  it("marks only the current iframe ready and keeps its poster separate", () => {
+    const first = "aqz-KE-bpKQ", second = "z_n5cKj1Ltw";
+    const { rerender } = render(<SongVideoPanel video={first} name="Primera" />);
+    const firstFrame = screen.getByTitle("Video de Primera");
+    expect(firstFrame.parentElement).toHaveAttribute("data-embed-ready", "false");
+    expect(firstFrame.parentElement?.style.getPropertyValue("--lyrics-motion-poster")).toContain(first);
+    fireEvent.load(firstFrame);
+    expect(firstFrame.parentElement).toHaveAttribute("data-embed-ready", "true");
+    rerender(<SongVideoPanel video={second} name="Segunda" />);
+    expect(screen.getByTitle("Video de Segunda").parentElement).toHaveAttribute("data-embed-ready", "false");
+    rerender(<SongVideoPanel video={first} name="Primera" />);
+    expect(screen.getByTitle("Video de Primera")).not.toBe(firstFrame);
+    expect(screen.getByTitle("Video de Primera").parentElement).toHaveAttribute("data-embed-ready", "false");
+  });
+
   it("limits restricted embed errors to the video that reported them", async () => {
     let reportError: ((event: { data: number }) => void) | undefined;
     vi.stubGlobal("YT", {

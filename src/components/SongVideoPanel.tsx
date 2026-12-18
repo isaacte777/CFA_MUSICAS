@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ExternalLink, Eye, EyeOff, Maximize2, Minimize2, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -70,6 +70,8 @@ export function SongVideoPanel({
   const [compact, setCompact] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [unavailableVideo, setUnavailableVideo] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<{ id: string; frame: HTMLIFrameElement } | null>(null);
+  const poster = /^[a-zA-Z0-9_-]{11}$/.test(video) ? `https://i.ytimg.com/vi/${video}/hqdefault.jpg` : null;
   const unavailable = unavailableVideo === video;
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const playbackCallbackRef = useRef(onPlaybackChange);
@@ -212,11 +214,13 @@ export function SongVideoPanel({
             </a>
           </div>
         ) : (
-          <div className="lyrics-video">
+          <div className="lyrics-video" data-embed-ready={loaded?.id === video && loaded.frame === iframeRef.current}
+            style={poster ? { '--lyrics-motion-poster': `url("${poster}")` } as CSSProperties : undefined}>
             {/* YouTube removes its iframe on destroy. Never reuse it for a different video. */}
             <iframe
               key={video}
               ref={iframeRef}
+              onLoad={event => setLoaded({ id: video, frame: event.currentTarget })}
               src={`https://www.youtube-nocookie.com/embed/${video}?rel=0&enablejsapi=1`}
               title={`Video de ${name}`}
               allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"

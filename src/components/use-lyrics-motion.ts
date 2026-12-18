@@ -11,7 +11,7 @@ type MotionOptions = {
 };
 
 type Track = { node: HTMLElement | SVGElement; sample: (p: number) => { opacity: number; transform?: string } };
-type Running = { animations: Animation[]; from: number; to: number };
+type Running = { animations: Animation[]; from: number; to: number; duration: number };
 
 export const lyricsMotionDuration = { enter: 460, exit: 340 } as const;
 
@@ -42,6 +42,7 @@ export function useLyricsMotion(options: MotionOptions) {
     const panel = modal.current, stage = overlay.current;
     const back = shade.current, card = shell.current, glyph = icon.current;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const touch = window.matchMedia?.('(max-width: 959px), (hover: none) and (pointer: coarse)');
     const goalValue = open ? 1 : 0;
     if (!enabled || !panel || !stage || !back || !card || !glyph || reduced?.matches ||
         !panel.animate || !panel.getBoundingClientRect().width) {
@@ -60,6 +61,28 @@ export function useLyricsMotion(options: MotionOptions) {
     let active: Running | null = null;
     let goal: number = goalValue;
     let tracks: Track[] = [];
+    let lockedWidth = 0;
+    let revealFrame = 0;
+    let revealNext = 0;
+
+    function prepareTouchSurface() {
+      if (!panel || !touch?.matches) return;
+      cancelAnimationFrame(revealFrame);
+      cancelAnimationFrame(revealNext);
+      panel.dataset.lyricsVideoHold = 'true';
+      if (!panel.hasAttribute('data-lyrics-touch-transition')) {
+        lockedWidth = window.innerWidth;
+        panel.style.setProperty('--lyrics-locked-height', `${panel.getBoundingClientRect().height}px`);
+        panel.dataset.lyricsTouchTransition = 'true';
+      }
+    }
+
+    function releaseTouchSurface() {
+      if (!panel) return;
+      panel.removeAttribute('data-lyrics-touch-transition');
+      panel.style.removeProperty('--lyrics-locked-height');
+      lockedWidth = 0;
+    }
 
     function measure() {
       if (!panel || !stage || !back || !card || !glyph) return;
@@ -134,16 +157,28 @@ export function useLyricsMotion(options: MotionOptions) {
       if (!active) return;
       const current = active;
       active = null;
-      const t = current.animations[0]?.effect?.getComputedTiming().progress;
-      if (typeof t === 'number') progress.current = mix(current.from,current.to,t);
+      const clock = current.animations[0];
+      const fraction = clock?.effect?.getComputedTiming().progress;
+      const t = typeof fraction === 'number' ? fraction : typeof clock?.currentTime === 'number'
+        ? clamp(clock.currentTime / current.duration) : null;
+      if (t !== null) progress.current = mix(current.from,current.to,t);
       current.animations.forEach(animation => animation.cancel());
     }
 
     function finish(end: number) {
       stop();
       progress.current = end;
-      if (end) restoreVisuals();
-      else latest.current.onExited();
+      if (end) {
+        restoreVisuals();
+        releaseTouchSurface();
+        // The live video stays mounted. Reveal it after the modal has a settled frame,
+        // rather than compositing the iframe while the rest of the viewer is moving.
+        if (panel?.hasAttribute('data-lyrics-video-hold')) {
+          revealFrame = requestAnimationFrame(() => {
+            revealNext = requestAnimationFrame(() => panel.removeAttribute('data-lyrics-video-hold'));
+          });
+        }
+      } else latest.current.onExited();
     }
 
     function play(end: number) {
@@ -151,6 +186,7 @@ export function useLyricsMotion(options: MotionOptions) {
       goal = end;
       const from = progress.current;
       if (from === end || reduced?.matches) { finish(end); return; }
+      prepareTouchSurface();
       measure();
       paint(from);
       const duration = (end ? lyricsMotionDuration.enter : lyricsMotionDuration.exit) * Math.max(.16,Math.abs(end-from));
@@ -158,7 +194,7 @@ export function useLyricsMotion(options: MotionOptions) {
         Array.from({ length: 25 }, (_, n) => ({ ...sample(mix(from,end,n/24)), offset: n/24 })),
         { duration, easing: 'linear', fill: 'both' },
       ));
-      const run = { animations, from, to: end };
+      const run = { animations, from, to: end, duration };
       active = run;
       void Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
         if (active === run) finish(end);
@@ -166,18 +202,36 @@ export function useLyricsMotion(options: MotionOptions) {
     }
 
     const controller = {
-      seek(p: number) { stop(); if (!tracks.length || card.hidden) measure(); paint(p); },
+      seek(p: number) {
+        stop();
+        prepareTouchSurface();
+        if (!tracks.length || card.hidden) measure();
+        paint(p);
+      },
       play,
     };
     driver.current = controller;
     function changePreference() { if (reduced?.matches) finish(goal); }
-    function resize() { if (active) play(goal); }
+    function resize() {
+      if (lockedWidth > 0) {
+        // Mobile address bars emit height-only changes as they settle. Keep the same
+        // timeline in that case; rotation settles to the latest requested state.
+        if (Math.abs(window.innerWidth - lockedWidth) > 2) {
+          drag.current = null;
+          finish(goal);
+        }
+      } else if (active) play(goal);
+    }
     window.addEventListener('resize', resize);
     reduced?.addEventListener?.('change', changePreference);
     play(goal);
 
     return () => {
       stop();
+      cancelAnimationFrame(revealFrame);
+      cancelAnimationFrame(revealNext);
+      panel.removeAttribute('data-lyrics-video-hold');
+      releaseTouchSurface();
       window.removeEventListener('resize', resize);
       reduced?.removeEventListener?.('change', changePreference);
       if (driver.current === controller) driver.current = null;
