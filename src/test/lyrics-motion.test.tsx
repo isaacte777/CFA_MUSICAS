@@ -64,12 +64,16 @@ describe('Transición compartida de la hojita', () => {
     expect(timing).toMatchObject({ duration: lyricsMotionDuration.enter, fill: 'both' });
     expect(frames[0]?.transform).not.toBe(frames.at(-1)?.transform);
     const [contentFrames] = animate.mock.calls[dialogIndex]!;
+    expect(animate.mock.contexts.filter(node => node !== dialog && dialog.contains(node as Node))).toHaveLength(0);
     expect(contentFrames.every(f => !f.transform && !f.clipPath)).toBe(true);
 
     await act(async () => { vi.advanceTimersByTime(lyricsMotionDuration.enter + 20); });
     expect(dialog).not.toHaveAttribute('data-lyrics-transitioning');
+    await act(async () => { vi.advanceTimersByTime(50); });
+    expect(dialog).not.toHaveAttribute('data-lyrics-video-hold');
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(dialog).toBeInTheDocument();
+    expect(dialog).not.toHaveAttribute('data-lyrics-video-hold');
     expect(dialog).toHaveAttribute('inert');
     expect(dialog.closest('[data-lyrics-motion]')).not.toHaveAttribute('inert');
     expect(dialog.closest('[data-lyrics-motion]')).toHaveAttribute('data-lyrics-closing');

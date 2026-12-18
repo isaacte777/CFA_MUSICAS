@@ -43,33 +43,27 @@ export function useLyricsMotion(options: MotionOptions) {
     const back = shade.current, card = shell.current, glyph = icon.current;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const touch = window.matchMedia?.('(max-width: 959px), (hover: none) and (pointer: coarse)');
-    const goalValue = open ? 1 : 0;
-    if (!enabled || !panel || !stage || !back || !card || !glyph || reduced?.matches ||
-        !panel.animate || !panel.getBoundingClientRect().width) {
-      progress.current = goalValue;
-      if (!open) latest.current.onExited();
-      return;
-    }
+    if (!enabled || !panel || !stage || !back || !card || !glyph ||
+        !panel.animate || !panel.getBoundingClientRect().width) return;
 
-    const title = panel.querySelector<HTMLElement>('.lyrics-heading');
-    const actions = panel.querySelector<HTMLElement>('.lyrics-head-actions');
-    const reading = panel.querySelector<HTMLElement>('.lyrics-text-wrap');
-    const tools = panel.querySelector<HTMLElement>('.lyrics-desktop-side, .lyrics-media');
     const headingIcon = panel.querySelector<SVGElement>('.lyrics-eyebrow svg');
     const anchor = source.current;
-    const layers = [panel, back, card, glyph, title, actions, reading, tools];
+    const layers = [panel, back, card, glyph];
     let active: Running | null = null;
-    let goal: number = goalValue;
+    let goal = latest.current.open ? 1 : 0;
     let tracks: Track[] = [];
     let lockedWidth = 0;
     let revealFrame = 0;
     let revealNext = 0;
+    let videoSettled = progress.current === 1 && !panel.hasAttribute('data-lyrics-video-hold');
 
     function prepareSurface() {
       if (!panel) return;
       cancelAnimationFrame(revealFrame);
       cancelAnimationFrame(revealNext);
-      panel.dataset.lyricsVideoHold = 'true';
+      // The cover is used only on the initial entrance. A ready player never
+      // swaps back to the thumbnail as the viewer closes or reverses direction.
+      if (!videoSettled && !panel.hasAttribute('data-lyrics-video-hold')) panel.dataset.lyricsVideoHold = 'true';
       if (!touch?.matches) return;
       if (!panel.hasAttribute('data-lyrics-touch-transition')) {
         lockedWidth = window.innerWidth;
@@ -125,11 +119,10 @@ export function useLyricsMotion(options: MotionOptions) {
         const size = mix(18, 12, g);
         return { opacity: 1 - ramp(.62, .88, p), transform: `translate3d(${x-size/2}px,${y-size/2}px,0) scale(${size/18})` };
       }};
-      const reveal = (node: HTMLElement | null, from: number, to: number): Track[] =>
-        node ? [{ node, sample: p => ({ opacity: ramp(from,to,p) }) }] : [];
-      tracks = [
-        backTrack, cardTrack, iconTrack, ...reveal(panel,.61,.88),
-        ...reveal(title,.62,.86), ...reveal(actions,.70,.96), ...reveal(reading,.70,.95), ...reveal(tools,.72,.98),
+      // Fade the finished viewer as one surface. Fading its scrolling content
+      // and video wrapper again can flash nested composited layers on phones.
+      tracks = [backTrack, cardTrack, iconTrack,
+        { node: panel, sample: p => ({ opacity: ramp(.64, .94, p) }) },
       ];
     }
 
@@ -176,9 +169,12 @@ export function useLyricsMotion(options: MotionOptions) {
         // rather than compositing the iframe while the rest of the viewer is moving.
         if (panel?.hasAttribute('data-lyrics-video-hold')) {
           revealFrame = requestAnimationFrame(() => {
-            revealNext = requestAnimationFrame(() => panel.removeAttribute('data-lyrics-video-hold'));
+            revealNext = requestAnimationFrame(() => {
+              panel.removeAttribute('data-lyrics-video-hold');
+              videoSettled = true;
+            });
           });
-        }
+        } else videoSettled = true;
       } else {
         // Cancelling a filled WAAPI track restores its starting inline frame.
         // Hold the closed frame until React removes the portal, even if commit is late.
@@ -233,7 +229,6 @@ export function useLyricsMotion(options: MotionOptions) {
     }
     window.addEventListener('resize', resize);
     reduced?.addEventListener?.('change', changePreference);
-    play(goal);
 
     return () => {
       stop();
@@ -246,10 +241,22 @@ export function useLyricsMotion(options: MotionOptions) {
       if (driver.current === controller) driver.current = null;
       restoreVisuals();
     };
+  }, [enabled, source, overlay, modal]);
+
+  // Reversing an in-flight transition does not tear down the controller or
+  // release its geometry/video hold. Start the next run at the painted frame.
+  useLayoutEffect(() => {
+    const target = open ? 1 : 0;
+    if (driver.current) driver.current.play(target);
+    else {
+      progress.current = target;
+      if (!open) latest.current.onExited();
+    }
   }, [open, enabled, source, overlay, modal]);
 
   function startDrag(event: ReactPointerEvent<HTMLElement>) {
-    if (!open || !driver.current || progress.current !== 1 || event.button !== 0 || !event.isPrimary) return;
+    if (!open || !driver.current || progress.current !== 1 || event.button !== 0 || !event.isPrimary ||
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     if (event.target instanceof Element && event.target.closest('button, a, input, select, textarea')) return;
     drag.current = { id: event.pointerId, top: event.clientY, time: event.timeStamp, dy: 0 };
     event.currentTarget.setPointerCapture?.(event.pointerId);
