@@ -192,7 +192,18 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   }));
   const [settingsError, setSettingsError] = useState(initialSettings.error);
   const [toolsOpen, setToolsOpen] = useState(false);
-  const toolsBack = useBackPanel(toolsOpen, setToolsOpen, !getEditor);
+  const toolsClosing = useRef(false);
+  const toolsBack = useBackPanel(toolsOpen, next => {
+    toolsClosing.current = false;
+    setToolsOpen(next);
+  }, !getEditor);
+  function hideTools() {
+    // history.back() can commit on another frame. Repeated taps or Back key
+    // repeats must not pop the viewer while the drawer is still closing.
+    if (!toolsOpen || toolsClosing.current) return;
+    toolsClosing.current = true;
+    toolsBack.hide();
+  }
   const toolsEdge = useRef<HTMLButtonElement>(null);
   const toolsClose = useRef<HTMLButtonElement>(null);
   const lastToolsOpen = useRef(false);
@@ -202,8 +213,8 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
     else if (lastToolsOpen.current && open) toolsEdge.current?.focus({ preventScroll: true });
     lastToolsOpen.current = isToolsOpen;
   }, [isToolsOpen, open]);
-  const toolsState = useRef({ open: isToolsOpen, close: toolsBack.hide });
-  toolsState.current = { open: isToolsOpen, close: toolsBack.hide };
+  const toolsState = useRef({ open: isToolsOpen, close: hideTools });
+  toolsState.current = { open: isToolsOpen, close: hideTools };
   useEffect(() => {
     if (desktop && toolsOpen) toolsState.current.close();
   }, [desktop, toolsOpen]);
@@ -447,7 +458,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   function toggleScroll() {
     const area = scrollArea();
     if (!playing && area && area.scrollTop >= area.scrollHeight - area.clientHeight - 1) area.scrollTop = 0;
-    if (!desktop && !playing) toolsBack.hide();
+    if (!desktop && !playing) hideTools();
     setPlaying(p => !p);
   }
   function toStart() { setPlaying(false); const area = scrollArea(); if (area) area.scrollTop = 0; }
@@ -607,7 +618,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
           <input id="lyrics-mobile-speed" aria-label="Velocidad de desplazamiento" type="range" min="12" max="60" step="2"
             value={speed} onChange={event => saveSettings({ speed: Number(event.target.value) })} />
         </div>}
-        <LyricsReadingActions playing={playing} toggle={toggleScroll} toStart={() => { toStart(); toolsBack.hide(); }} />
+        <LyricsReadingActions playing={playing} toggle={toggleScroll} toStart={() => { toStart(); hideTools(); }} />
       </>}
     </LyricsToolCard>
   </>;
@@ -755,7 +766,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
           {karaokeBar}
         </aside>}
       </div>
-      {!desktop && <LyricsToolsPanel open={isToolsOpen} close={toolsBack.hide} closeRef={toolsClose}>
+      {!desktop && <LyricsToolsPanel open={isToolsOpen} close={hideTools} closeRef={toolsClose}>
         {mobileControls}
       </LyricsToolsPanel>}
     </div>

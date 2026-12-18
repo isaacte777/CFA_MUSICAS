@@ -9,6 +9,8 @@
   width:min(100%, max(46dvh, 238px));
   width:min(100%, max(46svh, 238px)); height:auto; aspect-ratio:16/9; margin-inline:auto;
 }
+/* The same video surface continues playing underneath the sliding layer. */
+.lyrics-mobile .lyrics-video { isolation:isolate; contain:paint; transform:translateZ(0); }
 .lyrics-mobile .song-video-control { min-width:40px; min-height:40px; }
 .musician-viewer.lyrics-mobile .lyrics-body {
   position:relative; display:flex; flex-direction:column; flex:1; min-height:0; overflow:hidden;
@@ -30,17 +32,21 @@
 .lyrics-tools-edge:focus-visible { outline:2px solid var(--song-go); outline-offset:-4px; }
 .lyrics-tools-shade {
   position:absolute; inset:0; z-index:4; border:0; padding:0; background:color-mix(in srgb, var(--ink) 32%, transparent);
-  opacity:0; pointer-events:none; transition:opacity .2s ease;
+  opacity:0; pointer-events:none; will-change:opacity; transition:opacity .18s ease;
 }
 .lyrics-mobile[data-mobile-tools-open] .lyrics-tools-shade { opacity:1; pointer-events:auto; }
 .lyrics-tools-drawer {
   position:absolute; inset:0 auto 0 0; z-index:5; width:min(337px,91%); box-sizing:border-box;
   border-radius:0 18px 18px 0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
-  background:var(--paper); color:var(--ink); padding:0 12px 12px; visibility:hidden; transform:translateX(-102%);
-  transition:transform .22s cubic-bezier(.2,.7,.2,1), visibility 0s linear .22s;
+  /* Keep a single painted layer offscreen even when closed. Toggling visibility
+     or the shadow at the same time as transform can rebuild the layer mid-slide. */
+  background:var(--paper); color:var(--ink); padding:0 12px 12px; pointer-events:none;
+  transform:translate3d(calc(-100% - 44px),0,0); will-change:transform;
+  box-shadow:8px 0 25px #17262822;
+  transition:transform .22s cubic-bezier(.2,.7,.2,1);
 }
 .lyrics-mobile[data-mobile-tools-open] .lyrics-tools-drawer {
-  visibility:visible; transform:translateX(0); transition-delay:0s; box-shadow:8px 0 25px #17262822;
+  pointer-events:auto; transform:translate3d(0,0,0);
 }
 .lyrics-tools-drawer-head {
   position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:8px;
