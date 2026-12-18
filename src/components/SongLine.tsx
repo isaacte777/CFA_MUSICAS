@@ -16,8 +16,9 @@ function highlight(text: string, column: number, position: Position) {
 
 // Keep the rest of the sheet and its interactive diagrams stable as the word changes.
 export const SongLine = memo(function SongLine({ line, index, position, chordShift, semitones, preferFlats,
-  instrument, boundary, selectedChord, setSelectedChord }: {
+  instrument, boundary, selectedChord, setSelectedChord, readingSection }: {
   line: LyricsLine;
+  readingSection?: boolean;
   index: number;
   position: Position;
   chordShift: number;
@@ -32,9 +33,9 @@ export const SongLine = memo(function SongLine({ line, index, position, chordShi
   const first = line.chords[0]?.column ?? 0;
   if (!segments.length) {
     const text = transposeKeyLine(line.text, semitones, preferFlats);
-    return <div className="chord-prose" aria-current={position ? 'true' : undefined}>{highlight(text, 0, position) || '\u00a0'}</div>;
+    return <div className="chord-prose" data-reading-line={index} data-reading-section={readingSection || undefined} data-reading-gap={!text.trim() || undefined} aria-current={position ? 'true' : undefined}>{highlight(text, 0, position) || '\u00a0'}</div>;
   }
-  return <div className="chord-line" aria-current={position ? 'true' : undefined}>
+  return <div className="chord-line" data-reading-line={index} aria-current={position ? 'true' : undefined}>
     {first > 0 && <span className="chord-segment">
       <span className="chord-symbol">{line.text.slice(0, first)}</span>
       <span>{highlight((line.verse ?? '').slice(0, first), 0, position)}</span>

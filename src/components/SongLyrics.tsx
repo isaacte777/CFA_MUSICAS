@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type TouchEvent as ReactTouchEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type TouchEvent as ReactTouchEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useOnline } from '@/hooks/use-online';
 import {
@@ -11,6 +11,8 @@ import {
   Guitar,
   Minus,
   Music2,
+  Maximize2,
+  Minimize2,
   Pause,
   Pencil,
   Play,
@@ -48,6 +50,22 @@ import { buildDrumLyricsView } from '@/lib/drum-tablature';
 import '@/song-transposition.css';
 import '@/components/musician-tools.css';
 import '@/components/chord-diagram.css';
+import '@/components/lyrics-desktop.css';
+
+const desktopQuery = '(min-width: 960px)';
+function desktopSnapshot() {
+  return typeof window !== 'undefined' && Boolean(window.matchMedia?.(desktopQuery).matches);
+}
+function subscribeToDesktop(change: () => void) {
+  const media = window.matchMedia?.(desktopQuery);
+  media?.addEventListener?.('change', change);
+  return () => media?.removeEventListener?.('change', change);
+}
+function sectionName(text: string) {
+  const label = text.trim().match(/^\[([^\]]+)\](?:\s|$)/)?.[1]?.trim() || '';
+  return /^[A-G](?:[#b])?(?:m|maj|sus|add|dim|aug|\d)*$/.test(label) ? '' : label;
+}
+
 
 type SongViewerSettings = {
   semitones: number;
@@ -126,6 +144,10 @@ export function SongLyricsButton({ song, songs, songIndex, ...access }: EditAcce
 
 function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEditor }: EditAccess & { song: ViewerSong; songs: ViewerSong[]; initialIndex: number; onClose: () => void }) {
   const online = useOnline();
+  const desktop = useSyncExternalStore(subscribeToDesktop, desktopSnapshot, () => false);
+  const [rehearsal, setRehearsal] = useState(false);
+  const rehearsalAnchor = useRef<{ node: HTMLElement; offset: number } | null>(null);
+  const expandedReading = desktop && rehearsal;
   // Catalog edits can change the sort order. Service songs keep their position in the list.
   const [selection, setSelection] = useState(() => {
     const index = songs[initialIndex] ? initialIndex : 0;
@@ -214,6 +236,10 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   const isDrums = instrument === 'drums';
   const sheet = useMemo(() => karaokeSheet(lyrics), [lyrics]);
   const { lines } = sheet;
+  const sections = useMemo(() => lines.flatMap((line, index) => {
+    const label = !line.chords.length && sectionName(line.text);
+    return label ? [{ index, label }] : [];
+  }), [lines]);
   const hasChords = lines.some(line => line.chords.length > 0);
   const canFollow = Boolean(online && video && !isDrums && (sheet.phrases.length || sheet.authored.length));
   const karaoke = playing && canFollow && followVideo;
@@ -279,7 +305,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
     area.scrollTo?.({ top: Math.max(0, top - (area.clientHeight - row.offsetHeight) * 0.38), behavior: reduced ? 'instant' : 'smooth' });
     const sheetElement = row.closest('.chord-sheet');
     if (sheetElement) sheetElement.scrollLeft = 0;
-  }, [karaoke, position?.line, fontSize, toolsOpen]);
+  }, [karaoke, position?.line, fontSize, toolsOpen, expandedReading]);
 
   useEffect(() => {
     const word = textRef.current?.querySelector('mark');
@@ -344,6 +370,26 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
     selectSong(songIndex + (dx < 0 ? 1 : -1));
   }
 
+  function toggleRehearsal() {
+    const area = textRef.current;
+    if (area && area.scrollTop > 0) {
+      const top = area.getBoundingClientRect().top;
+      const node = Array.from(area.querySelectorAll<HTMLElement>('[data-reading-line], .drum-sheet > *'))
+        .find(line => line.getBoundingClientRect().bottom > top + 1);
+      if (node) rehearsalAnchor.current = { node, offset: node.getBoundingClientRect().top - top };
+    }
+    setSelectedChord(null);
+    setRehearsal(value => !value);
+  }
+  useLayoutEffect(() => {
+    const anchor = rehearsalAnchor.current;
+    rehearsalAnchor.current = null;
+    const area = textRef.current;
+    if (anchor && area?.contains(anchor.node)) {
+      area.scrollTop += anchor.node.getBoundingClientRect().top - area.getBoundingClientRect().top - anchor.offset;
+    }
+  }, [expandedReading]);
+
   function scrollArea() { return textRef.current; }
   function toStart() { setPlaying(false); const area = scrollArea(); if (area) area.scrollTop = 0; }
 
@@ -376,40 +422,11 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
     </div>;
   }
 
-  return <div className="overlay lyrics-overlay" onClick={e => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }}>
-    <div ref={ref} className={`lyrics-modal musician-viewer ${link ? '' : 'no-video'}`} role="dialog" aria-modal="true" aria-labelledby="lyrics-title">
-      <header className="lyrics-head">
-        <div className="lyrics-heading">
-          <span className="lyrics-eyebrow"><Music2 className="icon" />{isDrums ? 'Letra y tablatura' : 'Letra y acordes'}</span>
-          <div className="lyrics-title-row">
-            {songs.length > 1 && <Button variant="source" size="source" type="button" className="lyrics-nav-button" aria-label="Canción anterior" title="Canción anterior" disabled={songIndex === 0} onClick={() => selectSong(songIndex - 1)}><ChevronLeft className="icon" /></Button>}
-            <div className="lyrics-title-copy">
-              <h2 id="lyrics-title">{song.name}</h2>
-              {song.source && <p className="lyrics-artist">{song.source}</p>}
-            </div>
-            {songs.length > 1 && <Button variant="source" size="source" type="button" className="lyrics-nav-button" aria-label="Siguiente canción" title="Siguiente canción" disabled={songIndex === songs.length - 1} onClick={() => selectSong(songIndex + 1)}><ChevronRight className="icon" /></Button>}
-          </div>
-        </div>
-        <div className="lyrics-head-actions">
-          {editor && <Button ref={pencil} variant="source" size="source" type="button" className="lyrics-close lyrics-edit" aria-label={`Editar canción ${song.name}`} title="Editar canción" onClick={() => {
-            setPlaying(false);
-            clock.current = { playing: false, currentTime: 0 };
-            setYoutubePlayback(clock.current);
-            setEdit({ song, editor });
-          }}><Pencil className="icon" /></Button>}
-          <Button variant="source" size="source" type="button" className="lyrics-close" aria-label="Cerrar letra" onClick={onClose}><X className="icon" /></Button>
-        </div>
-      </header>
-      {settingsError && <p className="lyrics-settings-feedback" role="status">{settingsError}</p>}
-
-      <Collapsible className="musician-tools" open={toolsOpen} onOpenChange={setToolsOpen}>
-        <CollapsibleTrigger asChild>
-          <Button variant="source" size="source" type="button" className="musician-tools-trigger">
-            <SlidersHorizontal /><span>Herramientas</span><ChevronDown className="musician-tools-chevron" />
-          </Button>
-        </CollapsibleTrigger>
-        <CollapsibleContent className="musician-tools-content">
+  const previousSong = songs.length > 1 && <Button variant="source" size="source" type="button" className="lyrics-nav-button" aria-label="Canción anterior" title="Canción anterior" disabled={songIndex === 0} onClick={() => selectSong(songIndex - 1)}><ChevronLeft className="icon" /></Button>;
+  const nextSong = songs.length > 1 && <Button variant="source" size="source" type="button" className="lyrics-nav-button" aria-label="Siguiente canción" title="Siguiente canción" disabled={songIndex === songs.length - 1} onClick={() => selectSong(songIndex + 1)}><ChevronRight className="icon" /></Button>;
+  const controls = <>
       <section className="musician-toolbar" aria-label="Ajustes de interpretación">
+        {desktop && <h3 className="lyrics-tool-title">Interpretación</h3>}
         <div className="musician-controls">
           <div className="musician-control-group musician-instrument-control">
             <label className="musician-control-label" htmlFor="musician-instrument"><Music2 className="icon" />Instrumento</label>
@@ -457,11 +474,12 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
           <span className={activeCapo ? 'has-capo' : ''}><Music2 className="icon" />{activeCapo ? `Capo ${activeCapo} · ` : ''}Acordes en <strong>{playingKey || '—'}</strong></span>
         </output>}
       </section>
-      {hasReadingContent && <div className="musician-scrollbar">
+      {hasReadingContent && <section className="musician-scrollbar" aria-label="Seguimiento de lectura">
+        {desktop && <h3 className="lyrics-tool-title">Seguimiento</h3>}
         <Button variant="source" size="source" type="button" className={`musician-scroll-toggle ${playing ? 'is-playing' : ''}`} aria-label={playing ? 'Pausar desplazamiento' : 'Iniciar desplazamiento'} aria-pressed={playing} onClick={() => {
           const area = scrollArea();
           if (!playing && area && area.scrollTop >= area.scrollHeight - area.clientHeight - 1) area.scrollTop = 0;
-          if (!playing && canFollow && followVideo) setToolsOpen(false);
+          if (!desktop && !playing && canFollow && followVideo) setToolsOpen(false);
           setPlaying(p => !p);
         }}>
           {playing ? <Pause /> : <Play />}<span>{playing ? 'Pausar' : 'Auto-scroll'}</span>
@@ -475,14 +493,11 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
           <input aria-label="Velocidad de desplazamiento" type="range" min="12" max="60" step="2" value={speed} onChange={e => saveSettings({ speed: Number(e.target.value) })} />
         </label>}
         <Button variant="source" size="source" type="button" className="musician-start" aria-label="Volver al inicio" title="Volver al inicio" onClick={toStart}><ArrowUp /><span>Inicio</span></Button>
-      </div>}
-        </CollapsibleContent>
-      </Collapsible>
-      {karaoke && video && <KaraokeBar key={video} sheet={sheet} clock={clock} video={video} name={song.name} artist={song.source}
-        onPosition={setPosition} onPause={() => setPlaying(false)} />}
-
-      <div className="lyrics-body" ref={bodyRef} onWheel={() => setPlaying(false)} onTouchStart={onLyricsTouchStart} onTouchEnd={onLyricsTouchEnd} onTouchCancel={() => { swipeStart.current = null; }}>
-        {link && <div className="lyrics-media">
+      </section>}
+  </>;
+  const karaokeBar = karaoke && video && <KaraokeBar key={video} sheet={sheet} clock={clock} video={video} name={song.name} artist={song.source}
+        onPosition={setPosition} onPause={() => setPlaying(false)} />;
+  const media = link && <div className="lyrics-media" hidden={expandedReading}>
           {!online
             ? <p className="lyrics-novideo" role="status">{video ? 'El video de YouTube necesita internet.' : 'El enlace necesita internet.'}</p>
             : video
@@ -496,8 +511,66 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
             {song.note && <span className="lyrics-chip"><strong>Nota</strong>{song.note}</span>}
             {online && <a className="lyrics-open" href={link} target="_blank" rel="noopener noreferrer"><ExternalLink className="icon" />{video ? 'Abrir en YouTube' : 'Abrir enlace'}</a>}
           </div>
-        </div>}
+        </div>;
+
+  return <div className="overlay lyrics-overlay" onClick={e => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }}>
+    <div ref={ref} className={`lyrics-modal musician-viewer ${link ? '' : 'no-video'}${desktop ? ' lyrics-desktop' : ''}${expandedReading ? ' lyrics-rehearsal' : ''}`} role="dialog" aria-modal="true" aria-labelledby="lyrics-title">
+      <header className="lyrics-head">
+        <div className="lyrics-heading">
+          <span className="lyrics-eyebrow"><Music2 className="icon" />{isDrums ? 'Letra y tablatura' : 'Letra y acordes'}</span>
+          <div className="lyrics-title-row">
+            {!desktop && previousSong}
+            <div className="lyrics-title-copy">
+              <h2 id="lyrics-title">{song.name}</h2>
+              {song.source && <p className="lyrics-artist">{song.source}</p>}
+            </div>
+            {!desktop && nextSong}
+          </div>
+        </div>
+        <div className="lyrics-head-actions">
+          {desktop && songs.length > 1 && <div className="lyrics-playlist-nav" aria-label="Navegación de canciones">
+            {previousSong}<span>{songIndex + 1} / {songs.length}</span>{nextSong}
+          </div>}
+          {desktop && <Button variant="source" size="source" type="button" className="lyrics-rehearsal-toggle" aria-pressed={expandedReading} onClick={toggleRehearsal}>
+            {expandedReading ? <Minimize2 className="icon" /> : <Maximize2 className="icon" />}
+            <span>{expandedReading ? 'Salir de ensayo' : 'Modo ensayo'}</span>
+          </Button>}
+          {editor && <Button ref={pencil} variant="source" size="source" type="button" className="lyrics-close lyrics-edit" aria-label={`Editar canción ${song.name}`} title="Editar canción" onClick={() => {
+            setPlaying(false);
+            clock.current = { playing: false, currentTime: 0 };
+            setYoutubePlayback(clock.current);
+            setEdit({ song, editor });
+          }}><Pencil className="icon" /></Button>}
+          <Button variant="source" size="source" type="button" className="lyrics-close" aria-label="Cerrar letra" onClick={onClose}><X className="icon" /></Button>
+        </div>
+      </header>
+      {settingsError && <p className="lyrics-settings-feedback" role="status">{settingsError}</p>}
+
+      {!desktop && <Collapsible className="musician-tools" open={toolsOpen} onOpenChange={setToolsOpen}>
+        <CollapsibleTrigger asChild>
+          <Button variant="source" size="source" type="button" className="musician-tools-trigger">
+            <SlidersHorizontal /><span>Herramientas</span><ChevronDown className="musician-tools-chevron" />
+          </Button>
+        </CollapsibleTrigger>
+        <CollapsibleContent className="musician-tools-content">{controls}</CollapsibleContent>
+      </Collapsible>}
+      {!desktop && karaokeBar}
+
+      <div className="lyrics-body" ref={bodyRef} onWheel={event => { if (!desktop || textRef.current?.contains(event.target as Node)) setPlaying(false); }} onTouchStart={onLyricsTouchStart} onTouchEnd={onLyricsTouchEnd} onTouchCancel={() => { swipeStart.current = null; }}>
+        {!desktop && media}
         <div className="lyrics-text-wrap" ref={textRef} data-font-size={fontSize} onScroll={() => setSelectedChord(null)}>
+          {desktop && <div className="lyrics-reading-head">
+            <h3>{isDrums ? 'Letra y tablatura' : 'Letra y acordes'}</h3>
+            {!isDrums && sections.length > 0 && <nav aria-label="Secciones de la canción">
+              {sections.map(({ index, label }) => <button type="button" key={index} onClick={() => {
+                setPlaying(false);
+                setSelectedChord(null);
+                const area = textRef.current;
+                const section = area?.querySelector<HTMLElement>(`[data-reading-line="${index}"]`);
+                if (area && section) area.scrollTop += section.getBoundingClientRect().top - area.getBoundingClientRect().top - 12;
+              }}>{label}</button>)}
+            </nav>}
+          </div>}
           {isDrums ? (
             (drumView && drumView.blocks.length > 0) || drumPdfLinks || songsterrTabUrl ? (
               <div className="drum-sheet">
@@ -554,16 +627,19 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
               <div className="lyrics-empty"><span className="lyrics-empty-icon"><ScrollText className="icon" /></span><strong>Aún no se agregó letra ni tablatura de esta canción</strong><span>Cuando un administrador la cargue, va a aparecer aquí.</span></div>
             )
           ) : lyrics
-            ? hasChords || karaoke || sheet.authored.length ? <div className={hasChords ? 'chord-sheet' : 'lyrics-text'}>{lines.map((line, i) =>
-              <SongLine key={i} index={i} line={line} position={karaoke && position?.line === i ? position : null}
+            ? hasChords || karaoke || sheet.authored.length || (desktop && sections.length > 0) ? <div className={hasChords ? 'chord-sheet' : 'lyrics-text'}>{lines.map((line, i) =>
+              <SongLine key={i} index={i} line={line} readingSection={desktop && !line.chords.length && Boolean(sectionName(line.text))} position={karaoke && position?.line === i ? position : null}
                 chordShift={chordShift} semitones={semitones} preferFlats={preferFlats} instrument={instrument}
                 boundary={textRef.current} selectedChord={selectedChord} setSelectedChord={setSelectedChord} />
             )}</div> : <p className="lyrics-text">{lyrics}</p>
             : <div className="lyrics-empty"><span className="lyrics-empty-icon"><ScrollText className="icon" /></span><strong>Aún no se agregó la letra de esta canción</strong><span>Cuando un administrador la cargue, va a aparecer aquí.</span></div>}
         </div>
+        {desktop && <aside className="lyrics-desktop-side" aria-label="Video y herramientas">
+          {media}
+          {controls}
+          {karaokeBar}
+        </aside>}
       </div>
-
-
     </div>
   </div>;
 }
