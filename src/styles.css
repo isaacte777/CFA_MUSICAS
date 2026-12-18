@@ -2798,9 +2798,8 @@ button > svg.weekend-halo {
 @keyframes cfaSlideDown { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
 
 .app-header { animation: cfaSlideDown 0.7s var(--ease-elegant) both; }
-.sub-bar { animation: cfaSlideDown 0.7s 0.08s var(--ease-elegant) both; }
+/* Keep the calendar strip flush with the sticky header from the first paint. */
 .tab-panel.active { animation: cfaRise 0.55s var(--ease-elegant) both; }
-.period-label { animation: cfaFade 0.45s var(--ease-elegant) both; }
 
 .cal-cell, .m-day, .month-item, .year-day { animation: cfaRise 0.5s var(--ease-elegant) both; }
 .cal-cell:nth-child(2), .m-day:nth-child(2), .month-item:nth-child(2), .year-day:nth-child(2) { animation-delay: 0.04s; }
@@ -2856,8 +2855,7 @@ button > svg.weekend-halo {
 /* Cambio de mes: transición suave */
 @keyframes cfaMonthIn { from { opacity: 0; transform: translateY(10px) scale(0.985); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 .tab-panel.active { animation: cfaMonthIn 0.6s var(--ease-elegant) both; }
-.period-label { animation: cfaMonthIn 0.5s var(--ease-elegant) both; }
-@media print, (prefers-reduced-motion: reduce) { .tab-panel.active, .period-label { animation: none !important; } }
+@media print, (prefers-reduced-motion: reduce) { .tab-panel.active { animation: none !important; } }
 
 /* Link "Escuchar" de cada canción */
 :root { --song-go: oklch(0.45 0 0); }
