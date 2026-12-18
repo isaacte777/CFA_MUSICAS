@@ -392,7 +392,7 @@
     color: var(--header-foreground);
   }
   .header-inner:has(.section-dock) .header-tools .message-btn:hover { background: var(--header-hover); }
-  .app-header:has(.section-dock) + .sub-bar {
+  .app-header:has(.section-dock) + .cfa-holiday-anchor + .sub-bar {
     background: var(--paper);
     & .sub-bar-inner { padding-block: 8px; }
     & .period-label { min-width: 182px; }

@@ -1,45 +1,44 @@
 @media screen {
-  .app-header.cfa-holiday-header {
+  /* Paint independently of the sticky black header. No height is added to the page. */
+  .cfa-holiday-anchor {
     --cfa-holiday-depth: 30px;
+    position: relative;
+    z-index: 2;
+    display: block;
+    block-size: 0;
+    pointer-events: none;
   }
 
   .cfa-holiday-lights {
     position: absolute;
     display: block;
     inset-inline: 0;
-    inset-block-start: calc(100% + 1px);
+    inset-block-start: 0;
     block-size: var(--cfa-holiday-depth);
     pointer-events: none;
-    /* The decorative overlay never reserves room or covers the calendar background. */
-    background: transparent;
   }
 
   .cfa-holiday-lights svg {
-    position: absolute;
     display: block;
-    inset: -8px 0 auto;
     width: 100%;
-    height: calc(100% + 8px);
-    /* Hide the roots so the disconnected cables appear tucked behind the header. */
-    clip-path: inset(8px 0 0);
+    height: 100%;
   }
 
-  .cfa-holiday-shine {
-    opacity: .9;
+  .cfa-holiday-shine { opacity: .9; }
+}
+
+@media screen and (max-width: 640px) {
+  .cfa-holiday-anchor { --cfa-holiday-depth: 25px; }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .cfa-holiday-lights[data-twinkle] .cfa-holiday-shine {
     animation: cfa-holiday-twinkle var(--bulb-period) ease-in-out var(--bulb-delay) infinite;
   }
 }
 
-@media screen and (max-width: 640px) {
-  .app-header.cfa-holiday-header { --cfa-holiday-depth: 25px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cfa-holiday-shine { animation: none; }
-}
-
 @media print {
-  .cfa-holiday-lights { display: none; }
+  .cfa-holiday-anchor { display: none; }
 }
 
 @keyframes cfa-holiday-twinkle {

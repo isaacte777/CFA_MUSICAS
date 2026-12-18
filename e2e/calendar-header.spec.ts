@@ -2,6 +2,9 @@ import { expect, test } from '@playwright/test';
 
 for (const viewport of [{ width: 1920, height: 960 }, { width: 390, height: 820 }]) {
   test(`the calendar header does not shift or flash on reload at ${viewport.width}px`, async ({ page }) => {
+    await page.route('https://cfa-test.invalid/**', route =>
+      route.fulfill({ json: route.request().url().includes('/rpc/') ? null : [] }),
+    );
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.addInitScript(() => {
@@ -40,7 +43,18 @@ for (const viewport of [{ width: 1920, height: 960 }, { width: 390, height: 820 
       expect(sample.label).toBe('1');
     }
 
-    await expect(page.locator('.cfa-holiday-lights svg')).toBeVisible();
+    const anchor = page.locator('header.cfa-holiday-header + .cfa-holiday-anchor');
+    await expect(anchor.locator('.cfa-holiday-lights svg')).toBeVisible();
+    await expect(page.locator('header .cfa-holiday-lights')).toHaveCount(0);
+    const decoration = await anchor.evaluate(el => {
+      const svg = el.querySelector('svg')!;
+      return {
+        height: el.getBoundingClientRect().height,
+        clipPath: getComputedStyle(svg).clipPath,
+        background: getComputedStyle(el).backgroundColor,
+      };
+    });
+    expect(decoration).toEqual({ height: 0, clipPath: 'none', background: 'rgba(0, 0, 0, 0)' });
     const month = await page.locator('.period-month').textContent();
     await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
     await expect(page.locator('.period-month')).not.toHaveText(month ?? '');

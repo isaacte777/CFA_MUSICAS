@@ -333,7 +333,8 @@ function Index() {
       >
         <ChevronDown className="icon" aria-hidden="true" />
       </SourceButton>}
-    </div><HolidayLights /></header>
+    </div></header>
+    <HolidayLights />
     {(tab === 'calendar' || tab === 'year') && <div className="sub-bar"><div className="sub-bar-inner"><div className="period-nav">
       <SourceButton className="arrow-btn" aria-label="Anterior" onClick={() => move(-1)}><ChevronLeft className="icon" /></SourceButton>
       <div key={`${period.year}-${period.month}`} className="period-label">{tab !== 'year' && <span className="period-month">{MONTHS[period.month]}</span>}<span className="period-year">{period.year}</span></div>

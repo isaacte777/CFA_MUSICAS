@@ -33,8 +33,10 @@ describe('HolidayLights', () => {
       height = h;
       const { container } = render(<HolidayLights />);
       expect(container.querySelector('.cfa-holiday-lights')).toHaveAttribute('aria-hidden', 'true');
-      expect(container.querySelector('svg')).toHaveAttribute('viewBox', `0 0 ${w} ${h + 8}`);
+      expect(container.querySelector('svg')).toHaveAttribute('viewBox', `0 8 ${w} ${h}`);
       expect(container.querySelector('svg')).toHaveAttribute('focusable', 'false');
+      expect(container.querySelector('svg')).toHaveAttribute('overflow', 'hidden');
+      expect(container.querySelector('.cfa-holiday-anchor > .cfa-holiday-lights')).not.toBeNull();
       expect(container.querySelectorAll('.cfa-holiday-bulb')).toHaveLength(count);
       const positions = [...container.querySelectorAll('.cfa-holiday-bulb g[transform]')]
         .map(b => b.getAttribute('transform')!.match(/translate\(([^ ]+) ([^)]+)/)!.slice(1).map(Number));
@@ -56,7 +58,7 @@ describe('HolidayLights', () => {
     width = 844;
     height = 30;
     act(() => resize([], {} as ResizeObserver));
-    expect(container.querySelector('svg')).toHaveAttribute('viewBox', '0 0 844 38');
+    expect(container.querySelector('svg')).toHaveAttribute('viewBox', '0 8 844 30');
     expect(container.querySelectorAll('.cfa-holiday-bulb')).toHaveLength(10);
     unmount();
     expect(stop).toHaveBeenCalledOnce();

@@ -27,6 +27,7 @@ function layout(width: number, height: number) {
 export function HolidayLights() {
   const element = useRef<HTMLSpanElement>(null);
   const glowId = `cfa-holiday-halo-${useId().replace(/[^\w-]/g, '')}`;
+  const [twinkle, setTwinkle] = useState(false);
   const [size, setSize] = useState({ width: 0, height: 0 });
 
   useEffect(() => {
@@ -47,12 +48,25 @@ export function HolidayLights() {
     return () => window.removeEventListener('resize', resize);
   }, []);
 
+  useEffect(() => {
+    // Paint the stable header and decoration first, before compositing the glow.
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setTwinkle(true));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, []);
+
   const { width, height } = size;
   const geometry = width > 0 && height > OVERLAP ? layout(width, height) : null;
 
   return (
-    <span ref={element} className="cfa-holiday-lights" aria-hidden="true">
-      {geometry && <svg viewBox={`0 0 ${width} ${height}`} focusable="false">
+    <div className="cfa-holiday-anchor" aria-hidden="true">
+    <span ref={element} className="cfa-holiday-lights" data-twinkle={twinkle || undefined} aria-hidden="true">
+      {geometry && <svg viewBox={`0 ${OVERLAP} ${width} ${height - OVERLAP}`} overflow="hidden" focusable="false">
         <defs>
           <radialGradient id={glowId}>
             <stop offset="0" stopColor="#95B4BA" stopOpacity=".8" />
@@ -80,5 +94,6 @@ export function HolidayLights() {
         )}
       </svg>}
     </span>
+    </div>
   );
 }
