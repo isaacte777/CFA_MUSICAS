@@ -93,6 +93,26 @@ describe('Repertorio compacto', () => {
     fireEvent.click(screen.getByRole('button',{name:'Siguiente canción'}));
     expect(screen.getByRole('dialog',{name:'Admirable'})).toBeInTheDocument();
   });
+  it('preserves applied filters after dismissing the mobile filter panel', () => {
+    setup();
+    const button = screen.getByRole('button', {name:'Filtros'});
+    const panel = screen.getByRole('region', {name:'Filtros y orden'});
+    expect(panel).toHaveAttribute('data-expanded', 'false');
+    fireEvent.click(button);
+    expect(panel).toHaveAttribute('data-expanded', 'true');
+    fireEvent.click(within(panel).getByRole('button', {name:'Con letra'}));
+    expect(button).toHaveAccessibleName('Filtros: Con letra');
+    expect(button).toHaveAttribute('data-active', 'true');
+    within(panel).getByRole('button', {name:'Con letra'}).focus();
+    fireEvent.keyDown(panel, {key:'Escape'});
+    expect(button).toHaveFocus();
+    expect(panel).toHaveAttribute('data-expanded', 'false');
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    fireEvent.click(button);
+    fireEvent.pointerDown(screen.getByRole('searchbox'));
+    expect(panel).toHaveAttribute('data-expanded', 'false');
+  });
+
   it('opens the catalogue explanation on demand and closes on Escape or an outside click', () => {
     setup();
     const button = screen.getByRole('button', { name: 'Sobre el catálogo' });

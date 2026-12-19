@@ -13,7 +13,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { songLink, youtubeId } from '@/lib/cfa-data';
-import { ArrowLeft, ArrowDownUp, Download, ExternalLink, Info, Library, LockKeyhole, Music2, Pencil, Play, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, ArrowDownUp, Download, ExternalLink, Info, Library, LockKeyhole, Music2, Pencil, Play, Plus, Search, SlidersHorizontal, Trash2, Upload, X } from 'lucide-react';
 import {
   matchesSongSearch,
   songKey,
@@ -273,7 +273,7 @@ export function RepertorioNav({ compact = false, tab, songs, people, onTab }: {
   </div>;
 }
 
-function CatalogInfo() {
+function useCatalogDisclosure() {
   const [open, setOpen] = useState(false);
   const popoverId = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -297,8 +297,13 @@ function CatalogInfo() {
     };
   }, [open]);
 
+  return { open, setOpen, popoverId, root, button };
+}
+
+function CatalogInfo() {
+  const { open, setOpen, popoverId, root, button } = useCatalogDisclosure();
   return <div className="rep-catalog-info" ref={root}>
-    <button ref={button} type="button" className="rep-catalog-info-trigger" aria-expanded={open} aria-controls={popoverId} onClick={() => setOpen(value => !value)}>
+    <button ref={button} type="button" className="rep-catalog-info-trigger" aria-label="Sobre el catálogo" aria-expanded={open} aria-controls={popoverId} onClick={() => setOpen(value => !value)}>
       <Info className="icon" aria-hidden="true" /><span>Sobre el catálogo</span>
     </button>
     <div id={popoverId} className="rep-catalog-info-popover" role="region" aria-label="Información del catálogo" hidden={!open}>
@@ -344,6 +349,7 @@ export function SongsTab({
   const songFormRef = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState<'all' | 'lyrics' | 'video'>('all');
   const [reversed, setReversed] = useState(false);
+  const filterPanel = useCatalogDisclosure();
   const [section, setSection] = useState<RepertoireSection | 'all'>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const results = useMemo(() => {
@@ -390,18 +396,28 @@ export function SongsTab({
         <div className="rep-catalog-toolbar">
           <div className="repertorio-search">
             <Search className="icon" />
-            <input type="search" value={query} onChange={e => onQuery(e.target.value)} placeholder="Buscar canción, artista o voz…" aria-label="Buscar canción" />
+            <input type="search" value={query} onChange={e => onQuery(e.target.value)} placeholder="Buscar en canciones…" aria-label="Buscar canción" />
             {query && <Button variant="source" size="source" className="clear-btn" aria-label="Limpiar búsqueda" onClick={() => onQuery('')}><X className="icon" /></Button>}
           </div>
-          <div className="rep-catalog-toolbar-actions">
-            <div className="rep-catalog-filters" role="group" aria-label="Filtrar canciones">
-              {([['all', 'Todas'], ['lyrics', 'Con letra'], ['video', 'Con video']] as const).map(([value, label]) =>
-                <button type="button" key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}
-            </div>
-            <button type="button" className="rep-catalog-order" aria-label={reversed ? 'Ordenar de A a Z' : 'Ordenar de Z a A'} onClick={() => setReversed(value => !value)}>
-              <ArrowDownUp className="icon" aria-hidden="true" /><span>{reversed ? 'Z–A' : 'A–Z'}</span>
+          <div className="rep-catalog-toolbar-disclosure" ref={filterPanel.root}>
+            <button type="button" ref={filterPanel.button} className="rep-catalog-mobile-filters"
+              aria-expanded={filterPanel.open} aria-controls={filterPanel.popoverId}
+              aria-label={filter === 'all' ? 'Filtros' : `Filtros: ${filter === 'lyrics' ? 'Con letra' : 'Con video'}`}
+              data-active={filter !== 'all' || reversed || undefined}
+              onClick={() => filterPanel.setOpen(value => !value)}>
+              <SlidersHorizontal className="icon" aria-hidden="true" /><span>Filtros</span>
             </button>
-            {isAdmin && <Button variant="source" size="source" className="primary-btn rep-catalog-add" onClick={onAdd}><Plus className="icon" />Agregar canción</Button>}
+            <div className="rep-catalog-toolbar-actions" id={filterPanel.popoverId}
+              data-expanded={filterPanel.open} role="region" aria-label="Filtros y orden">
+              <div className="rep-catalog-filters" role="group" aria-label="Filtrar canciones">
+                {([['all', 'Todas'], ['lyrics', 'Con letra'], ['video', 'Con video']] as const).map(([value, label]) =>
+                  <button type="button" key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}
+              </div>
+              <button type="button" className="rep-catalog-order" aria-label={reversed ? 'Ordenar de A a Z' : 'Ordenar de Z a A'} onClick={() => setReversed(value => !value)}>
+                <ArrowDownUp className="icon" aria-hidden="true" /><span>{reversed ? 'Z–A' : 'A–Z'}</span>
+              </button>
+              {isAdmin && <Button variant="source" size="source" className="primary-btn rep-catalog-add" onClick={() => { filterPanel.setOpen(false); onAdd(); }}><Plus className="icon" />Agregar canción</Button>}
+            </div>
           </div>
         </div>
 
