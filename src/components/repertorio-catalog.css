@@ -92,3 +92,36 @@
   .rep-catalog-detail-link { color: var(--catalog-ink); background: var(--catalog-soft); }
   .rep-catalog-detail-actions .icon { width: 15px; height: 15px; }
 }
+
+/* The inline heading and tabs share one strip instead of repeating counts. */
+.rep-compact-header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  min-width: 0; gap: 4px 14px; padding: 4px 0 6px; margin-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, #95b4ba 44%, var(--paper));
+}
+.rep-compact-title { display: inline-flex; align-items: center; min-width: 0; gap: 8px; }
+.rep-compact-title > span {
+  display: grid; place-items: center; flex: 0 0 31px; width: 31px; height: 31px;
+  border-radius: 8px; color: #285762; background: color-mix(in srgb, #95b4ba 20%, var(--paper));
+}
+.rep-compact-title .icon { width: 17px; height: 17px; }
+.rep-compact-title h2 { margin: 0; font: 700 clamp(1.22rem, 2.2vw, 1.65rem)/1.13 var(--font-display, Georgia, serif); color: var(--ink); }
+.rep-compact-header .repertorio-tabs { flex: 0 1 auto; gap: 3px; background: transparent; border: 0; margin: 0; padding: 0; }
+.rep-compact-header .rep-tab { min-height: 44px; padding: 4px 10px; gap: 6px; font-size: 12px; }
+.rep-compact-header .rep-tab .icon { width: 13px; height: 13px; }
+.rep-compact-header .rep-count { padding-inline: 6px; }
+@media (max-width: 520px) {
+  .rep-compact-header { flex-direction: column; align-items: flex-start; padding-block: 2px 4px; }
+  .rep-compact-header .repertorio-tabs { width: 100%; }
+}
+
+@container rep-catalog (min-width: 800px) {
+  .rep-catalog-detail .song-lyrics-labeled.rep-catalog-detail-open {
+    box-sizing: border-box; width: 100%; min-width: 0; height: auto; min-height: 42px;
+    padding: 7px 10px; gap: 7px; border-radius: 9px; line-height: 1.25; white-space: normal;
+    background: var(--catalog-ink); color: #fff;
+  }
+  .rep-catalog-detail .song-lyrics-labeled.rep-catalog-detail-open:hover { background: #183f48; }
+  .rep-catalog-detail .song-lyrics-labeled.rep-catalog-detail-open .icon { flex: 0 0 15px; }
+  .rep-catalog-detail .song-lyrics-labeled.rep-catalog-detail-open > span { min-width: 0; overflow-wrap: anywhere; }
+}

@@ -159,19 +159,7 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
 
   return (
     <>
-      {inline && (
-        <div className="rep-inline-head">
-          <div className="rep-inline-icon"><Library className="icon" /></div>
-          <div className="rep-inline-text">
-            <h2>Repertorio</h2>
-            <p>Canciones con letra y acordes, y convocados del ministerio</p>
-          </div>
-          <div className="rep-inline-stats">
-            <span><strong>{songs.length}</strong> canciones</span>
-            <span><strong>{people.length + roles.length}</strong> convocados</span>
-          </div>
-        </div>
-      )}
+      {inline && <RepertorioNav compact tab={tab} songs={songs.length} people={people.length + roles.length} onTab={openRepertoireTab} />}
       {auth.isAdmin && <div className="library-backup-tools">
         <div>
           <strong>{auth.multiTenantReady ? 'Respaldo de la iglesia activa' : 'Respaldo del repertorio local'}</strong>
@@ -186,14 +174,7 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
         {backupFeedback && <p className={`library-backup-feedback ${backupFeedback.kind}`} role={backupFeedback.kind === 'error' ? 'alert' : 'status'}>{backupFeedback.message}</p>}
       </div>}
       {library.error && <p className="library-backup-feedback error" role="alert">{library.error instanceof Error ? library.error.message : 'No se pudo cargar el repertorio.'}</p>}
-      <div className="repertorio-tabs" role="tablist" aria-label="Secciones del repertorio">
-          <Button variant="source" size="source" className={`rep-tab ${tab === 'songs' ? 'active' : ''}`} role="tab" aria-selected={tab === 'songs'} onClick={() => openRepertoireTab('songs')}>
-                <Music2 className="icon" />Canciones <span className="rep-count">{songs.length}</span>
-              </Button>
-              <Button variant="source" size="source" className={`rep-tab ${tab === 'people' ? 'active' : ''}`} role="tab" aria-selected={tab === 'people'} onClick={() => openRepertoireTab('people')}>
-                <Library className="icon" />Convocados <span className="rep-count">{people.length + roles.length}</span>
-              </Button>
-            </div>
+      {!inline && <RepertorioNav tab={tab} songs={songs.length} people={people.length + roles.length} onTab={openRepertoireTab} />}
 
             {tab === 'songs' ? (
               <SongsTab
@@ -263,6 +244,29 @@ function Repertorio() {
       </main>
     </div>
   );
+}
+
+export function RepertorioNav({ compact = false, tab, songs, people, onTab }: {
+  compact?: boolean;
+  tab: Tab;
+  songs: number;
+  people: number;
+  onTab: (next: Tab) => void;
+}) {
+  const tabs = <div className="repertorio-tabs" role="tablist" aria-label="Secciones del repertorio">
+    <Button variant="source" size="source" className={`rep-tab ${tab === 'songs' ? 'active' : ''}`} role="tab" aria-selected={tab === 'songs'} onClick={() => onTab('songs')}>
+      <Music2 className="icon" aria-hidden="true" />Canciones <span className="rep-count">{songs}</span>
+    </Button>
+    <Button variant="source" size="source" className={`rep-tab ${tab === 'people' ? 'active' : ''}`} role="tab" aria-selected={tab === 'people'} onClick={() => onTab('people')}>
+      <Library className="icon" aria-hidden="true" />Convocados <span className="rep-count">{people}</span>
+    </Button>
+  </div>;
+
+  if (!compact) return tabs;
+  return <div className="rep-compact-header">
+    <div className="rep-compact-title"><span aria-hidden="true"><Library className="icon" /></span><h2>Repertorio</h2></div>
+    {tabs}
+  </div>;
 }
 
 export function SongsTab({

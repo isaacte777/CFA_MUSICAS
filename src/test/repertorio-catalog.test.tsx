@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
-import { SongsTab } from '@/routes/repertorio';
+import { RepertorioNav, SongsTab } from '@/routes/repertorio';
 import { matchesSongSearch, type LibrarySong } from '@/lib/library-data';
 import type { SongEditor } from '@/components/SongForm';
 
@@ -27,11 +27,25 @@ function setup(isAdmin = false) {
 }
 afterEach(cleanup);
 describe('Repertorio compacto', () => {
+  it('shows both counters once in the compact inline heading', () => {
+    const onTab=vi.fn();
+    render(<RepertorioNav compact tab="songs" songs={48} people={8} onTab={onTab} />);
+    expect(screen.getByRole('heading',{name:'Repertorio'})).toBeInTheDocument();
+    expect(screen.getAllByText('48')).toHaveLength(1);
+    expect(screen.getAllByText('8')).toHaveLength(1);
+    expect(screen.getByRole('tab',{name:'Canciones 48'})).toHaveAttribute('aria-selected','true');
+    fireEvent.click(screen.getByRole('tab',{name:'Convocados 8'}));
+    expect(onTab).toHaveBeenCalledWith('people');
+  });
+
   it('shows the selected song on the side and retains the search after using the real viewer', () => {
     setup();
     fireEvent.click(screen.getByRole('button', {name:/^Admirable CFA$/}));
     const pane=screen.getByRole('complementary',{name:'Ficha de la canción'});
     expect(within(pane).getByRole('heading',{name:'Admirable'})).toBeInTheDocument();
+    const action=within(pane).getByRole('button',{name:'Ver letra y acordes: Admirable'});
+    expect(action).toHaveClass('song-lyrics-labeled');
+    expect(action).not.toHaveClass('song-go');
     expect(within(pane).getByRole('link',{name:'Ver en YouTube'})).toHaveAttribute('href',songs.find(song=>song.id==='a')!.link);
     const search=screen.getByRole('searchbox',{name:'Buscar canción'});
     fireEvent.change(search,{target:{value:'angeles'}});

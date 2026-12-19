@@ -146,7 +146,7 @@ export function SongLyricsButton({ song, songs, songIndex, buttonText, buttonCla
   const fallbackIndex = playlist.findIndex(item => songKey(item) === songKey(song));
   const initialIndex = songIndex ?? (matchedIndex >= 0 ? matchedIndex : Math.max(fallbackIndex, 0));
   return <>
-    <Button ref={motionSource} variant="source" size="source" type="button" className={`song-go song-lyrics${buttonClassName ? ' ' + buttonClassName : ''}`}
+    <Button ref={motionSource} variant="source" size="source" type="button" className={`song-lyrics ${buttonText ? 'song-lyrics-labeled' : 'song-go'}${buttonClassName ? ' ' + buttonClassName : ''}`}
       aria-label={buttonText ? `${buttonText}: ${song.name}` : `Ver letra de ${song.name}`} title="Ver letra"
       onPointerDown={e => {
         if (e.pointerType === 'touch' && e.isPrimary) entryTap.current = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp };
