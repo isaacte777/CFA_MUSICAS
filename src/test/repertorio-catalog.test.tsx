@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { RepertorioNav, SongsTab } from '@/routes/repertorio';
@@ -136,15 +136,14 @@ describe('Repertorio compacto', () => {
     expect(button).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('groups editable mobile actions without removing the deletion confirmation', async () => {
+  it('offers a direct mobile edit button and keeps YouTube and protected deletion in the other actions', async () => {
     const {edit, remove} = setup(true);
     expect(screen.queryByRole('button',{name:'Más acciones para A conversar'})).toBeNull();
     const trigger = screen.getByRole('button',{name:'Más acciones para Admirable'});
-    fireEvent.keyDown(trigger, {key:'Enter'});
-    fireEvent.click(await screen.findByRole('menuitem',{name:'Editar'}));
-    await waitFor(() => expect(trigger).toHaveFocus());
+    fireEvent.click(screen.getByRole('button',{name:'Editar canción: Admirable'}));
     expect(edit).toHaveBeenCalledWith(expect.objectContaining({id:'a'}));
     fireEvent.keyDown(trigger, {key:'Enter'});
+    expect(await screen.findByRole('menuitem',{name:'Ver en YouTube'})).toHaveAttribute('href',songs.find(song=>song.id==='a')!.link);
     fireEvent.click(await screen.findByRole('menuitem',{name:'Eliminar'}));
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('Admirable');
     fireEvent.click(screen.getByRole('button',{name:'Conservar canción'}));

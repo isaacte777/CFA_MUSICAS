@@ -1,6 +1,6 @@
-import * as RowMenu from '@radix-ui/react-dropdown-menu';
+import * as CatalogMenu from '@radix-ui/react-dropdown-menu';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { servicesOptions } from '@/lib/services-query';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,7 +14,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { songLink, youtubeId } from '@/lib/cfa-data';
-import { ArrowLeft, ArrowDownUp, Download, Ellipsis, ExternalLink, Info, Library, LockKeyhole, Music2, Pencil, Play, Plus, Search, SlidersHorizontal, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, ArrowDownUp, ChevronDown, Download, Ellipsis, ExternalLink, Info, Library, LockKeyhole, Music2, Pencil, Play, Plus, RefreshCw, Search, SlidersHorizontal, Trash2, Upload, X } from 'lucide-react';
 import {
   matchesSongSearch,
   songKey,
@@ -162,24 +162,40 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
     }
   }
 
+  const backupMenu = auth.isAdmin && (
+    <CatalogMenu.Root modal={false}>
+      <CatalogMenu.Trigger className="rep-catalog-backup-trigger" aria-busy={syncingLocalCatalog}>
+        <Download aria-hidden="true" /><span>Respaldo</span><ChevronDown className="rep-catalog-backup-chevron" aria-hidden="true" />
+      </CatalogMenu.Trigger>
+      <CatalogMenu.Portal>
+        <CatalogMenu.Content className="rep-catalog-row-menu rep-catalog-backup-menu" align="end" sideOffset={6} collisionPadding={12}>
+          <CatalogMenu.Label className="rep-catalog-backup-label">
+            {auth.multiTenantReady ? 'Respaldo de la iglesia activa' : 'Respaldo del repertorio local'}
+          </CatalogMenu.Label>
+          <CatalogMenu.Item className="rep-catalog-row-menu-item" onSelect={downloadBackup}>
+            <Download aria-hidden="true" />Exportar
+          </CatalogMenu.Item>
+          <CatalogMenu.Item className="rep-catalog-row-menu-item" onSelect={() => backupInput.current?.click()}>
+            <Upload aria-hidden="true" />Importar
+          </CatalogMenu.Item>
+          {auth.multiTenantReady && auth.isSuperAdmin && (
+            <CatalogMenu.Item className="rep-catalog-row-menu-item" disabled={syncingLocalCatalog || library.isLoading} onSelect={() => void syncLocalCatalog()}>
+              <RefreshCw aria-hidden="true" />{syncingLocalCatalog ? 'Completando…' : 'Completar datos'}
+            </CatalogMenu.Item>
+          )}
+        </CatalogMenu.Content>
+      </CatalogMenu.Portal>
+    </CatalogMenu.Root>
+  );
+
   return (
     <>
-      {inline && <RepertorioNav compact tab={tab} songs={songs.length} people={people.length + roles.length} onTab={openRepertoireTab} />}
-      {auth.isAdmin && <div className="library-backup-tools">
-        <div>
-          <strong>{auth.multiTenantReady ? 'Respaldo de la iglesia activa' : 'Respaldo del repertorio local'}</strong>
-          <span>{auth.multiTenantReady ? 'El catálogo global se comparte; también se muestran las canciones de servicios guardados en la iglesia activa.' : 'Exporta antes de migrar las canciones y convocados a Supabase.'}</span>
-        </div>
-        <div className="library-backup-actions">
-          <Button variant="source" size="source" className="today-btn" type="button" onClick={downloadBackup}><Download className="icon" />Exportar</Button>
-          <Button variant="source" size="source" className="today-btn" type="button" onClick={() => backupInput.current?.click()}><Upload className="icon" />Importar</Button>
-          {auth.multiTenantReady && auth.isSuperAdmin && <Button variant="source" size="source" className="today-btn" type="button" disabled={syncingLocalCatalog || library.isLoading} onClick={() => void syncLocalCatalog()}><Upload className="icon" />Completar datos</Button>}
-          <input ref={backupInput} type="file" accept="application/json,.json" hidden onChange={event => void importBackup(event)} aria-label="Seleccionar respaldo de repertorio" />
-        </div>
-        {backupFeedback && <p className={`library-backup-feedback ${backupFeedback.kind}`} role={backupFeedback.kind === 'error' ? 'alert' : 'status'}>{backupFeedback.message}</p>}
-      </div>}
+      <RepertorioNav compact={inline} tools={backupMenu} tab={tab} songs={songs.length} people={people.length + roles.length} onTab={openRepertoireTab} />
+      {auth.isAdmin && <>
+        <input ref={backupInput} type="file" accept="application/json,.json" hidden onChange={event => void importBackup(event)} aria-label="Seleccionar respaldo de repertorio" />
+        {backupFeedback && <p className={`library-backup-feedback rep-catalog-backup-feedback ${backupFeedback.kind}`} role={backupFeedback.kind === 'error' ? 'alert' : 'status'}>{backupFeedback.message}</p>}
+      </>}
       {library.error && <p className="library-backup-feedback error" role="alert">{library.error instanceof Error ? library.error.message : 'No se pudo cargar el repertorio.'}</p>}
-      {!inline && <RepertorioNav tab={tab} songs={songs.length} people={people.length + roles.length} onTab={openRepertoireTab} />}
 
             {tab === 'songs' ? (
               <SongsTab
@@ -252,12 +268,13 @@ function Repertorio() {
   );
 }
 
-export function RepertorioNav({ compact = false, tab, songs, people, onTab }: {
+export function RepertorioNav({ compact = false, tab, songs, people, onTab, tools }: {
   compact?: boolean;
   tab: Tab;
   songs: number;
   people: number;
   onTab: (next: Tab) => void;
+  tools?: ReactNode;
 }) {
   const tabs = <div className="repertorio-tabs" role="tablist" aria-label="Secciones del repertorio">
     <Button variant="source" size="source" className={`rep-tab ${tab === 'songs' ? 'active' : ''}`} role="tab" aria-selected={tab === 'songs'} onClick={() => onTab('songs')}>
@@ -268,9 +285,10 @@ export function RepertorioNav({ compact = false, tab, songs, people, onTab }: {
     </Button>
   </div>;
 
-  if (!compact) return tabs;
+  if (!compact) return tools ? <div className="rep-standalone-header">{tools}{tabs}</div> : tabs;
+  const heading = <div className="rep-compact-title"><span aria-hidden="true"><Library className="icon" /></span><h2>Repertorio</h2></div>;
   return <div className="rep-compact-header">
-    <div className="rep-compact-title"><span aria-hidden="true"><Library className="icon" /></span><h2>Repertorio</h2></div>
+    {tools ? <div className="rep-compact-heading">{heading}{tools}</div> : heading}
     {tabs}
   </div>;
 }
@@ -316,34 +334,38 @@ function CatalogInfo() {
   </div>;
 }
 
-function CatalogSongActionsMenu({ name, onEdit, onDelete }: {
+function CatalogSongActionsMenu({ name, link, video, onDelete }: {
   name: string;
-  onEdit: () => void;
+  link: string | null;
+  video: boolean;
   onDelete: (origin: HTMLButtonElement | null) => void;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const pendingDelete = useRef(false);
-  return <RowMenu.Root modal={false}>
-    <RowMenu.Trigger ref={trigger} className="rep-catalog-more" aria-label={`Más acciones para ${name}`} title="Más acciones">
+  return <CatalogMenu.Root modal={false}>
+    <CatalogMenu.Trigger ref={trigger} className="rep-catalog-more" aria-label={`Más acciones para ${name}`} title="Más acciones">
       <Ellipsis className="icon" aria-hidden="true" />
-    </RowMenu.Trigger>
-    <RowMenu.Portal>
-      <RowMenu.Content className="rep-catalog-row-menu" align="end" sideOffset={5} collisionPadding={12}
+    </CatalogMenu.Trigger>
+    <CatalogMenu.Portal>
+      <CatalogMenu.Content className="rep-catalog-row-menu" align="end" sideOffset={5} collisionPadding={12}
         onCloseAutoFocus={event => {
           if (!pendingDelete.current) return;
           event.preventDefault();
           pendingDelete.current = false;
           onDelete(trigger.current);
         }}>
-        <RowMenu.Item className="rep-catalog-row-menu-item" onSelect={onEdit}>
-          <Pencil aria-hidden="true" />Editar
-        </RowMenu.Item>
-        <RowMenu.Item className="rep-catalog-row-menu-item danger" onSelect={() => { pendingDelete.current = true; }}>
+        {link && <CatalogMenu.Item asChild className="rep-catalog-row-menu-item">
+          <a href={link} target="_blank" rel="noopener noreferrer">
+            {video ? <Play aria-hidden="true" /> : <ExternalLink aria-hidden="true" />}
+            {video ? 'Ver en YouTube' : 'Abrir enlace'}
+          </a>
+        </CatalogMenu.Item>}
+        <CatalogMenu.Item className="rep-catalog-row-menu-item danger" onSelect={() => { pendingDelete.current = true; }}>
           <Trash2 aria-hidden="true" />Eliminar
-        </RowMenu.Item>
-      </RowMenu.Content>
-    </RowMenu.Portal>
-  </RowMenu.Root>;
+        </CatalogMenu.Item>
+      </CatalogMenu.Content>
+    </CatalogMenu.Portal>
+  </CatalogMenu.Root>;
 }
 
 export function SongsTab({
@@ -506,12 +528,15 @@ export function SongsTab({
                     </div>
                     <div className="rep-catalog-voices">{song.lead || '—'}</div>
                     <div className="rep-catalog-tone"><span title={song.note || 'Tonalidad no indicada'}>{song.note || '—'}</span></div>
-                    <div className="rep-catalog-actions">
+                    <div className="rep-catalog-actions" data-editable={editable || undefined}>
+                      {editable && <button type="button" className="rep-catalog-edit-mobile" aria-label={`Editar canción: ${song.name}`} title="Editar" onClick={() => onEditSong(song)}>
+                        <Pencil className="icon" aria-hidden="true" />
+                      </button>}
                       {link && <a className="rep-catalog-external" href={link} target="_blank" rel="noopener noreferrer" aria-label={`${item.video ? 'YouTube' : 'Abrir enlace'} de ${song.name}`} title={item.video ? 'Ver en YouTube' : 'Abrir enlace'}>
                         {item.video ? <Play className="icon" aria-hidden="true" /> : <ExternalLink className="icon" aria-hidden="true" />}
                       </a>}
                       {showViewer && <SongLyricsButton song={song} songs={playlist} songIndex={index} {...(getEditor ? { getEditor } : {})} />}
-                      {editable && <CatalogSongActionsMenu name={song.name} onEdit={() => onEditSong(song)} onDelete={origin => askDelete(song, origin)} />}
+                      {editable && <CatalogSongActionsMenu name={song.name} link={link} video={item.video} onDelete={origin => askDelete(song, origin)} />}
                     </div>
                     {editable && <div className="rep-catalog-admin">
                       <Button variant="source" size="source" className="icon-btn" aria-label={`Editar ${song.name}`} title="Editar" onClick={() => onEditSong(song)}><Pencil className="icon" /></Button>
