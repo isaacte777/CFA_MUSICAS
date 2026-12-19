@@ -1,6 +1,6 @@
 import * as CatalogMenu from '@radix-ui/react-dropdown-menu';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { servicesOptions } from '@/lib/services-query';
 import { Button } from '@/components/ui/button';
 import {
@@ -50,6 +50,8 @@ export const Route = createFileRoute('/repertorio')({
   loader: ({ context }) => context.queryClient.ensureQueryData(servicesOptions(new Date().getFullYear())),
   component: Repertorio,
 });
+
+const CATALOG_SCROLL_THRESHOLD = 10;
 
 type Tab = 'songs' | 'people';
 type Editing = { mode: 'new' } | { mode: 'edit'; song: LibrarySong } | null;
@@ -446,6 +448,7 @@ export function SongsTab({
   const songFormRef = useRef<HTMLDivElement>(null);
   const editorOrigin = useRef<HTMLButtonElement | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
+  const catalogList = useRef<HTMLDivElement>(null);
   const editScope = editing?.mode === 'edit' && isAdmin ? catalogEditor(editing.song)?.scope : undefined;
   const [filter, setFilter] = useState<'all' | 'lyrics' | 'video'>('all');
   const [reversed, setReversed] = useState(false);
@@ -460,6 +463,7 @@ export function SongsTab({
     }).filter(item => (filter === 'all' || item[filter]) && (section === 'all' || item.song.category === section || item.sections?.has(section)));
     return reversed ? catalog.reverse() : catalog;
   }, [songs, filter, reversed, section, sectionIndex]);
+  const scrollResults = results.length >= CATALOG_SCROLL_THRESHOLD;
   const sectionLabel = repertoireSections.find(item => item.id === section)?.label;
   const playlist = useMemo(() => results.map(item => item.song), [results]);
   const selectedIndex = Math.max(0, results.findIndex(item => item.song.id === selectedId));
@@ -467,6 +471,10 @@ export function SongsTab({
   const getEditor = isAdmin ? (i: number) => catalogEditor(playlist[i], () => onQuery('')) : undefined;
   const canOpen = (song: LibrarySong) => Boolean(song.lyrics?.trim() || songLink(song) || isAdmin && catalogEditor(song));
 
+
+  useLayoutEffect(() => {
+    if (catalogList.current) catalogList.current.scrollTop = 0;
+  }, [query, filter, section, reversed]);
 
   useEffect(() => {
     if (editing?.mode !== 'new') return;
@@ -561,7 +569,9 @@ export function SongsTab({
           <p className="rep-catalog-empty">{loading ? 'Buscando en el catálogo y las listas guardadas…' : query || filter !== 'all' ? 'No hay canciones que coincidan con esta búsqueda y los filtros.' : sectionLabel ? `No hay canciones en ${sectionLabel} todavía. Podés asignar la categoría al editar una canción o al preparar una lista.` : 'Aún no hay canciones en el repertorio.'}</p>
         ) : (
           <div className="rep-catalog-layout">
-            <div className={`rep-catalog-list-frame${results.length >= 12 ? ' is-scroll' : ''}`} data-can-edit={isAdmin || undefined} data-can-manage={(!isAdmin && results.some(item => canManageSong?.(item.song))) || undefined}>
+            <div ref={catalogList} className={`rep-catalog-list-frame${scrollResults ? ' is-scroll' : ''}`}
+              role={scrollResults ? 'region' : undefined} aria-label={scrollResults ? 'Resultados desplazables' : undefined}
+              tabIndex={scrollResults ? 0 : undefined} data-can-edit={isAdmin || undefined} data-can-manage={(!isAdmin && results.some(item => canManageSong?.(item.song))) || undefined}>
               <div className="rep-catalog-columns" aria-hidden="true"><span>Canción</span><span>Voces</span><span>Tono</span><span /></div>
               <ul className="rep-catalog-list" aria-label="Canciones del repertorio">
                 {results.map((item, index) => {

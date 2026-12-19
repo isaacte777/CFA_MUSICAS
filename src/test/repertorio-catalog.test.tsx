@@ -136,6 +136,20 @@ describe('Repertorio compacto', () => {
     expect(button).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('scrolls at ten matching songs and removes the internal scroll when a search leaves fewer', () => {
+    setup(false, undefined, Array.from({length:10}, (_, i)=>({
+      ...songs[0]!, id:String(i), name:i < 9 ? `Tema ${i + 1}` : 'Otro canto',
+    })));
+    const frame = screen.getByRole('region',{name:'Resultados desplazables'});
+    expect(frame).toHaveAttribute('tabindex','0');
+    expect(within(frame).getAllByRole('listitem')).toHaveLength(10);
+    frame.scrollTop = 100;
+    fireEvent.change(screen.getByRole('searchbox'),{target:{value:'Tema'}});
+    expect(screen.queryByRole('region',{name:'Resultados desplazables'})).toBeNull();
+    expect(screen.getAllByRole('listitem')).toHaveLength(9);
+    expect(frame.scrollTop).toBe(0);
+  });
+
   it('offers a direct mobile edit button and keeps YouTube and protected deletion in the other actions', async () => {
     const {edit, remove} = setup(true);
     expect(screen.queryByRole('button',{name:'Más acciones para A conversar'})).toBeNull();

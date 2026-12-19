@@ -48,6 +48,13 @@
 .rep-catalog-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 13px; align-items: start; }
 .rep-catalog-list-frame, .rep-catalog-detail, .rep-catalog-empty { min-width: 0; border: 1px solid var(--catalog-line); border-radius: 13px; background: var(--paper); }
 .rep-catalog-list-frame { overflow: hidden; }
+.rep-catalog-list-frame.is-scroll {
+  max-height: min(62vh, 540px);
+  max-height: min(62svh, 540px);
+  overflow-anchor: none;
+  overflow: auto; scrollbar-width: thin; scrollbar-color: var(--catalog-accent) transparent;
+}
+.rep-catalog-list-frame.is-scroll:focus-visible { outline: 2px solid var(--catalog-ink); outline-offset: -2px; }
 .rep-catalog-list { margin: 0; padding: 0; list-style: none; }
 .rep-catalog-columns { display: none; }
 .rep-catalog-row {
@@ -84,7 +91,6 @@
 @container rep-catalog (min-width: 800px) {
   .rep-catalog-toolbar { grid-template-columns: minmax(0, 1fr) auto; }
   .rep-catalog-layout { grid-template-columns: minmax(0, 1fr) clamp(220px, 29cqi, 310px); }
-  .rep-catalog-list-frame.is-scroll { max-height: min(64dvh, 680px); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--catalog-accent) transparent; }
   .rep-catalog-columns, .rep-catalog-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(76px, 22%) minmax(52px, 13%) 82px; gap: 7px; }
   .rep-catalog-columns { position: sticky; z-index: 1; top: 0; padding: 9px 11px; background: #eaf1f2; color: var(--catalog-ink); font-size: 11px; font-weight: 780; letter-spacing: .065em; text-transform: uppercase; }
   .rep-catalog-list-frame[data-can-edit] :is(.rep-catalog-columns, .rep-catalog-row) {
