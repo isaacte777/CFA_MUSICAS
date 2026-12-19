@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { RepertorioNav, SongsTab } from '@/routes/repertorio';
@@ -148,6 +148,33 @@ describe('Repertorio compacto', () => {
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('Admirable');
     fireEvent.click(screen.getByRole('button',{name:'Conservar canción'}));
     expect(remove).not.toHaveBeenCalled();
+  });
+
+  it('opens the row pencil in a modal without replacing the catalog and preserves a draft on save failure', async () => {
+    const save = vi.fn().mockRejectedValueOnce(new Error('Error de prueba')).mockResolvedValueOnce(undefined);
+    const original = songs.find(song => song.id === 'a')!;
+    function EditFixture() {
+      const [song, setSong] = useState<LibrarySong | null>(null);
+      return <SongsTab songs={[original]} loading={false} isAdmin catalogEditor={() => ({scope:'Catálogo global', save})}
+        editing={song ? {mode:'edit', song} : null} query="" onQuery={()=>{}} onAdd={()=>{}}
+        onEditSong={setSong} onCancelEdit={()=>setSong(null)} onDelete={()=>{}}
+        onSave={async input=>{await save(input);setSong(null);}} />;
+    }
+    render(<EditFixture />);
+    const list = screen.getByRole('list',{name:'Canciones del repertorio'});
+    fireEvent.click(screen.getByRole('button',{name:'Editar canción: Admirable'}));
+    const dialog = screen.getByRole('dialog',{name:'Editar Admirable'});
+    expect(list).not.toContainElement(dialog);
+    expect(document.querySelector('.song-form-scroll-target')).toBeNull();
+    const tone = within(dialog).getByLabelText('Tonalidad / Nota');
+    fireEvent.change(tone,{target:{value:'F#'}});
+    fireEvent.click(within(dialog).getByRole('button',{name:'Guardar cambios'}));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Error de prueba');
+    expect(tone).toHaveValue('F#');
+    fireEvent.click(within(dialog).getByRole('button',{name:'Guardar cambios'}));
+    await waitFor(()=>expect(screen.queryByRole('dialog',{name:'Editar Admirable'})).toBeNull());
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({note:'F#'}));
+    expect(screen.getByRole('list',{name:'Canciones del repertorio'})).toBe(list);
   });
 
   it('preserves admin controls only for records the catalog editor allows', () => {

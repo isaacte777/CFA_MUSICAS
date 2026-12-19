@@ -1,0 +1,30 @@
+.overlay.lyrics-overlay.rep-catalog-editor-overlay {
+  z-index: 208; box-sizing: border-box; padding: 12px;
+  background: rgb(25 41 43 / 47%); backdrop-filter: blur(5px);
+  animation: none;
+}
+.rep-catalog-editor-dialog.lyrics-modal {
+  position: relative; box-sizing: border-box; max-height: calc(100dvh - 24px);
+}
+.rep-catalog-editor-dialog .song-form { box-shadow: none; }
+.rep-catalog-editor-dialog .song-form h3 { padding-right: 55px; }
+.rep-catalog-editor-dialog .song-form-grid { min-height: 0; }
+.rep-catalog-editor-dialog .song-form-actions { flex-shrink: 0; }
+.rep-catalog-editor-close {
+  position: absolute; right: 10px; top: 10px; z-index: 1; width: 40px; height: 40px;
+}
+.rep-catalog-editor-close:disabled { opacity: .55; }
+@media (max-width: 640px) {
+  .rep-catalog-editor-dialog .song-form-grid, .rep-catalog-editor-dialog .song-form-actions { padding: 10px 12px; }
+  .rep-catalog-editor-dialog .song-form h3, .rep-catalog-editor-dialog .song-form-scope { padding-left: 12px; }
+  .rep-catalog-editor-dialog .song-form-actions { gap: 6px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rep-catalog-editor-overlay[data-state="open"] .rep-catalog-editor-dialog {
+    animation: rep-catalog-editor-enter 170ms cubic-bezier(.2,.75,.25,1);
+  }
+}
+@keyframes rep-catalog-editor-enter {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}

@@ -28,6 +28,7 @@ import { cfaLogoUrl } from '@/lib/brand';
 import { useBackPanel } from '@/lib/use-back-panel';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
 import { splitSongDrumDetails } from '@/lib/drum-tablature';
+import { CatalogSongEditorDialog } from '@/components/CatalogSongEditorDialog';
 import { RepertoireSongSources } from '@/components/RepertoireSongSources';
 import { SongForm, type SongEditor } from '@/components/SongForm';
 import { repertoireTone } from '@/lib/repertorio-tone';
@@ -241,8 +242,8 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
                 onCancelEdit={() => setEditing(null)}
                 onSave={async input => {
                   await library.saveSong(input, editing?.mode === 'edit' ? editing.song.id : undefined);
+                  if (editing?.mode !== 'edit' || input.name !== editing.song.name || input.source !== editing.song.source || input.lead !== editing.song.lead) setQuery('');
                   setEditing(null);
-                  setQuery('');
                 }}
                 onDelete={id => library.deleteSong(id)}
               />
@@ -443,6 +444,9 @@ export function SongsTab({
   const deleteOrigin = useRef<HTMLButtonElement | null>(null);
   const [deleting, setDeleting] = useState(false);
   const songFormRef = useRef<HTMLDivElement>(null);
+  const editorOrigin = useRef<HTMLButtonElement | null>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const editScope = editing?.mode === 'edit' && isAdmin ? catalogEditor(editing.song)?.scope : undefined;
   const [filter, setFilter] = useState<'all' | 'lyrics' | 'video'>('all');
   const [reversed, setReversed] = useState(false);
   const filterPanel = useCatalogDisclosure();
@@ -465,12 +469,24 @@ export function SongsTab({
 
 
   useEffect(() => {
-    if (!editing) return;
+    if (editing?.mode !== 'new') return;
     const frame = requestAnimationFrame(() => {
       songFormRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
     });
     return () => cancelAnimationFrame(frame);
   }, [editing]);
+
+  function openEditor(song: LibrarySong, origin: HTMLButtonElement) {
+    editorOrigin.current = origin;
+    onEditSong(song);
+  }
+
+  function restoreEditorFocus() {
+    const origin = editorOrigin.current;
+    editorOrigin.current = null;
+    if (origin?.isConnected && origin.getClientRects().length) origin.focus({ preventScroll: true });
+    else searchInput.current?.focus({ preventScroll: true });
+  }
 
   function askDelete(song: LibrarySong, origin: HTMLButtonElement | null) {
     deleteOrigin.current = origin;
@@ -498,7 +514,7 @@ export function SongsTab({
         <div className="rep-catalog-toolbar">
           <div className="repertorio-search">
             <Search className="icon" />
-            <input type="search" value={query} onChange={e => onQuery(e.target.value)} placeholder="Buscar en canciones…" aria-label="Buscar canción" />
+            <input ref={searchInput} type="search" value={query} onChange={e => onQuery(e.target.value)} placeholder="Buscar en canciones…" aria-label="Buscar canción" />
             {query && <Button variant="source" size="source" className="clear-btn" aria-label="Limpiar búsqueda" onClick={() => onQuery('')}><X className="icon" /></Button>}
           </div>
           <div className="rep-catalog-toolbar-disclosure" ref={filterPanel.root}>
@@ -530,9 +546,9 @@ export function SongsTab({
             onClick={() => setSection(item.id)}>{item.label}</button>)}
         </div>
 
-        {editing && (
+        {editing?.mode === 'new' && (
           <div ref={songFormRef} className="song-form-scroll-target">
-            <SongForm key={editing.mode === 'edit' ? editing.song.id : 'new'} song={editing.mode === 'edit' ? editing.song : null} onCancel={onCancelEdit} onSave={onSave} />
+            <SongForm song={null} onCancel={onCancelEdit} onSave={onSave} />
           </div>
         )}
 
@@ -575,7 +591,7 @@ export function SongsTab({
                     <div className="rep-catalog-tone"><span title={song.note || 'Tonalidad no indicada'}>{song.note || '—'}</span></div>
                     <div className="rep-catalog-actions" data-editable={editable || manageable || undefined}>
                       {listingAction}
-                      {editable && <button type="button" className="rep-catalog-edit-mobile" aria-label={`Editar canción: ${song.name}`} title="Editar" onClick={() => onEditSong(song)}>
+                      {editable && <button type="button" className="rep-catalog-edit-mobile" aria-label={`Editar canción: ${song.name}`} title="Editar" onClick={event => openEditor(song, event.currentTarget)}>
                         <Pencil className="icon" aria-hidden="true" />
                       </button>}
                       {link && <a className="rep-catalog-external" href={link} target="_blank" rel="noopener noreferrer" aria-label={`${item.video ? 'YouTube' : 'Abrir enlace'} de ${song.name}`} title={item.video ? 'Ver en YouTube' : 'Abrir enlace'}>
@@ -586,7 +602,7 @@ export function SongsTab({
                       {manageable && link && <CatalogSongActionsMenu name={song.name} link={link} video={item.video} />}
                     </div>
                     {editable && <div className="rep-catalog-admin">
-                      <Button variant="source" size="source" className="icon-btn" aria-label={`Editar ${song.name}`} title="Editar" onClick={() => onEditSong(song)}><Pencil className="icon" /></Button>
+                      <Button variant="source" size="source" className="icon-btn" aria-label={`Editar ${song.name}`} title="Editar" onClick={event => openEditor(song, event.currentTarget)}><Pencil className="icon" /></Button>
                       <Button variant="source" size="source" className="icon-btn danger" aria-label={`Eliminar ${song.name}`} title="Eliminar" onClick={event => askDelete(song, event.currentTarget)}><Trash2 className="icon" /></Button>
                     </div>}
                   </li>;
@@ -617,6 +633,8 @@ export function SongsTab({
           </div>
         )}
       </section>
+      {editing?.mode === 'edit' && editScope && <CatalogSongEditorDialog key={editing.song.id} song={editing.song} scope={editScope}
+        onClose={onCancelEdit} onSave={onSave} onReturnFocus={restoreEditorFocus} />}
       <AlertDialog
         open={deleteTarget !== null}
         onOpenChange={open => {

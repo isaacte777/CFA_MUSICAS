@@ -15,13 +15,14 @@ export type SongEditor = {
   save: (input: SongInput) => Promise<void>;
 };
 
-export function SongForm({ song, onCancel, onSave, scope, saveLabel, categoryFallbackLabel }: {
+export function SongForm({ song, onCancel, onSave, scope, saveLabel, categoryFallbackLabel, focusName = Boolean(scope) }: {
   song: Song | null;
   onCancel: () => void;
   onSave: (input: SongInput) => void | Promise<void>;
   scope?: string;
   saveLabel?: string | undefined;
   categoryFallbackLabel?: string | undefined;
+  focusName?: boolean;
 }) {
   const drumId = useId();
   const initialParts = splitSongDrumDetails(song?.lyrics ?? '');
@@ -64,7 +65,7 @@ export function SongForm({ song, onCancel, onSave, scope, saveLabel, categoryFal
       {scope && <p className="song-form-scope">{scope}</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="song-form-grid">
-        <label>Nombre<textarea autoFocus={Boolean(scope)} value={name} rows={1} required onChange={e => setName(e.target.value)} placeholder="Nombre de la canción" /></label>
+        <label>Nombre<textarea autoFocus={focusName} value={name} rows={1} required onChange={e => setName(e.target.value)} placeholder="Nombre de la canción" /></label>
         <label>Artista / Fuente<input value={source} onChange={e => setSource(e.target.value)} placeholder="Ej. Cfa Music" /></label>
         <label>Voces<input value={lead} onChange={e => setLead(e.target.value)} placeholder="Quién la dirige" /></label>
         <label>Tonalidad / Nota<input value={note} onChange={e => setNote(e.target.value)} placeholder="Ej. Do Mayor" /></label>
