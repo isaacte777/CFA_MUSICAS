@@ -2,7 +2,8 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { RepertorioNav, SongsTab } from '@/routes/repertorio';
-import { matchesSongSearch, type LibrarySong } from '@/lib/library-data';
+import { matchesSongSearch, songKey, type LibrarySong } from '@/lib/library-data';
+import type { RepertoireSectionIndex } from '@/lib/repertorio-sections';
 import type { SongEditor } from '@/components/SongForm';
 
 const songs: LibrarySong[] = [
@@ -12,13 +13,13 @@ const songs: LibrarySong[] = [
   { id: 'd', name: 'Referencia', source: 'Archivo', lead: '', note: '', lyrics: '', link: 'https://example.org/ensayo', updatedAt: 0 },
 ].sort((a,b) => a.name.localeCompare(b.name, 'es'));
 
-function setup(isAdmin = false) {
+function setup(isAdmin = false, sectionIndex?: RepertoireSectionIndex) {
   const add = vi.fn(), edit = vi.fn(), remove = vi.fn();
   const editor: SongEditor = { scope: 'global', save: async () => {} };
   function Fixture() {
     const [query,setQuery] = useState('');
     return <SongsTab songs={songs.filter(song => matchesSongSearch(song,query))} loading={false}
-      isAdmin={isAdmin} catalogEditor={song=>song?.id==='a'?editor:undefined}
+      {...(sectionIndex ? { sectionIndex } : {})} isAdmin={isAdmin} catalogEditor={song=>song?.id==='a'?editor:undefined}
       editing={null} query={query} onQuery={setQuery} onAdd={add} onEditSong={edit} onCancelEdit={()=>{}}
       onSave={()=>{}} onDelete={remove} />;
   }
@@ -55,6 +56,29 @@ describe('Repertorio compacto', () => {
     fireEvent.click(screen.getByRole('button',{name:'Cerrar letra'}));
     expect(search).toHaveValue('angeles');
   });
+  it('combines saved-list sections with video and search, and keeps unclassified songs under all', () => {
+    const admirable = songs.find(song=>song.id==='a')!;
+    const angels = songs.find(song=>song.id==='c')!;
+    setup(false, new Map([
+      [songKey(admirable), new Set<'praise' | 'worship' | 'interlude'>(['praise', 'worship'])],
+      [songKey(angels), new Set<'praise' | 'worship' | 'interlude'>(['interlude'])],
+    ]));
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    fireEvent.click(screen.getByRole('button', {name:'Alabanza'}));
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByRole('listitem')).toHaveTextContent('Admirable');
+    fireEvent.click(screen.getByRole('button', {name:'Adoración'}));
+    expect(screen.getByRole('listitem')).toHaveTextContent('Admirable');
+    fireEvent.click(screen.getByRole('button', {name:'Intermedio'}));
+    expect(screen.getByRole('listitem')).toHaveTextContent('Ángeles cantando están');
+    fireEvent.click(screen.getByRole('button', {name:'Con video'}));
+    expect(screen.queryByRole('listitem')).toBeNull();
+    fireEvent.click(screen.getByRole('button', {name:'Todas las secciones'}));
+    expect(screen.getByRole('listitem')).toHaveTextContent('Admirable');
+    fireEvent.click(screen.getByRole('button', {name:'Todas',exact:true}));
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+  });
+
   it('keeps multiselect actions tied to the visible playlist and only filters actual YouTube links', () => {
     setup();
     fireEvent.click(screen.getByRole('button',{name:'Con video'}));

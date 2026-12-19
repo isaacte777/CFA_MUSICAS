@@ -16,6 +16,7 @@ import { songLink, youtubeId } from '@/lib/cfa-data';
 import { ArrowLeft, ArrowDownUp, Download, ExternalLink, Info, Library, LockKeyhole, Music2, Pencil, Play, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import {
   matchesSongSearch,
+  songKey,
   type LibraryEntry,
   type LibrarySong,
 } from '@/lib/library-data';
@@ -28,6 +29,7 @@ import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
 import { splitSongDrumDetails } from '@/lib/drum-tablature';
 import { SongForm, type SongEditor } from '@/components/SongForm';
 import { repertoireTone } from '@/lib/repertorio-tone';
+import { repertoireSections, type RepertoireSection, type RepertoireSectionIndex } from '@/lib/repertorio-sections';
 import '@/components/repertorio-catalog.css';
 
 export const Route = createFileRoute('/repertorio')({
@@ -181,6 +183,7 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
               <SongsTab
                 songs={filtered}
                 loading={library.songsLoading}
+                sectionIndex={library.repertoireSectionIndex}
                 isAdmin={auth.multiTenantReady ? auth.isSuperAdmin : auth.isAdmin}
                 catalogEditor={library.catalogEditor}
                 editing={editing}
@@ -300,6 +303,7 @@ function CatalogInfo() {
     </button>
     <div id={popoverId} className="rep-catalog-info-popover" role="region" aria-label="Información del catálogo" hidden={!open}>
       <p><strong>Qué canciones aparecen</strong><br />El repertorio incluye el catálogo global y las canciones de las listas guardadas de esta iglesia.</p>
+      <p><strong>Secciones</strong><br />Alabanza, Intermedio y Adoración se toman de las listas guardadas. Un tema puede aparecer en más de una.</p>
       <p><strong>Quién puede editar</strong><br />Solo Super Admin puede modificar el catálogo global.</p>
     </div>
   </div>;
@@ -307,6 +311,7 @@ function CatalogInfo() {
 
 export function SongsTab({
   songs,
+  sectionIndex,
   loading,
   isAdmin,
   catalogEditor,
@@ -320,6 +325,7 @@ export function SongsTab({
   onDelete,
 }: {
   songs: LibrarySong[];
+  sectionIndex?: RepertoireSectionIndex;
   loading: boolean;
   isAdmin: boolean;
   catalogEditor: (song: LibrarySong | undefined, clearFilter?: () => void) => SongEditor | undefined;
@@ -338,15 +344,17 @@ export function SongsTab({
   const songFormRef = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState<'all' | 'lyrics' | 'video'>('all');
   const [reversed, setReversed] = useState(false);
+  const [section, setSection] = useState<RepertoireSection | 'all'>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const results = useMemo(() => {
     const catalog = songs.map(song => {
       const { chordLyrics, drumTab, drumPdf } = splitSongDrumDetails(song.lyrics ?? '');
       const drums = drumPdf.trim() && drumTab.trim() ? 'Tablatura y partitura' : drumPdf.trim() ? 'Partitura' : drumTab.trim() ? 'Tablatura' : '';
-      return { song, lyrics: Boolean(chordLyrics.trim()), drums, link: songLink(song), video: Boolean(youtubeId(song)) };
-    }).filter(item => filter === 'all' || item[filter]);
+      return { song, lyrics: Boolean(chordLyrics.trim()), drums, link: songLink(song), video: Boolean(youtubeId(song)), sections: sectionIndex?.get(songKey(song)) };
+    }).filter(item => (filter === 'all' || item[filter]) && (section === 'all' || item.sections?.has(section)));
     return reversed ? catalog.reverse() : catalog;
-  }, [songs, filter, reversed]);
+  }, [songs, filter, reversed, section, sectionIndex]);
+  const sectionLabel = repertoireSections.find(item => item.id === section)?.label;
   const playlist = useMemo(() => results.map(item => item.song), [results]);
   const selectedIndex = Math.max(0, results.findIndex(item => item.song.id === selectedId));
   const selected = results[selectedIndex];
@@ -397,6 +405,13 @@ export function SongsTab({
           </div>
         </div>
 
+        <div className="rep-catalog-sections" role="group" aria-label="Sección de la lista">
+          <span className="rep-catalog-section-label" aria-hidden="true">Sección</span>
+          <button type="button" aria-label="Todas las secciones" aria-pressed={section === 'all'} onClick={() => setSection('all')}>Todas</button>
+          {repertoireSections.map(item => <button type="button" key={item.id} aria-pressed={section === item.id}
+            onClick={() => setSection(item.id)}>{item.label}</button>)}
+        </div>
+
         {editing && (
           <div ref={songFormRef} className="song-form-scroll-target">
             <SongForm key={editing.mode === 'edit' ? editing.song.id : 'new'} song={editing.mode === 'edit' ? editing.song : null} onCancel={onCancelEdit} onSave={onSave} />
@@ -409,7 +424,7 @@ export function SongsTab({
         </div>
 
         {results.length === 0 ? (
-          <p className="rep-catalog-empty">{loading ? 'Buscando en el catálogo y las listas guardadas…' : query || filter !== 'all' ? 'No hay canciones que coincidan con esta búsqueda.' : 'Aún no hay canciones en el repertorio.'}</p>
+          <p className="rep-catalog-empty">{loading ? 'Buscando en el catálogo y las listas guardadas…' : query || filter !== 'all' ? 'No hay canciones que coincidan con esta búsqueda y los filtros.' : sectionLabel ? `No hay canciones en ${sectionLabel} según las listas guardadas.${section === 'interlude' ? ' Aparecerán al guardar canciones en una sección Intermedio.' : ''}` : 'Aún no hay canciones en el repertorio.'}</p>
         ) : (
           <div className="rep-catalog-layout">
             <div className={`rep-catalog-list-frame${results.length >= 12 ? ' is-scroll' : ''}`} data-can-edit={isAdmin || undefined}>
@@ -460,6 +475,7 @@ export function SongsTab({
                 <div><dt>Tonalidad</dt><dd>{selected.song.note || 'No indicada'}</dd></div>
                 <div><dt>Letra y acordes</dt><dd>{selected.lyrics ? 'Disponible' : 'Sin cargar'}</dd></div>
                 {selected.drums && <div><dt>Batería</dt><dd>{selected.drums}</dd></div>}
+                {!!selected.sections?.size && <div><dt>En listas</dt><dd>{repertoireSections.filter(item => selected.sections?.has(item.id)).map(item => item.label).join(' · ')}</dd></div>}
               </dl>
               <div className="rep-catalog-detail-actions">
                 {canOpen(selected.song) && <SongLyricsButton song={selected.song} songs={playlist} songIndex={selectedIndex} {...(getEditor ? { getEditor } : {})}

@@ -155,3 +155,19 @@
   .rep-catalog-detail .song-lyrics-labeled.rep-catalog-detail-open .icon { flex: 0 0 15px; }
   .rep-catalog-detail .song-lyrics-labeled.rep-catalog-detail-open > span { min-width: 0; overflow-wrap: anywhere; }
 }
+
+.rep-catalog-sections { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-block: 7px 2px; }
+.rep-catalog-section-label { color: var(--ink-3); font-size: 11px; font-weight: 720; margin-inline-end: 3px; }
+.rep-catalog-sections button {
+  min-height: 39px; border: 1px solid var(--catalog-line); border-radius: 9px; padding: 0 8px;
+  background: var(--paper); color: var(--catalog-ink); font-size: 12px; font-weight: 720; cursor: pointer; white-space: nowrap;
+}
+.rep-catalog-sections button:hover { background: var(--catalog-soft); }
+.rep-catalog-sections button[aria-pressed="true"] { background: #d9eaec; border-color: #90aeb4; }
+@container rep-catalog (min-width: 800px) {
+  .rep-catalog-sections button { min-height: 34px; padding-inline: 10px; }
+}
+@container rep-catalog (max-width: 420px) {
+  .rep-catalog-section-label { display: none; }
+  .rep-catalog-sections button { flex: 1 0 auto; padding-inline: 5px; }
+}

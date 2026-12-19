@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
 import { isServicePublished } from '@/lib/cfa-data';
 import { servicesOptions } from '@/lib/services-query';
+import { indexRepertoireSections } from '@/lib/repertorio-sections';
 import {
   addPerson,
   addRole,
@@ -92,9 +93,13 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
     if (songsQuery.data) return enrichGlobalSongsWithLocalDetails(songsQuery.data, localLibrary.songs);
     return auth.multiTenantReady ? [] : localLibrary.songs;
   }, [songsQuery.data, localLibrary.songs, auth.multiTenantReady]);
+  const visibleLists = useMemo(
+    () => serviceLists.rows.filter(row => (!auth.loading && auth.isAdmin) || isServicePublished(row.content)),
+    [serviceLists.rows, auth.loading, auth.isAdmin],
+  );
+  const repertoireSectionIndex = useMemo(() => indexRepertoireSections(visibleLists), [visibleLists]);
   const songs = useMemo(() => {
-    const rows = serviceLists.rows.filter(row => (!auth.loading && auth.isAdmin) || isServicePublished(row.content));
-    const merged = mergeSavedServiceSongs(songsQuery.data ?? catalogSongs, rows);
+    const merged = mergeSavedServiceSongs(songsQuery.data ?? catalogSongs, visibleLists);
     const fromLists = songsQuery.data ? enrichGlobalSongsWithLocalDetails(merged, catalogSongs) : merged;
     if (auth.loading || !auth.isAdmin) return fromLists;
     // Device history can supply missing details, but never override the server.
@@ -103,7 +108,7 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
       return mergeServiceSongs(fromLists, readSavedSongs(churchId, auth.email), -1);
     }
     return mergeServiceSongs(fromLists, localLibrary.songs.filter(song => song.updatedAt > 0), -1);
-  }, [songsQuery.data, catalogSongs, serviceLists.rows, auth.loading, auth.isAdmin, auth.multiTenantReady, auth.isChurchAdmin, churchId, auth.email, localLibrary.songs]);
+  }, [songsQuery.data, catalogSongs, visibleLists, auth.loading, auth.isAdmin, auth.multiTenantReady, auth.isChurchAdmin, churchId, auth.email, localLibrary.songs]);
   const people = auth.multiTenantReady ? rosterQuery.data?.people ?? [] : localLibrary.people;
   const roles = auth.multiTenantReady ? rosterQuery.data?.roles ?? [] : localLibrary.roles;
   const songsError = (auth.multiTenantReady ? songsQuery.error : null) ?? serviceLists.error;
@@ -246,6 +251,7 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
   return {
     songs,
     catalogSongs,
+    repertoireSectionIndex,
     people,
     roles,
     isLoading: songsLoading || (auth.multiTenantReady && Boolean(auth.activeChurchId && rosterQuery.isLoading)),
