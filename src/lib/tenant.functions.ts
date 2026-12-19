@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import type { Json } from '@/integrations/supabase/types';
+import { ownerCatalogError, readCatalogLyrics, songCategories, writeCatalogLyrics } from '@/lib/song-category';
 import type { LibrarySong } from '@/lib/library-data';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { withTenantSchema, type ChurchRole } from '@/lib/tenant-database';
@@ -15,6 +16,7 @@ const songSchema = z.object({
   note: z.string().trim().max(64),
   link: z.string().trim().max(2048).refine(value => !value || /^https?:\/\//i.test(value)),
   lyrics: z.string().max(20000),
+  category: z.enum(songCategories).optional(),
 });
 
 function isMissingFunction(error: { code?: string }) {
@@ -192,7 +194,7 @@ export const listGlobalSongs = createServerFn({ method: 'GET' })
       lead: row.lead,
       note: row.base_key,
       link: row.link,
-      lyrics: row.lyrics,
+      ...readCatalogLyrics(row.lyrics),
       updatedAt: Date.parse(row.updated_at) || 0,
     } satisfies LibrarySong));
   });
@@ -224,14 +226,14 @@ export const saveGlobalSong = createServerFn({ method: 'POST' })
       lead: data.lead,
       base_key: data.note,
       link: data.link,
-      lyrics: data.lyrics,
+      lyrics: writeCatalogLyrics(data.lyrics, data.category),
       updated_by: context.userId,
       updated_at: new Date().toISOString(),
     };
     const result = data.id
       ? await db.from('global_songs').update(values).eq('id', data.id).select('id')
       : await db.from('global_songs').insert(values).select('id');
-    if (result.error || !result.data?.length) throw new Error(result.error?.message ?? 'No se pudo guardar la canción global.');
+    if (result.error || !result.data?.length) throw new Error(ownerCatalogError(result.error?.message ?? 'No se pudo guardar la canción global.'));
     return { id: result.data[0]?.id };
   });
 
@@ -283,11 +285,11 @@ export const importGlobalSongs = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }) => {
     const songs: Json = data.songs.map(song => ({
       name: song.name, source: song.source, lead: song.lead, note: song.note,
-      link: song.link, lyrics: song.lyrics,
+      link: song.link, lyrics: writeCatalogLyrics(song.lyrics, song.category),
     }));
     const { data: imported, error } = await withTenantSchema(context.supabase)
       .rpc('import_global_songs', { p_songs: songs });
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(ownerCatalogError(error.message));
     return { imported: imported ?? 0 };
   });
 

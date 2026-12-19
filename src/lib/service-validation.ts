@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { songCategories } from '@/lib/song-category';
 import type { Service } from './cfa-data';
 
 const text = z.string();
@@ -12,6 +13,7 @@ export const serviceSchema = z.object({
       if (!value?.trim()) return true;
       try { return ['https:', 'http:'].includes(new URL(value).protocol); } catch { return false; }
     }, 'El enlace debe comenzar con https:// o http://'),
+    category: z.enum(songCategories).optional(),
     lyrics: z.string().max(20000, 'La letra es demasiado larga').default(''),
   })) })),
 });

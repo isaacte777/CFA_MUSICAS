@@ -30,6 +30,7 @@ import { splitSongDrumDetails } from '@/lib/drum-tablature';
 import { SongForm, type SongEditor } from '@/components/SongForm';
 import { repertoireTone } from '@/lib/repertorio-tone';
 import { repertoireSections, type RepertoireSection, type RepertoireSectionIndex } from '@/lib/repertorio-sections';
+import { songCategoryLabels } from '@/lib/song-category';
 import '@/components/repertorio-catalog.css';
 
 export const Route = createFileRoute('/repertorio')({
@@ -308,8 +309,8 @@ function CatalogInfo() {
     </button>
     <div id={popoverId} className="rep-catalog-info-popover" role="region" aria-label="Información del catálogo" hidden={!open}>
       <p><strong>Qué canciones aparecen</strong><br />El repertorio incluye el catálogo global y las canciones de las listas guardadas de esta iglesia.</p>
-      <p><strong>Secciones</strong><br />Alabanza, Intermedio y Adoración se toman de las listas guardadas. Un tema puede aparecer en más de una.</p>
-      <p><strong>Quién puede editar</strong><br />Solo Super Admin puede modificar el catálogo global.</p>
+      <p><strong>Secciones</strong><br />Se muestran las categorías del repertorio y de las listas guardadas. Un tema puede aparecer en más de una.</p>
+      <p><strong>Quién puede editar</strong><br />Solo el Owner puede modificar el catálogo global.</p>
     </div>
   </div>;
 }
@@ -357,7 +358,7 @@ export function SongsTab({
       const { chordLyrics, drumTab, drumPdf } = splitSongDrumDetails(song.lyrics ?? '');
       const drums = drumPdf.trim() && drumTab.trim() ? 'Tablatura y partitura' : drumPdf.trim() ? 'Partitura' : drumTab.trim() ? 'Tablatura' : '';
       return { song, lyrics: Boolean(chordLyrics.trim()), drums, link: songLink(song), video: Boolean(youtubeId(song)), sections: sectionIndex?.get(songKey(song)) };
-    }).filter(item => (filter === 'all' || item[filter]) && (section === 'all' || item.sections?.has(section)));
+    }).filter(item => (filter === 'all' || item[filter]) && (section === 'all' || item.song.category === section || item.sections?.has(section)));
     return reversed ? catalog.reverse() : catalog;
   }, [songs, filter, reversed, section, sectionIndex]);
   const sectionLabel = repertoireSections.find(item => item.id === section)?.label;
@@ -440,7 +441,7 @@ export function SongsTab({
         </div>
 
         {results.length === 0 ? (
-          <p className="rep-catalog-empty">{loading ? 'Buscando en el catálogo y las listas guardadas…' : query || filter !== 'all' ? 'No hay canciones que coincidan con esta búsqueda y los filtros.' : sectionLabel ? `No hay canciones en ${sectionLabel} según las listas guardadas.${section === 'interlude' ? ' Aparecerán al guardar canciones en una sección Intermedio.' : ''}` : 'Aún no hay canciones en el repertorio.'}</p>
+          <p className="rep-catalog-empty">{loading ? 'Buscando en el catálogo y las listas guardadas…' : query || filter !== 'all' ? 'No hay canciones que coincidan con esta búsqueda y los filtros.' : sectionLabel ? `No hay canciones en ${sectionLabel} todavía. Podés asignar la categoría al editar una canción o al preparar una lista.` : 'Aún no hay canciones en el repertorio.'}</p>
         ) : (
           <div className="rep-catalog-layout">
             <div className={`rep-catalog-list-frame${results.length >= 12 ? ' is-scroll' : ''}`} data-can-edit={isAdmin || undefined}>
@@ -491,6 +492,7 @@ export function SongsTab({
                 <div><dt>Tonalidad</dt><dd>{selected.song.note || 'No indicada'}</dd></div>
                 <div><dt>Letra y acordes</dt><dd>{selected.lyrics ? 'Disponible' : 'Sin cargar'}</dd></div>
                 {selected.drums && <div><dt>Batería</dt><dd>{selected.drums}</dd></div>}
+                {selected.song.category && <div><dt>Categoría</dt><dd>{songCategoryLabels[selected.song.category]}</dd></div>}
                 {!!selected.sections?.size && <div><dt>En listas</dt><dd>{repertoireSections.filter(item => selected.sections?.has(item.id)).map(item => item.label).join(' · ')}</dd></div>}
               </dl>
               <div className="rep-catalog-detail-actions">

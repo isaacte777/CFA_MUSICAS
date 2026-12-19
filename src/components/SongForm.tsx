@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { DrumTabEditor } from '@/components/DrumTabEditor';
 import { combineSongLyricsAndDrumTab, MAX_SONG_LYRICS_LENGTH, splitSongDrumDetails } from '@/lib/drum-tablature';
+import { SongCategorySelect } from '@/components/SongCategorySelect';
 import type { Song } from '@/lib/cfa-data';
 import type { LibrarySong } from '@/lib/library-data';
 
@@ -10,15 +11,17 @@ type SongInput = Omit<LibrarySong, 'id' | 'updatedAt'>;
 export type SongEditor = {
   scope: string;
   saveLabel?: string;
+  categoryFallbackLabel?: string;
   save: (input: SongInput) => Promise<void>;
 };
 
-export function SongForm({ song, onCancel, onSave, scope, saveLabel }: {
+export function SongForm({ song, onCancel, onSave, scope, saveLabel, categoryFallbackLabel }: {
   song: Song | null;
   onCancel: () => void;
   onSave: (input: SongInput) => void | Promise<void>;
   scope?: string;
   saveLabel?: string | undefined;
+  categoryFallbackLabel?: string | undefined;
 }) {
   const drumId = useId();
   const initialParts = splitSongDrumDetails(song?.lyrics ?? '');
@@ -27,6 +30,7 @@ export function SongForm({ song, onCancel, onSave, scope, saveLabel }: {
   const [lead, setLead] = useState(song?.lead ?? '');
   const [note, setNote] = useState(song?.note ?? '');
   const [link, setLink] = useState(song?.link ?? '');
+  const [category, setCategory] = useState(song?.category);
   const [lyrics, setLyrics] = useState(initialParts.chordLyrics);
   const [drumTab, setDrumTab] = useState(initialParts.drumTab);
   const [drumPdf, setDrumPdf] = useState(initialParts.drumPdf);
@@ -46,7 +50,7 @@ export function SongForm({ song, onCancel, onSave, scope, saveLabel }: {
     }
     setError(''); setBusy(true);
     try {
-      await onSave({ name: name.trim(), source: source.trim(), lead: lead.trim(), note: note.trim(), link: link.trim(), lyrics: combinedLyrics });
+      await onSave({ name: name.trim(), source: source.trim(), lead: lead.trim(), note: note.trim(), link: link.trim(), lyrics: combinedLyrics, category });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No se pudo guardar la canción.');
     } finally {
@@ -64,6 +68,7 @@ export function SongForm({ song, onCancel, onSave, scope, saveLabel }: {
         <label>Artista / Fuente<input value={source} onChange={e => setSource(e.target.value)} placeholder="Ej. Cfa Music" /></label>
         <label>Voces<input value={lead} onChange={e => setLead(e.target.value)} placeholder="Quién la dirige" /></label>
         <label>Tonalidad / Nota<input value={note} onChange={e => setNote(e.target.value)} placeholder="Ej. Do Mayor" /></label>
+        <SongCategorySelect value={category} onChange={setCategory} emptyLabel={categoryFallbackLabel} />
         <label className="song-form-wide">Link (YouTube, Spotify…)<input type="url" value={link} onChange={e => setLink(e.target.value)} placeholder="https://…" /></label>
         <label className="song-form-wide">Letra y acordes<textarea value={lyrics} rows={8} maxLength={MAX_SONG_LYRICS_LENGTH} onChange={e => setLyrics(e.target.value)} placeholder="Pega aquí la letra con sus acordes" /></label>
         <div className="song-form-wide song-drum-field">

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { supabase } from '@/integrations/supabase/client';
+import { ownerCatalogError, readCatalogLyrics, songCategories, writeCatalogLyrics } from '@/lib/song-category';
 import type { LibrarySong } from '@/lib/library-data';
 import { withTenantSchema, type ChurchRole } from '@/lib/tenant-database';
 
@@ -12,6 +13,7 @@ const songSchema = z.object({
   note: z.string().trim().max(64),
   link: z.string().trim().max(2048).refine(value => !value || /^https?:\/\//i.test(value)),
   lyrics: z.string().max(20000),
+  category: z.enum(songCategories).optional(),
 });
 
 function isMissingFunction(error: { code?: string }) {
@@ -141,7 +143,7 @@ export async function listGlobalSongs() {
   if (error) throw new Error('No se pudo cargar el repertorio global.');
   return (data ?? []).map(row => ({
     id: row.id, name: row.name, source: row.source, lead: row.lead, note: row.base_key,
-    link: row.link, lyrics: row.lyrics, updatedAt: Date.parse(row.updated_at) || 0,
+    link: row.link, ...readCatalogLyrics(row.lyrics), updatedAt: Date.parse(row.updated_at) || 0,
   } satisfies LibrarySong));
 }
 
@@ -163,16 +165,16 @@ export async function saveGlobalSong({ data }: { data: unknown }) {
   const input = songSchema.parse(data);
   const db = withTenantSchema(supabase);
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Inicia sesión con una cuenta Super Admin.');
+  if (!user) throw new Error('Inicia sesión con una cuenta Owner.');
   const values = {
     name: input.name, source: input.source, lead: input.lead,
-    base_key: input.note, link: input.link, lyrics: input.lyrics,
+    base_key: input.note, link: input.link, lyrics: writeCatalogLyrics(input.lyrics, input.category),
     updated_by: user.id, updated_at: new Date().toISOString(),
   };
   const result = input.id
     ? await db.from('global_songs').update(values).eq('id', input.id).select('id')
     : await db.from('global_songs').insert(values).select('id');
-  if (result.error || !result.data?.length) throw new Error(result.error?.message ?? 'No se pudo guardar la canción global.');
+  if (result.error || !result.data?.length) throw new Error(ownerCatalogError(result.error?.message ?? 'No se pudo guardar la canción global.'));
   return { id: result.data[0]?.id };
 }
 
@@ -205,9 +207,9 @@ export async function deleteChurchRosterEntry({ data }: { data: unknown }) {
 
 export async function importGlobalSongs({ data }: { data: unknown }) {
   const { songs } = z.object({ songs: z.array(songSchema.omit({ id: true })).max(2000) }).parse(data);
-  const payload = songs.map(song => ({ name: song.name, source: song.source, lead: song.lead, note: song.note, link: song.link, lyrics: song.lyrics }));
+  const payload = songs.map(song => ({ name: song.name, source: song.source, lead: song.lead, note: song.note, link: song.link, lyrics: writeCatalogLyrics(song.lyrics, song.category) }));
   const { data: imported, error } = await withTenantSchema(supabase).rpc('import_global_songs', { p_songs: payload });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(ownerCatalogError(error.message));
   return { imported: imported ?? 0 };
 }
 

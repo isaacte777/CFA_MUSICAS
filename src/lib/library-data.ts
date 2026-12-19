@@ -3,6 +3,7 @@
 // base de datos. Cada administrador construye su propio repertorio mientras carga listas;
 // el mismo dato alimenta el selector rápido dentro del editor de planillas.
 import { useEffect, useSyncExternalStore } from 'react';
+import { readCatalogLyrics, songCategory, type SongCategory } from '@/lib/song-category';
 import { exampleServices, isServicePublished, type Service, type Song } from '@/lib/cfa-data';
 
 export type LibrarySong = {
@@ -13,6 +14,7 @@ export type LibrarySong = {
   note: string;
   link: string;
   lyrics: string;
+  category?: SongCategory | undefined;
   updatedAt: number;
 };
 
@@ -102,6 +104,8 @@ function sanitizeSong(raw: unknown): LibrarySong | null {
   const s = raw as Partial<LibrarySong>;
   const name = str(s.name);
   if (!name.trim()) return null;
+  const stored = readCatalogLyrics(str(s.lyrics));
+  const category = songCategory(s.category) ?? stored.category;
   return {
     id: str(s.id) || uid('s'),
     name,
@@ -109,7 +113,8 @@ function sanitizeSong(raw: unknown): LibrarySong | null {
     lead: str(s.lead),
     note: str(s.note),
     link: str(s.link),
-    lyrics: str(s.lyrics),
+    lyrics: stored.lyrics,
+    ...(category ? { category } : {}),
     updatedAt: typeof s.updatedAt === 'number' ? s.updatedAt : 0,
   };
 }
@@ -242,8 +247,9 @@ export function addSong(input: Omit<LibrarySong, 'id' | 'updatedAt'>): LibrarySo
   const songs = mergeServiceSongs(state.songs, [input], Date.now());
   const song = songs.find(entry => songKey(entry) === songKey(input));
   if (!song) throw new Error('Ingresa el nombre de la canción.');
-  if (songs !== state.songs) commit({ ...state, songs });
-  return song;
+  const saved = input.category && input.category !== song.category ? { ...song, category: input.category, updatedAt: Date.now() } : song;
+  if (songs !== state.songs || saved !== song) commit({ ...state, songs: songs.map(entry => entry === song ? saved : entry) });
+  return saved;
 }
 
 export function updateSong(id: string, patch: Partial<Omit<LibrarySong, 'id' | 'updatedAt'>>): void {
@@ -262,7 +268,8 @@ export function mergeServiceSongs(library: LibrarySong[], incoming: Song[], upda
   let next = library;
   for (const song of incoming) {
     if (!str(song.name).trim()) continue;
-    const data = toLibraryInput(song);
+    // A list-specific category belongs to the section index, not the catalog record.
+    const { category: _category, ...data } = toLibraryInput(song);
     data.name = data.name.trim();
     data.source = data.source.trim();
     const existing = next.find(entry => songKey(entry) === songKey(data));
@@ -378,10 +385,10 @@ export function recordService(service: Service): void {
 
 // ── Conversions ────────────────────────────────────────────────────────────────
 export function toSong(song: LibrarySong): Song {
-  return { name: song.name, source: song.source, lead: song.lead, note: song.note, link: song.link, lyrics: song.lyrics };
+  return { name: song.name, source: song.source, lead: song.lead, note: song.note, link: song.link, lyrics: song.lyrics, ...(song.category ? { category: song.category } : {}) };
 }
 export function toLibraryInput(song: Song): Omit<LibrarySong, 'id' | 'updatedAt'> {
-  return { name: str(song.name), source: str(song.source), lead: str(song.lead), note: str(song.note), link: str(song.link), lyrics: str(song.lyrics) };
+  return { name: str(song.name), source: str(song.source), lead: str(song.lead), note: str(song.note), link: str(song.link), lyrics: str(song.lyrics), ...(song.category ? { category: song.category } : {}) };
 }
 
 // ── Hook ───────────────────────────────────────────────────────────────────────

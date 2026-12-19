@@ -1,4 +1,6 @@
-export type Song = { name: string; source: string; lead: string; note: string; link?: string; lyrics?: string };
+import type { SongCategory } from '@/lib/song-category';
+
+export type Song = { name: string; source: string; lead: string; note: string; link?: string; lyrics?: string; category?: SongCategory | undefined };
 /** Returns the song link only when it is a safe http(s) URL. */
 export function songLink(song: Song): string | null {
   const raw = (song.link ?? "").trim();

@@ -126,7 +126,7 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
       else addSong(input);
       return;
     }
-    if (!auth.isSuperAdmin) throw new Error('Solo Super Admin puede modificar el catálogo global.');
+    if (!auth.isSuperAdmin) throw new Error('Solo el Owner puede modificar el catálogo global.');
     await saveSongRemote({ data: { ...input, ...(id ? { id } : {}) } });
     await queryClient.invalidateQueries({ queryKey: ['global-songs'] });
   }
@@ -148,14 +148,14 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
       removeSong(id);
       return;
     }
-    if (!auth.isSuperAdmin) throw new Error('Solo Super Admin puede modificar el catálogo global.');
+    if (!auth.isSuperAdmin) throw new Error('Solo el Owner puede modificar el catálogo global.');
     await deleteSongRemote({ data: { id } });
     await queryClient.invalidateQueries({ queryKey: ['global-songs'] });
   }
 
   async function syncLocalSongsToGlobal(): Promise<{ imported: number; localHasDetails: boolean; matchedSongs: number }> {
     if (!auth.multiTenantReady || !auth.isSuperAdmin) {
-      throw new Error('Solo Super Admin puede completar el catálogo global.');
+      throw new Error('Solo el Owner puede completar el catálogo global.');
     }
     if (!songsQuery.data) {
       throw new Error('No se pudo leer el catálogo compartido antes de sincronizar. Intenta nuevamente.');
@@ -179,6 +179,7 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
         note: shared.note.trim() ? shared.note : local.note,
         link: shared.link.trim() ? shared.link : local.link,
         lyrics: shared.lyrics.trim() ? shared.lyrics : local.lyrics,
+        ...(shared.category ? { category: shared.category } : {}),
       }];
     });
     if (!songsToSync.length) return { imported: 0, localHasDetails, matchedSongs: matchingSongs.length };
@@ -222,9 +223,13 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
     let importedPeople = 0;
     let importedRoles = 0;
     if (auth.isSuperAdmin) {
-      const { imported } = await importSongsRemote({
-        data: { songs: restored.songs.map(({ name, source, lead, note, link, lyrics }) => ({ name, source, lead, note, link, lyrics })) },
+      const current = new Map((songsQuery.data ?? await getSongs()).map(song => [songKey(song), song]));
+      const songs = restored.songs.map(({ name, source, lead, note, link, lyrics, category }) => {
+        const existing = current.get(songKey({ name, source }));
+        const nextCategory = category ?? existing?.category;
+        return { name, source, lead, note, link, lyrics: lyrics || (nextCategory ? existing?.lyrics ?? '' : ''), ...(nextCategory ? { category: nextCategory } : {}) };
       });
+      const { imported } = await importSongsRemote({ data: { songs } });
       importedSongs = imported;
     }
     if (auth.isChurchAdmin && auth.activeChurchId) {

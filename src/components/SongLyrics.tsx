@@ -508,7 +508,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   if (edit && editor) {
     return <div className="overlay lyrics-overlay" onClick={event => event.stopPropagation()}>
       <div ref={ref} className="lyrics-modal lyrics-editor" role="dialog" aria-modal="true" aria-label={`Editar ${edit.song.name}`}>
-        <SongForm song={edit.song} scope={edit.editor.scope} saveLabel={edit.editor.saveLabel} onCancel={finishEdit}
+        <SongForm song={edit.song} scope={edit.editor.scope} saveLabel={edit.editor.saveLabel} categoryFallbackLabel={edit.editor.categoryFallbackLabel} onCancel={finishEdit}
           onSave={async input => {
             await edit.editor.save(input);
             finishEdit();

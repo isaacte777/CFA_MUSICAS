@@ -13,12 +13,12 @@ const songs: LibrarySong[] = [
   { id: 'd', name: 'Referencia', source: 'Archivo', lead: '', note: '', lyrics: '', link: 'https://example.org/ensayo', updatedAt: 0 },
 ].sort((a,b) => a.name.localeCompare(b.name, 'es'));
 
-function setup(isAdmin = false, sectionIndex?: RepertoireSectionIndex) {
+function setup(isAdmin = false, sectionIndex?: RepertoireSectionIndex, fixtureSongs = songs) {
   const add = vi.fn(), edit = vi.fn(), remove = vi.fn();
   const editor: SongEditor = { scope: 'global', save: async () => {} };
   function Fixture() {
     const [query,setQuery] = useState('');
-    return <SongsTab songs={songs.filter(song => matchesSongSearch(song,query))} loading={false}
+    return <SongsTab songs={fixtureSongs.filter(song => matchesSongSearch(song,query))} loading={false}
       {...(sectionIndex ? { sectionIndex } : {})} isAdmin={isAdmin} catalogEditor={song=>song?.id==='a'?editor:undefined}
       editing={null} query={query} onQuery={setQuery} onAdd={add} onEditSong={edit} onCancelEdit={()=>{}}
       onSave={()=>{}} onDelete={remove} />;
@@ -79,6 +79,13 @@ describe('Repertorio compacto', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(4);
   });
 
+  it('finds an explicitly categorized catalog song even if it never appeared in a list', () => {
+    setup(false, new Map(), songs.map(song => song.id === 'a' ? { ...song, category: 'worship' } : song));
+    fireEvent.click(screen.getByRole('button', {name:'Adoración'}));
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByRole('listitem')).toHaveTextContent('Admirable');
+  });
+
   it('keeps multiselect actions tied to the visible playlist and only filters actual YouTube links', () => {
     setup();
     fireEvent.click(screen.getByRole('button',{name:'Con video'}));
@@ -120,7 +127,7 @@ describe('Repertorio compacto', () => {
     expect(screen.queryByRole('region', { name: 'Información del catálogo' })).toBeNull();
     const list = screen.getByRole('list', { name: 'Canciones del repertorio' });
     fireEvent.click(button);
-    expect(screen.getByRole('region', { name: 'Información del catálogo' })).toHaveTextContent('Solo Super Admin');
+    expect(screen.getByRole('region', { name: 'Información del catálogo' })).toHaveTextContent('Solo el Owner');
     expect(screen.getByRole('list', { name: 'Canciones del repertorio' })).toBe(list);
     fireEvent.keyDown(button, { key: 'Escape' });
     expect(button).toHaveAttribute('aria-expanded', 'false');

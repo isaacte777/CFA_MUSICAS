@@ -19,12 +19,12 @@ function describeFailure(error: unknown, fallback: string) {
     return 'La tabla de avisos no está configurada en Supabase. Revisa public.announcements y sus políticas en Supabase.';
   }
   if (code === '42501' || normalized.includes('row-level security') || normalized.includes('permission denied')) {
-    return 'La base de datos rechazó el aviso por permisos. Verifica en Supabase que tu cuenta tenga el rol Super Admin y permiso para publicar.';
+    return 'La base de datos rechazó el aviso por permisos. Verifica en Supabase que tu cuenta tenga los permisos de Owner para publicar.';
   }
   return message ? `${fallback} Detalle: ${message}${code ? ` (${code})` : ''}` : fallback;
 }
 
-/** Super Admin panel to create, edit, pause and delete announcements. */
+/** Owner panel to create, edit, pause and delete announcements. */
 export function AnnouncementManager() {
   const [items, setItems] = useState<Announcement[]>([]);
   const [form, setForm] = useState(empty);

@@ -485,6 +485,7 @@ function ServiceViewer({ offline, date, service, version, isExample, isAdmin, ch
     const scope = `Lista del ${longDate(parsed)}`;
     return {
       scope: changed ? `${scope} · Guarda la lista para conservar los cambios.` : scope,
+      categoryFallbackLabel: 'Según la sección',
       saveLabel: changed ? 'Aplicar a la lista' : isExample ? 'Guardar borrador' : 'Guardar cambios',
       async save(input) {
         // Use the same ordered, non-empty rows as the arrows, even for repeated titles.

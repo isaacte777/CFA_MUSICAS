@@ -1,6 +1,9 @@
 import { ArrowDown, ArrowUp, Plus, Trash2, Search, Bookmark, X, Pencil } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { SongCategorySelect } from '@/components/SongCategorySelect';
+import { sectionCategory } from '@/lib/repertorio-sections';
+import { songCategoryLabels } from '@/lib/song-category';
 import { SongPicker } from '@/components/SongPicker';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
 import { normalizeSongSearch, toLibraryInput, toSong, type LibrarySong } from '@/lib/library-data';
@@ -184,6 +187,7 @@ export function ScheduleEditor({ value, onChange, serviceYear = new Date().getFu
       songs={library.songs}
       catalogEditor={library.catalogEditor}
       isLoading={library.songsLoading}
+      categoryTarget={value.sections[picker]?.title ?? ''}
       onClose={() => setPicker(null)}
       onSelect={song => { addSongToSection(picker, song); setPicker(null); }}
     />}
@@ -232,6 +236,8 @@ function SectionCard({
 }) {
   const sec = service.sections[index];
   if (!sec) return null;
+  const defaultCategory = sectionCategory(sec.title);
+  const categoryPlaceholder = defaultCategory ? `Según la sección: ${songCategoryLabels[defaultCategory]}` : 'Sin categoría';
   const patchSections = (sections: Service['sections']) => onChange({ sections });
   return <section className="ed-card"><div className="ed-line ed-section">
     <input aria-label="Nombre de la sección" className="ed-title" value={sec.title} onChange={e => patchSections(service.sections.map((x, k) => k === index ? { ...x, title: e.target.value } : x))} />
@@ -282,6 +288,7 @@ function SectionCard({
                       note: existing.note.trim() ? existing.note : song.note,
                       link: existing.link.trim() ? existing.link : (song.link ?? ''),
                       lyrics: existing.lyrics.trim() ? existing.lyrics : (song.lyrics ?? ''),
+                      category: song.category ?? (defaultCategory ? undefined : existing.category),
                     });
                     setSuggestionRow(null);
                   }}
@@ -310,7 +317,10 @@ function SectionCard({
         <input aria-label="Voces de la canción" value={song.lead} placeholder="Voces" onChange={e => onSetSong(index, j, { lead: e.target.value })} />
         <input className="ed-link" type="url" inputMode="url" aria-label="Link de la canción" value={song.link ?? ''} placeholder="Link (YouTube, Spotify…)" onChange={e => onSetSong(index, j, { link: e.target.value })} />
         <input className="ed-song-note" aria-label="Nota de la canción" value={song.note} placeholder="Nota / tonalidad" onChange={e => onSetSong(index, j, { note: e.target.value })} />
-        {canSaveGlobalSong && <IconBtn label="Guardar en repertorio global" onClick={() => onSaveGlobal(song)}><Bookmark /></IconBtn>}
+        <SongCategorySelect label="Categoría en esta lista" value={song.category}
+          emptyLabel={categoryPlaceholder}
+          onChange={category => onSetSong(index, j, { category })} />
+        {canSaveGlobalSong && <IconBtn label="Guardar en repertorio global" onClick={() => onSaveGlobal({ ...song, category: song.category ?? defaultCategory })}><Bookmark /></IconBtn>}
         {(() => {
           const { chordLyrics, drumTab, drumPdf, songsterrTabUrl, drumBpm } = splitSongDrumDetails(song.lyrics ?? '');
           const drumInputId = `ed-drum-tab-${index}-${j}`;
