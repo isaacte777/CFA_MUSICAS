@@ -315,3 +315,20 @@
   .rep-compact-heading { width: 100%; gap: 6px; }
   .rep-standalone-header { justify-content: flex-end; }
 }
+
+.rep-catalog-actions .rep-catalog-manage-source {
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 34px; min-height: 36px; padding: 0; border: 1px solid var(--catalog-line); border-radius: 8px;
+  color: var(--catalog-ink); background: var(--paper); cursor: pointer;
+}
+.rep-catalog-row:has(.rep-catalog-manage-source) .rep-catalog-actions { grid-column: 4 / -1; }
+@container rep-catalog (width < 800px) {
+  .rep-catalog-row:has(.rep-catalog-manage-source) .rep-catalog-actions { grid-column: auto; }
+  .rep-catalog-actions .rep-catalog-manage-source { width: 42px; min-width: 42px; min-height: 44px; border: 0; background: transparent; }
+}
+.rep-catalog-actions .rep-catalog-manage-source:hover { background: var(--catalog-soft); }
+@container rep-catalog (min-width: 800px) {
+  .rep-catalog-list-frame[data-can-manage] :is(.rep-catalog-row, .rep-catalog-columns) {
+    grid-template-columns: minmax(0, 1fr) minmax(76px, 22%) minmax(52px, 13%) 112px;
+  }
+}

@@ -28,6 +28,7 @@ import { cfaLogoUrl } from '@/lib/brand';
 import { useBackPanel } from '@/lib/use-back-panel';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
 import { splitSongDrumDetails } from '@/lib/drum-tablature';
+import { RepertoireSongSources } from '@/components/RepertoireSongSources';
 import { SongForm, type SongEditor } from '@/components/SongForm';
 import { repertoireTone } from '@/lib/repertorio-tone';
 import { repertoireSections, type RepertoireSection, type RepertoireSectionIndex } from '@/lib/repertorio-sections';
@@ -83,6 +84,31 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
     else peopleBack.show();
   }
   const [query, setQuery] = useState('');
+  const [managedSong, setManagedSong] = useState<{ song: LibrarySong; scope: string } | null>(null);
+  const [songFeedback, setSongFeedback] = useState('');
+  const managementTrigger = useRef<HTMLButtonElement | null>(null);
+  const managedKey = managedSong ? songKey(managedSong.song) : '';
+  const managedOccurrences = library.songOccurrences?.get(managedKey) ?? [];
+  const managedCopy = library.personalSongCopies?.get(managedKey);
+  const canManageSong = (song: LibrarySong) => Boolean(library.listManagementScope &&
+    (library.songOccurrences?.has(songKey(song)) || library.personalSongCopies?.has(songKey(song))));
+  function closeManagement() {
+    setManagedSong(null);
+    const trigger = managementTrigger.current;
+    managementTrigger.current = null;
+    requestAnimationFrame(() => { if (trigger?.isConnected) trigger.focus({ preventScroll: true }); });
+  }
+  useEffect(() => {
+    setManagedSong(null);
+    setSongFeedback('');
+    managementTrigger.current = null;
+  }, [library.listManagementScope]);
+  function openManagement(song: LibrarySong, origin: HTMLButtonElement) {
+    if (!library.listManagementScope || !canManageSong(song)) return;
+    managementTrigger.current = origin;
+    setSongFeedback('');
+    setManagedSong({ song, scope: library.listManagementScope });
+  }
   const [editing, setEditing] = useState<Editing>(null);
   const [backupFeedback, setBackupFeedback] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
   const [syncingLocalCatalog, setSyncingLocalCatalog] = useState(false);
@@ -195,6 +221,7 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
         <input ref={backupInput} type="file" accept="application/json,.json" hidden onChange={event => void importBackup(event)} aria-label="Seleccionar respaldo de repertorio" />
         {backupFeedback && <p className={`library-backup-feedback rep-catalog-backup-feedback ${backupFeedback.kind}`} role={backupFeedback.kind === 'error' ? 'alert' : 'status'}>{backupFeedback.message}</p>}
       </>}
+      {songFeedback && <p className="library-backup-feedback rep-catalog-backup-feedback success" role="status">{songFeedback}</p>}
       {library.error && <p className="library-backup-feedback error" role="alert">{library.error instanceof Error ? library.error.message : 'No se pudo cargar el repertorio.'}</p>}
 
             {tab === 'songs' ? (
@@ -204,6 +231,8 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
                 sectionIndex={library.repertoireSectionIndex}
                 isAdmin={auth.multiTenantReady ? auth.isSuperAdmin : auth.isAdmin}
                 catalogEditor={library.catalogEditor}
+                canManageSong={canManageSong}
+                onManageSong={openManagement}
                 editing={editing}
                 query={query}
                 onQuery={setQuery}
@@ -228,6 +257,14 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
                 onRemoveRole={id => library.deleteRosterEntry('role', id)}
               />
             )}
+      {managedSong && managedSong.scope === library.listManagementScope && (managedOccurrences.length || managedCopy) ?
+        <RepertoireSongSources name={managedSong.song.name} occurrences={managedOccurrences} personal={managedCopy} onClose={closeManagement}
+          onSave={async (replacement, occurrence) => {
+            if (occurrence) await library.updateListSong(occurrence, replacement);
+            else await library.updatePersonalSong(managedKey, replacement);
+            setSongFeedback(replacement ? 'Cambios guardados.' : occurrence ? 'Canción quitada de la lista seleccionada.' : 'Copia quitada de este dispositivo.');
+            if (replacement && replacement.name !== managedSong.song.name) setQuery('');
+          }} /> : null}
       </>
     );
 }
@@ -338,7 +375,7 @@ function CatalogSongActionsMenu({ name, link, video, onDelete }: {
   name: string;
   link: string | null;
   video: boolean;
-  onDelete: (origin: HTMLButtonElement | null) => void;
+  onDelete?: (origin: HTMLButtonElement | null) => void;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const pendingDelete = useRef(false);
@@ -352,7 +389,7 @@ function CatalogSongActionsMenu({ name, link, video, onDelete }: {
           if (!pendingDelete.current) return;
           event.preventDefault();
           pendingDelete.current = false;
-          onDelete(trigger.current);
+          onDelete?.(trigger.current);
         }}>
         {link && <CatalogMenu.Item asChild className="rep-catalog-row-menu-item">
           <a href={link} target="_blank" rel="noopener noreferrer">
@@ -360,9 +397,9 @@ function CatalogSongActionsMenu({ name, link, video, onDelete }: {
             {video ? 'Ver en YouTube' : 'Abrir enlace'}
           </a>
         </CatalogMenu.Item>}
-        <CatalogMenu.Item className="rep-catalog-row-menu-item danger" onSelect={() => { pendingDelete.current = true; }}>
+        {onDelete && <CatalogMenu.Item className="rep-catalog-row-menu-item danger" onSelect={() => { pendingDelete.current = true; }}>
           <Trash2 aria-hidden="true" />Eliminar
-        </CatalogMenu.Item>
+        </CatalogMenu.Item>}
       </CatalogMenu.Content>
     </CatalogMenu.Portal>
   </CatalogMenu.Root>;
@@ -374,6 +411,8 @@ export function SongsTab({
   loading,
   isAdmin,
   catalogEditor,
+  canManageSong,
+  onManageSong,
   editing,
   query,
   onQuery,
@@ -388,6 +427,8 @@ export function SongsTab({
   loading: boolean;
   isAdmin: boolean;
   catalogEditor: (song: LibrarySong | undefined, clearFilter?: () => void) => SongEditor | undefined;
+  canManageSong?: (song: LibrarySong) => boolean;
+  onManageSong?: (song: LibrarySong, origin: HTMLButtonElement) => void;
   editing: Editing;
   query: string;
   onQuery: (value: string) => void;
@@ -504,12 +545,16 @@ export function SongsTab({
           <p className="rep-catalog-empty">{loading ? 'Buscando en el catálogo y las listas guardadas…' : query || filter !== 'all' ? 'No hay canciones que coincidan con esta búsqueda y los filtros.' : sectionLabel ? `No hay canciones en ${sectionLabel} todavía. Podés asignar la categoría al editar una canción o al preparar una lista.` : 'Aún no hay canciones en el repertorio.'}</p>
         ) : (
           <div className="rep-catalog-layout">
-            <div className={`rep-catalog-list-frame${results.length >= 12 ? ' is-scroll' : ''}`} data-can-edit={isAdmin || undefined}>
+            <div className={`rep-catalog-list-frame${results.length >= 12 ? ' is-scroll' : ''}`} data-can-edit={isAdmin || undefined} data-can-manage={(!isAdmin && results.some(item => canManageSong?.(item.song))) || undefined}>
               <div className="rep-catalog-columns" aria-hidden="true"><span>Canción</span><span>Voces</span><span>Tono</span><span /></div>
               <ul className="rep-catalog-list" aria-label="Canciones del repertorio">
                 {results.map((item, index) => {
                   const { song, link } = item;
                   const editable = isAdmin && Boolean(catalogEditor(song));
+                  const manageable = !editable && Boolean(canManageSong?.(song) && onManageSong);
+                  const listingAction = manageable && <button type="button" className="rep-catalog-manage-source"
+                    aria-label={`Gestionar ${song.name}`} title="Editar o quitar"
+                    onClick={event => onManageSong?.(song, event.currentTarget)}><Pencil className="icon" aria-hidden="true" /></button>;
                   const showViewer = canOpen(song);
                   const phoneTone = repertoireTone(song.note ?? '');
                   const phoneMeta = [phoneTone.note, song.lead && `Voces: ${song.lead}`, item.drums, !showViewer && 'Sin letra'].filter(Boolean).join(' · ');
@@ -528,7 +573,8 @@ export function SongsTab({
                     </div>
                     <div className="rep-catalog-voices">{song.lead || '—'}</div>
                     <div className="rep-catalog-tone"><span title={song.note || 'Tonalidad no indicada'}>{song.note || '—'}</span></div>
-                    <div className="rep-catalog-actions" data-editable={editable || undefined}>
+                    <div className="rep-catalog-actions" data-editable={editable || manageable || undefined}>
+                      {listingAction}
                       {editable && <button type="button" className="rep-catalog-edit-mobile" aria-label={`Editar canción: ${song.name}`} title="Editar" onClick={() => onEditSong(song)}>
                         <Pencil className="icon" aria-hidden="true" />
                       </button>}
@@ -537,6 +583,7 @@ export function SongsTab({
                       </a>}
                       {showViewer && <SongLyricsButton song={song} songs={playlist} songIndex={index} {...(getEditor ? { getEditor } : {})} />}
                       {editable && <CatalogSongActionsMenu name={song.name} link={link} video={item.video} onDelete={origin => askDelete(song, origin)} />}
+                      {manageable && link && <CatalogSongActionsMenu name={song.name} link={link} video={item.video} />}
                     </div>
                     {editable && <div className="rep-catalog-admin">
                       <Button variant="source" size="source" className="icon-btn" aria-label={`Editar ${song.name}`} title="Editar" onClick={() => onEditSong(song)}><Pencil className="icon" /></Button>
@@ -591,9 +638,9 @@ export function SongsTab({
             <div className="song-delete-icon" aria-hidden="true"><Trash2 className="icon" /></div>
             <AlertDialogTitle className="song-delete-title">¿Eliminar esta canción?</AlertDialogTitle>
             <AlertDialogDescription className="song-delete-description">
-              Se eliminará del repertorio:
+              Se eliminará del catálogo:
               <strong>“{deleteTarget?.name}”</strong>
-              Esta acción no se puede deshacer.
+              Si figura en listas guardadas, esas listas no se modificarán.
             </AlertDialogDescription>
           </AlertDialogHeader>
           {deleteError && <p className="song-delete-error" role="alert">{deleteError}</p>}

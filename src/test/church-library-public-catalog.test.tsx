@@ -423,6 +423,49 @@ describe("Public shared repertoire", () => {
     client.clear();
   });
 
+  it("manages a list-only song with the selected date/version, without editing the global catalog", async () => {
+    const song = { ...sharedSong, name: "Canción de la planilla" };
+    const other = { ...song, name: "Otra canción" };
+    const initial: Service = { roles: [{name:"Guitarra",person:"Ana"}], voces: ["Ana"], publishSchedule: false,
+      sections: [{ title: "Alabanza", songs: [song, other] }, { title: "Adoración", songs: [song] }] };
+    const churchId = "12345678-1234-1234-1234-123456789abc";
+    const row = { date: "2026-12-20", updatedAt: "2026-12-19T14:00:00Z", isExample: false, content: initial };
+    Object.assign(authState, { isAdmin: true, isChurchAdmin: true, multiTenantReady: true, activeChurchId: churchId, email: "a@example.test" });
+    servicesFunctions.listChurchServices.mockResolvedValue([row]);
+    servicesFunctions.saveService.mockReset().mockImplementation(async ({ data }) => {
+      servicesFunctions.listChurchServices.mockResolvedValue([{ ...row, content: data.content }]);
+      return { date: row.date };
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}><RepertorioContent inline /></QueryClientProvider>);
+    const manage = await screen.findByRole("button", { name: "Gestionar Canción de la planilla" });
+    fireEvent.click(manage);
+    expect(screen.getByRole("dialog", {name:"Gestionar canción"})).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button",{name:/Quitar:.*Adoración/}));
+    expect(servicesFunctions.saveService).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button",{name:"Sí, quitar"}));
+    await screen.findByText("Canción quitada de la lista seleccionada.");
+    expect(servicesFunctions.saveService).toHaveBeenCalledExactlyOnceWith({ data: {
+      churchId, date: row.date, originalDate: row.date, expectedUpdatedAt: row.updatedAt,
+      content: { ...initial, sections: [initial.sections[0], { title: "Adoración", songs: [] }] },
+    } });
+    expect(await screen.findByRole("button",{name:"Gestionar Canción de la planilla"})).toBeInTheDocument();
+    client.clear();
+  });
+
+  it("does not offer list management to an owner without administration of that church", async () => {
+    Object.assign(authState, { isAdmin: true, isSuperAdmin:true, isChurchAdmin:false, multiTenantReady:true, activeChurchId:"church" });
+    servicesFunctions.listChurchServices.mockResolvedValue([{
+      date: "2026-12-20", updatedAt: "2026-12-19T14:00:00Z", isExample: false,
+      content: { roles:[], voces:[], sections:[{title:"Alabanza",songs:[{...sharedSong,name:"Solo en una lista"}]}] },
+    }]);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}><RepertorioContent inline /></QueryClientProvider>);
+    await screen.findByRole("button",{name:"Ver letra de Solo en una lista"});
+    expect(screen.queryByRole("button",{name:"Gestionar Solo en una lista"})).toBeNull();
+    client.clear();
+  });
+
   it("lets a super admin fill missing shared song details from this device", async () => {
     const localSong = { ...sharedSong, id: "local-song" };
     importLibraryBackup(serializeLibraryBackup({ songs: [localSong], people: [], roles: [] }));

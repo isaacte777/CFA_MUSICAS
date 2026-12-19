@@ -328,6 +328,19 @@ export function readSavedSongs(churchId: string, email: string): LibrarySong[] {
   }
 }
 
+export function updateSavedSongCopy(churchId: string, email: string, key: string, replacement: Song | null) {
+  const copies = readSavedSongs(churchId, email);
+  const source = copies.find(song => songKey(song) === key);
+  if (!source) return;
+  if (replacement && copies.some(song => song !== source && songKey(song) === songKey(replacement))) {
+    throw new Error('Ya existe una copia con ese nombre y artista en este dispositivo.');
+  }
+  const next = replacement
+    ? copies.map(song => song === source ? { ...toLibraryInput(replacement), id: source.id, updatedAt: Date.now() } : song)
+    : copies.filter(song => songKey(song) !== key);
+  window.localStorage.setItem(historyKey(churchId, email), JSON.stringify(next));
+}
+
 export function rememberPublishedSongs(churchId: string, email: string, service: Service) {
   if (!email || !isServicePublished(service)) return;
   const history = readSavedSongs(churchId, email);

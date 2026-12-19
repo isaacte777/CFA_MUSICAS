@@ -1,8 +1,10 @@
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
-import { isServicePublished } from '@/lib/cfa-data';
+import { isServicePublished, type Song } from '@/lib/cfa-data';
+import { saveService } from '@/lib/services.functions';
+import { indexSongOccurrences, updateSongOccurrence, type SongOccurrence } from '@/lib/repertorio-song-sources';
 import { servicesOptions } from '@/lib/services-query';
 import { indexRepertoireSections } from '@/lib/repertorio-sections';
 import {
@@ -20,6 +22,7 @@ import {
   serializeLibraryBackup,
   songKey,
   updateSong,
+  updateSavedSongCopy,
   useLibrary,
   type LibraryEntry,
   type LibrarySong,
@@ -69,6 +72,15 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
   });
   const churchId = auth.multiTenantReady ? auth.activeChurchId : null;
   const currentYear = new Date().getFullYear();
+  const saveList = useServerFn(saveService);
+  const [copiesRevision, setCopiesRevision] = useState(0);
+  const canManageLists = !auth.loading && (auth.multiTenantReady ? auth.isChurchAdmin && Boolean(churchId) : auth.isAdmin);
+  const listManagementScope = canManageLists ? `${churchId ?? 'legacy'}:${auth.email}` : null;
+  const copies = useMemo(() => {
+    if (!canManageLists || !churchId || !auth.email) return [];
+    return readSavedSongs(churchId, auth.email);
+  }, [canManageLists, churchId, auth.email, copiesRevision]);
+  const copyMap = useMemo(() => new Map(copies.map(song => [songKey(song), song])), [copies]);
   const years = new Set([serviceYear, currentYear]);
   // The calendar starts in 2026. Keep past services available after the year changes.
   for (let year = 2026; year < currentYear; year++) years.add(year);
@@ -97,6 +109,7 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
     () => serviceLists.rows.filter(row => (!auth.loading && auth.isAdmin) || isServicePublished(row.content)),
     [serviceLists.rows, auth.loading, auth.isAdmin],
   );
+  const songOccurrences = useMemo(() => indexSongOccurrences(canManageLists ? visibleLists : []), [visibleLists, canManageLists]);
   const repertoireSectionIndex = useMemo(() => indexRepertoireSections(visibleLists), [visibleLists]);
   const songs = useMemo(() => {
     const merged = mergeSavedServiceSongs(songsQuery.data ?? catalogSongs, visibleLists);
@@ -105,10 +118,10 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
     // Device history can supply missing details, but never override the server.
     if (auth.multiTenantReady) {
       if (!auth.isChurchAdmin || !churchId || !auth.email) return fromLists;
-      return mergeServiceSongs(fromLists, readSavedSongs(churchId, auth.email), -1);
+      return mergeServiceSongs(fromLists, copies, -1);
     }
     return mergeServiceSongs(fromLists, localLibrary.songs.filter(song => song.updatedAt > 0), -1);
-  }, [songsQuery.data, catalogSongs, visibleLists, auth.loading, auth.isAdmin, auth.multiTenantReady, auth.isChurchAdmin, churchId, auth.email, localLibrary.songs]);
+  }, [songsQuery.data, catalogSongs, visibleLists, auth.loading, auth.isAdmin, auth.multiTenantReady, auth.isChurchAdmin, churchId, auth.email, localLibrary.songs, copies]);
   const people = auth.multiTenantReady ? rosterQuery.data?.people ?? [] : localLibrary.people;
   const roles = auth.multiTenantReady ? rosterQuery.data?.roles ?? [] : localLibrary.roles;
   const songsError = (auth.multiTenantReady ? songsQuery.error : null) ?? serviceLists.error;
@@ -141,6 +154,27 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
         await saveSong(input, song.id);
       },
     };
+  }
+
+  async function updateListSong(occurrence: SongOccurrence, replacement: Song | null) {
+    if (!canManageLists) throw new Error('No tenés permiso para editar las listas de esta iglesia.');
+    if (typeof navigator !== 'undefined' && !navigator.onLine) throw new Error('Conectate a internet para guardar la lista.');
+    const row = visibleLists.find(item => item.date === occurrence.date);
+    const content = updateSongOccurrence(row, occurrence, replacement);
+    await saveList({ data: { date: occurrence.date, originalDate: occurrence.date, expectedUpdatedAt: occurrence.version, churchId, content } });
+    if (churchId && auth.email) {
+      try { updateSavedSongCopy(churchId, auth.email, songKey(occurrence.song), null); } catch { /* the list has already been saved */ }
+      setCopiesRevision(value => value + 1);
+    }
+    await queryClient.invalidateQueries({ queryKey: ['services'] });
+  }
+
+  function updatePersonalSong(key: string, replacement: Song | null) {
+    if (!canManageLists || !churchId || !auth.email || !copyMap.has(key) || songOccurrences.has(key)) {
+      throw new Error('La copia ya no está disponible. Volvé al repertorio y abrila de nuevo.');
+    }
+    updateSavedSongCopy(churchId, auth.email, key, replacement);
+    setCopiesRevision(value => value + 1);
   }
 
   async function deleteSong(id: string) {
@@ -257,6 +291,11 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
     songs,
     catalogSongs,
     repertoireSectionIndex,
+    songOccurrences,
+    personalSongCopies: copyMap,
+    listManagementScope,
+    updateListSong,
+    updatePersonalSong,
     people,
     roles,
     isLoading: songsLoading || (auth.multiTenantReady && Boolean(auth.activeChurchId && rosterQuery.isLoading)),
