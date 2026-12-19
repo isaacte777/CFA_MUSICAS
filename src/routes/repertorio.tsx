@@ -12,8 +12,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { songLink } from '@/lib/cfa-data';
-import { ArrowLeft, Download, Library, LockKeyhole, Music2, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { songLink, youtubeId } from '@/lib/cfa-data';
+import { ArrowLeft, ArrowDownUp, Download, ExternalLink, Library, LockKeyhole, Music2, Pencil, Play, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import {
   matchesSongSearch,
   type LibraryEntry,
@@ -27,6 +27,7 @@ import { useBackPanel } from '@/lib/use-back-panel';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
 import { splitSongDrumDetails } from '@/lib/drum-tablature';
 import { SongForm, type SongEditor } from '@/components/SongForm';
+import '@/components/repertorio-catalog.css';
 
 export const Route = createFileRoute('/repertorio')({
   head: () => ({
@@ -264,7 +265,7 @@ function Repertorio() {
   );
 }
 
-function SongsTab({
+export function SongsTab({
   songs,
   loading,
   isAdmin,
@@ -295,6 +296,23 @@ function SongsTab({
   const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
   const songFormRef = useRef<HTMLDivElement>(null);
+  const [filter, setFilter] = useState<'all' | 'lyrics' | 'video'>('all');
+  const [reversed, setReversed] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const results = useMemo(() => {
+    const catalog = songs.map(song => {
+      const { chordLyrics, drumTab, drumPdf } = splitSongDrumDetails(song.lyrics ?? '');
+      const drums = drumPdf.trim() && drumTab.trim() ? 'Tablatura y partitura' : drumPdf.trim() ? 'Partitura' : drumTab.trim() ? 'Tablatura' : '';
+      return { song, lyrics: Boolean(chordLyrics.trim()), drums, link: songLink(song), video: Boolean(youtubeId(song)) };
+    }).filter(item => filter === 'all' || item[filter]);
+    return reversed ? catalog.reverse() : catalog;
+  }, [songs, filter, reversed]);
+  const playlist = useMemo(() => results.map(item => item.song), [results]);
+  const selectedIndex = Math.max(0, results.findIndex(item => item.song.id === selectedId));
+  const selected = results[selectedIndex];
+  const getEditor = isAdmin ? (i: number) => catalogEditor(playlist[i], () => onQuery('')) : undefined;
+  const canOpen = (song: LibrarySong) => Boolean(song.lyrics?.trim() || songLink(song) || isAdmin && catalogEditor(song));
+
 
   useEffect(() => {
     if (!editing) return;
@@ -320,64 +338,97 @@ function SongsTab({
 
   return (
     <>
-      <div className="repertorio-toolbar">
-        <div className="repertorio-search">
-          <Search className="icon" />
-          <input value={query} onChange={e => onQuery(e.target.value)} placeholder="Buscar canción, artista o voz…" aria-label="Buscar canción" />
-          {query && <Button variant="source" size="source" className="clear-btn" aria-label="Limpiar búsqueda" onClick={() => onQuery('')}><X className="icon" /></Button>}
+      <section className="rep-catalog" aria-label="Catálogo de canciones">
+        <div className="rep-catalog-toolbar">
+          <div className="repertorio-search">
+            <Search className="icon" />
+            <input type="search" value={query} onChange={e => onQuery(e.target.value)} placeholder="Buscar canción, artista o voz…" aria-label="Buscar canción" />
+            {query && <Button variant="source" size="source" className="clear-btn" aria-label="Limpiar búsqueda" onClick={() => onQuery('')}><X className="icon" /></Button>}
+          </div>
+          <div className="rep-catalog-toolbar-actions">
+            <div className="rep-catalog-filters" role="group" aria-label="Filtrar canciones">
+              {([['all', 'Todas'], ['lyrics', 'Con letra'], ['video', 'Con video']] as const).map(([value, label]) =>
+                <button type="button" key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}
+            </div>
+            <button type="button" className="rep-catalog-order" aria-label={reversed ? 'Ordenar de A a Z' : 'Ordenar de Z a A'} onClick={() => setReversed(value => !value)}>
+              <ArrowDownUp className="icon" aria-hidden="true" /><span>{reversed ? 'Z–A' : 'A–Z'}</span>
+            </button>
+            {isAdmin && <Button variant="source" size="source" className="primary-btn rep-catalog-add" onClick={onAdd}><Plus className="icon" />Agregar canción</Button>}
+          </div>
         </div>
-        {isAdmin && <Button variant="source" size="source" className="primary-btn" onClick={onAdd}><Plus className="icon" />Agregar canción</Button>}
-      </div>
-      {!isAdmin && <p className="repertorio-note">Aquí también aparecen las canciones de las listas guardadas de esta iglesia. Solo Super Admin puede modificar el catálogo global.</p>}
 
-      {editing && (
-        <div ref={songFormRef} className="song-form-scroll-target">
-          <SongForm key={editing.mode === 'edit' ? editing.song.id : 'new'} song={editing.mode === 'edit' ? editing.song : null} onCancel={onCancelEdit} onSave={onSave} />
+        {editing && (
+          <div ref={songFormRef} className="song-form-scroll-target">
+            <SongForm key={editing.mode === 'edit' ? editing.song.id : 'new'} song={editing.mode === 'edit' ? editing.song : null} onCancel={onCancelEdit} onSave={onSave} />
+          </div>
+        )}
+
+        <div className="rep-catalog-caption">
+          <span role="status">{loading && !results.length ? 'Buscando canciones…' : `${results.length} ${results.length === 1 ? 'canción' : 'canciones'}`}</span>
+          {!isAdmin && <details className="rep-catalog-info"><summary>Sobre el catálogo</summary>
+            <p>También aparecen las canciones de las listas guardadas de esta iglesia. Solo Super Admin puede modificar el catálogo global.</p>
+          </details>}
         </div>
-      )}
 
-      {songs.length === 0 && loading ? (
-        <p className="hint" role="status">Buscando en el catálogo y las listas guardadas…</p>
-      ) : songs.length === 0 ? (
-        <p className="hint">{query ? `No hay canciones para “${query}”.` : 'Aún no hay canciones en el repertorio.'}</p>
-      ) : (
-        <div className={`song-grid ${songs.length >= 12 ? 'is-scroll' : ''}`}>
-          {songs.map((song, index) => {
-            const editable = isAdmin && Boolean(catalogEditor(song));
-            const { chordLyrics, drumTab, drumPdf } = splitSongDrumDetails(song.lyrics ?? '');
-            const previewText = chordLyrics.trim() ? chordLyrics : drumTab;
-            const previewLines = previewText.split('\n');
-            return (
-            <article className="song-card" key={song.id}>
-              <div className="song-card-head">
-                <div className="song-card-titles">
-                  <h3>{song.name}</h3>
-                  {song.source && <p>{song.source}</p>}
-                </div>
-                <div className="song-card-actions">
-                  {(editable || song.lyrics.trim() || songLink(song)) && <SongLyricsButton song={song} songs={songs} songIndex={index} getEditor={isAdmin ? i => catalogEditor(songs[i], () => onQuery('')) : undefined} />}
-                  {editable && (
-                    <>
+        {results.length === 0 ? (
+          <p className="rep-catalog-empty">{loading ? 'Buscando en el catálogo y las listas guardadas…' : query || filter !== 'all' ? 'No hay canciones que coincidan con esta búsqueda.' : 'Aún no hay canciones en el repertorio.'}</p>
+        ) : (
+          <div className="rep-catalog-layout">
+            <div className={`rep-catalog-list-frame${results.length >= 12 ? ' is-scroll' : ''}`} data-can-edit={isAdmin || undefined}>
+              <div className="rep-catalog-columns" aria-hidden="true"><span>Canción</span><span>Voces</span><span>Tono</span><span /></div>
+              <ul className="rep-catalog-list" aria-label="Canciones del repertorio">
+                {results.map((item, index) => {
+                  const { song, link } = item;
+                  const editable = isAdmin && Boolean(catalogEditor(song));
+                  const showViewer = canOpen(song);
+                  return <li key={song.id} className="rep-catalog-row" data-selected={song.id === selected?.song.id || undefined}>
+                    <div className="rep-catalog-song">
+                      <button type="button" className="rep-catalog-select" aria-pressed={song.id === selected?.song.id} onClick={() => setSelectedId(song.id)}>
+                        <strong>{song.name}</strong>{song.source && <small>{song.source}</small>}
+                      </button>
+                      <div className="rep-catalog-phone-title">
+                        <strong>{song.name}</strong>{song.source && <small>{song.source}</small>}
+                        {(song.lead || item.drums || !showViewer) && <small className="rep-catalog-phone-meta">{[song.lead && `Voces: ${song.lead}`, item.drums, !showViewer && 'Sin letra'].filter(Boolean).join(' · ')}</small>}
+                      </div>
+                    </div>
+                    <div className="rep-catalog-voices">{song.lead || '—'}</div>
+                    <div className="rep-catalog-tone"><span title={song.note || 'Tonalidad no indicada'}>{song.note || '—'}</span></div>
+                    <div className="rep-catalog-actions">
+                      {link && <a className="rep-catalog-external" href={link} target="_blank" rel="noopener noreferrer" aria-label={`${item.video ? 'YouTube' : 'Abrir enlace'} de ${song.name}`} title={item.video ? 'Ver en YouTube' : 'Abrir enlace'}>
+                        {item.video ? <Play className="icon" aria-hidden="true" /> : <ExternalLink className="icon" aria-hidden="true" />}
+                      </a>}
+                      {showViewer && <SongLyricsButton song={song} songs={playlist} songIndex={index} {...(getEditor ? { getEditor } : {})} />}
+                    </div>
+                    {editable && <div className="rep-catalog-admin">
                       <Button variant="source" size="source" className="icon-btn" aria-label={`Editar ${song.name}`} title="Editar" onClick={() => onEditSong(song)}><Pencil className="icon" /></Button>
                       <Button variant="source" size="source" className="icon-btn danger" aria-label={`Eliminar ${song.name}`} title="Eliminar" onClick={() => { setDeleteError(''); setDeleteTarget(song); }}><Trash2 className="icon" /></Button>
-                    </>
-                  )}
-                </div>
+                    </div>}
+                  </li>;
+                })}
+              </ul>
+            </div>
+            {selected && <aside className="rep-catalog-detail" aria-label="Ficha de la canción">
+              <div className="rep-catalog-cover" aria-hidden="true"><Music2 className="icon" /></div>
+              <p className="rep-catalog-kicker">Ficha de la canción</p>
+              <h3>{selected.song.name}</h3>
+              {selected.song.source && <p className="rep-catalog-artist">{selected.song.source}</p>}
+              <dl>
+                <div><dt>Voces</dt><dd>{selected.song.lead || 'No indicadas'}</dd></div>
+                <div><dt>Tonalidad</dt><dd>{selected.song.note || 'No indicada'}</dd></div>
+                <div><dt>Letra y acordes</dt><dd>{selected.lyrics ? 'Disponible' : 'Sin cargar'}</dd></div>
+                {selected.drums && <div><dt>Batería</dt><dd>{selected.drums}</dd></div>}
+              </dl>
+              <div className="rep-catalog-detail-actions">
+                {canOpen(selected.song) && <SongLyricsButton song={selected.song} songs={playlist} songIndex={selectedIndex} {...(getEditor ? { getEditor } : {})}
+                  buttonClassName="rep-catalog-detail-open" buttonText={selected.lyrics || selected.drums ? 'Ver letra y acordes' : 'Abrir canción'} />}
+                {selected.link && <a className="rep-catalog-detail-link" href={selected.link} target="_blank" rel="noopener noreferrer">
+                  {selected.video ? <Play className="icon" aria-hidden="true" /> : <ExternalLink className="icon" aria-hidden="true" />}{selected.video ? 'Ver en YouTube' : 'Abrir enlace'}
+                </a>}
               </div>
-              <div className="song-card-meta">
-                {song.lead && <span><strong>Voces:</strong> {song.lead}</span>}
-                {song.note && <span><strong>Tonalidad:</strong> {song.note}</span>}
-                {(drumTab.trim() || drumPdf.trim()) && <span><strong>Batería:</strong> {drumPdf.trim() && drumTab.trim() ? 'Tablatura + Partitura' : drumPdf.trim() ? 'Partitura' : 'Tablatura'}</span>}
-                {songLink(song) && <a className="song-card-link" href={songLink(song) ?? undefined} target="_blank" rel="noopener noreferrer">{song.link}</a>}
-              </div>
-              {previewText.trim() && (
-                <pre className="song-card-lyrics">{previewLines.slice(0, 4).join('\n')}{previewLines.length > 4 ? '\n…' : ''}</pre>
-              )}
-            </article>
-            );
-          })}
-        </div>
-      )}
+            </aside>}
+          </div>
+        )}
+      </section>
       <AlertDialog
         open={deleteTarget !== null}
         onOpenChange={open => {

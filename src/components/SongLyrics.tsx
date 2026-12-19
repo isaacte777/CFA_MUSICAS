@@ -130,7 +130,9 @@ type ViewerSong = Song & { id?: string };
 type EditAccess = { getEditor?: (index: number) => SongEditor | undefined };
 
 /** "Letra" button for a song row; opens a window with the title, artist, lyrics and YouTube video. */
-export function SongLyricsButton({ song, songs, songIndex, ...access }: EditAccess & { song: ViewerSong; songs?: ViewerSong[]; songIndex?: number }) {
+export function SongLyricsButton({ song, songs, songIndex, buttonText, buttonClassName, ...access }: EditAccess & {
+  song: ViewerSong; songs?: ViewerSong[]; songIndex?: number; buttonText?: string; buttonClassName?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [retained, setRetained] = useState(false);
   const motionSource = useRef<HTMLButtonElement>(null);
@@ -144,8 +146,8 @@ export function SongLyricsButton({ song, songs, songIndex, ...access }: EditAcce
   const fallbackIndex = playlist.findIndex(item => songKey(item) === songKey(song));
   const initialIndex = songIndex ?? (matchedIndex >= 0 ? matchedIndex : Math.max(fallbackIndex, 0));
   return <>
-    <Button ref={motionSource} variant="source" size="source" type="button" className="song-go song-lyrics"
-      aria-label={`Ver letra de ${song.name}`} title="Ver letra"
+    <Button ref={motionSource} variant="source" size="source" type="button" className={`song-go song-lyrics${buttonClassName ? ' ' + buttonClassName : ''}`}
+      aria-label={buttonText ? `${buttonText}: ${song.name}` : `Ver letra de ${song.name}`} title="Ver letra"
       onPointerDown={e => {
         if (e.pointerType === 'touch' && e.isPrimary) entryTap.current = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp };
       }}
@@ -163,7 +165,7 @@ export function SongLyricsButton({ song, songs, songIndex, ...access }: EditAcce
       onClick={e => {
         e.stopPropagation();
         if (e.detail === 0 || e.timeStamp - lastTouchOpen.current > 450) lyricsBack.show();
-      }}><ScrollText className="icon" /></Button>
+      }}><ScrollText className="icon" />{buttonText && <span>{buttonText}</span>}</Button>
     {(open || retained) && createPortal(<LyricsWindow {...access} song={song} songs={playlist} initialIndex={initialIndex} onClose={lyricsBack.hide} open={open} motionSource={motionSource} onMotionExited={() => setRetained(false)} />, document.body)}
   </>;
 }

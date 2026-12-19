@@ -1,0 +1,70 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
+import { SongsTab } from '@/routes/repertorio';
+import { matchesSongSearch, type LibrarySong } from '@/lib/library-data';
+import type { SongEditor } from '@/components/SongForm';
+
+const songs: LibrarySong[] = [
+  { id: 'a', name: 'Admirable', source: 'CFA', lead: 'Luz', note: 'E', link: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', lyrics: '[Verso]\nE\nLetra de muestra', updatedAt: 0 },
+  { id: 'b', name: 'A conversar', source: '', lead: '', note: '', link: '', lyrics: '', updatedAt: 0 },
+  { id: 'c', name: 'Ángeles cantando están', source: 'Villancico', lead: 'Otra voz', note: 'A', link: '', lyrics: '[Coro]\nA\nCanción de ejemplo', updatedAt: 0 },
+  { id: 'd', name: 'Referencia', source: 'Archivo', lead: '', note: '', lyrics: '', link: 'https://example.org/ensayo', updatedAt: 0 },
+].sort((a,b) => a.name.localeCompare(b.name, 'es'));
+
+function setup(isAdmin = false) {
+  const add = vi.fn(), edit = vi.fn(), remove = vi.fn();
+  const editor: SongEditor = { scope: 'global', save: async () => {} };
+  function Fixture() {
+    const [query,setQuery] = useState('');
+    return <SongsTab songs={songs.filter(song => matchesSongSearch(song,query))} loading={false}
+      isAdmin={isAdmin} catalogEditor={song=>song?.id==='a'?editor:undefined}
+      editing={null} query={query} onQuery={setQuery} onAdd={add} onEditSong={edit} onCancelEdit={()=>{}}
+      onSave={()=>{}} onDelete={remove} />;
+  }
+  render(<Fixture />);
+  return {add,edit,remove};
+}
+afterEach(cleanup);
+describe('Repertorio compacto', () => {
+  it('shows the selected song on the side and retains the search after using the real viewer', () => {
+    setup();
+    fireEvent.click(screen.getByRole('button', {name:/^Admirable CFA$/}));
+    const pane=screen.getByRole('complementary',{name:'Ficha de la canción'});
+    expect(within(pane).getByRole('heading',{name:'Admirable'})).toBeInTheDocument();
+    expect(within(pane).getByRole('link',{name:'Ver en YouTube'})).toHaveAttribute('href',songs.find(song=>song.id==='a')!.link);
+    const search=screen.getByRole('searchbox',{name:'Buscar canción'});
+    fireEvent.change(search,{target:{value:'angeles'}});
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button',{name:'Ver letra de Ángeles cantando están'}));
+    expect(screen.getByRole('dialog',{name:'Ángeles cantando están'})).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Cerrar letra'}));
+    expect(search).toHaveValue('angeles');
+  });
+  it('keeps multiselect actions tied to the visible playlist and only filters actual YouTube links', () => {
+    setup();
+    fireEvent.click(screen.getByRole('button',{name:'Con video'}));
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByRole('button',{name:'Ver letra de Admirable'})).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Con letra'}));
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button',{name:'Ordenar de Z a A'}));
+    const rows=screen.getAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent('Ángeles cantando están');
+    fireEvent.click(within(rows[0]!).getByRole('button',{name:'Ver letra de Ángeles cantando están'}));
+    fireEvent.click(screen.getByRole('button',{name:'Siguiente canción'}));
+    expect(screen.getByRole('dialog',{name:'Admirable'})).toBeInTheDocument();
+  });
+  it('preserves admin controls only for records the catalog editor allows', () => {
+    const {add,edit,remove}=setup(true);
+    fireEvent.click(screen.getByRole('button',{name:'Agregar canción'}));
+    expect(add).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button',{name:'Editar A conversar'})).toBeNull();
+    fireEvent.click(screen.getByRole('button',{name:'Editar Admirable'}));
+    expect(edit).toHaveBeenCalledWith(expect.objectContaining({id:'a'}));
+    fireEvent.click(screen.getByRole('button',{name:'Eliminar Admirable'}));
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Conservar canción'}));
+    expect(remove).not.toHaveBeenCalled();
+  });
+});
