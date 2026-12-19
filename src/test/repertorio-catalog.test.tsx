@@ -69,6 +69,22 @@ describe('Repertorio compacto', () => {
     fireEvent.click(screen.getByRole('button',{name:'Siguiente canción'}));
     expect(screen.getByRole('dialog',{name:'Admirable'})).toBeInTheDocument();
   });
+  it('opens the catalogue explanation on demand and closes on Escape or an outside click', () => {
+    setup();
+    const button = screen.getByRole('button', { name: 'Sobre el catálogo' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: 'Información del catálogo' })).toBeNull();
+    const list = screen.getByRole('list', { name: 'Canciones del repertorio' });
+    fireEvent.click(button);
+    expect(screen.getByRole('region', { name: 'Información del catálogo' })).toHaveTextContent('Solo Super Admin');
+    expect(screen.getByRole('list', { name: 'Canciones del repertorio' })).toBe(list);
+    fireEvent.keyDown(button, { key: 'Escape' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(button);
+    fireEvent.pointerDown(screen.getByRole('searchbox', { name: 'Buscar canción' }));
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('preserves admin controls only for records the catalog editor allows', () => {
     const {add,edit,remove}=setup(true);
     fireEvent.click(screen.getByRole('button',{name:'Agregar canción'}));

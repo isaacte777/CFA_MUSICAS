@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { servicesOptions } from '@/lib/services-query';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,7 +13,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { songLink, youtubeId } from '@/lib/cfa-data';
-import { ArrowLeft, ArrowDownUp, Download, ExternalLink, Library, LockKeyhole, Music2, Pencil, Play, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, ArrowDownUp, Download, ExternalLink, Info, Library, LockKeyhole, Music2, Pencil, Play, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import {
   matchesSongSearch,
   type LibraryEntry,
@@ -269,6 +269,41 @@ export function RepertorioNav({ compact = false, tab, songs, people, onTab }: {
   </div>;
 }
 
+function CatalogInfo() {
+  const [open, setOpen] = useState(false);
+  const popoverId = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function dismissOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+    }
+    function dismissOnEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      setOpen(false);
+      if (root.current?.contains(document.activeElement)) button.current?.focus({ preventScroll: true });
+    }
+    document.addEventListener('pointerdown', dismissOutside);
+    document.addEventListener('keydown', dismissOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', dismissOutside);
+      document.removeEventListener('keydown', dismissOnEscape);
+    };
+  }, [open]);
+
+  return <div className="rep-catalog-info" ref={root}>
+    <button ref={button} type="button" className="rep-catalog-info-trigger" aria-expanded={open} aria-controls={popoverId} onClick={() => setOpen(value => !value)}>
+      <Info className="icon" aria-hidden="true" /><span>Sobre el catálogo</span>
+    </button>
+    <div id={popoverId} className="rep-catalog-info-popover" role="region" aria-label="Información del catálogo" hidden={!open}>
+      <p><strong>Qué canciones aparecen</strong><br />El repertorio incluye el catálogo global y las canciones de las listas guardadas de esta iglesia.</p>
+      <p><strong>Quién puede editar</strong><br />Solo Super Admin puede modificar el catálogo global.</p>
+    </div>
+  </div>;
+}
+
 export function SongsTab({
   songs,
   loading,
@@ -369,9 +404,7 @@ export function SongsTab({
 
         <div className="rep-catalog-caption">
           <span role="status">{loading && !results.length ? 'Buscando canciones…' : `${results.length} ${results.length === 1 ? 'canción' : 'canciones'}`}</span>
-          {!isAdmin && <details className="rep-catalog-info"><summary>Sobre el catálogo</summary>
-            <p>También aparecen las canciones de las listas guardadas de esta iglesia. Solo Super Admin puede modificar el catálogo global.</p>
-          </details>}
+          {!isAdmin && <CatalogInfo />}
         </div>
 
         {results.length === 0 ? (
