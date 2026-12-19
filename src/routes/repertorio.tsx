@@ -27,6 +27,7 @@ import { useBackPanel } from '@/lib/use-back-panel';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
 import { splitSongDrumDetails } from '@/lib/drum-tablature';
 import { SongForm, type SongEditor } from '@/components/SongForm';
+import { repertoireTone } from '@/lib/repertorio-tone';
 import '@/components/repertorio-catalog.css';
 
 export const Route = createFileRoute('/repertorio')({
@@ -418,6 +419,8 @@ export function SongsTab({
                   const { song, link } = item;
                   const editable = isAdmin && Boolean(catalogEditor(song));
                   const showViewer = canOpen(song);
+                  const phoneTone = repertoireTone(song.note ?? '');
+                  const phoneMeta = [phoneTone.note, song.lead && `Voces: ${song.lead}`, item.drums, !showViewer && 'Sin letra'].filter(Boolean).join(' · ');
                   return <li key={song.id} className="rep-catalog-row" data-selected={song.id === selected?.song.id || undefined}>
                     <div className="rep-catalog-song">
                       <button type="button" className="rep-catalog-select" aria-pressed={song.id === selected?.song.id} onClick={() => setSelectedId(song.id)}>
@@ -425,7 +428,10 @@ export function SongsTab({
                       </button>
                       <div className="rep-catalog-phone-title">
                         <strong>{song.name}</strong>{song.source && <small>{song.source}</small>}
-                        {(song.lead || item.drums || !showViewer) && <small className="rep-catalog-phone-meta">{[song.lead && `Voces: ${song.lead}`, item.drums, !showViewer && 'Sin letra'].filter(Boolean).join(' · ')}</small>}
+                        {(phoneTone.key || phoneMeta) && <div className="rep-catalog-phone-meta">
+                          {phoneTone.key && <span className="rep-catalog-phone-tone" title={song.note}>{phoneTone.key}</span>}
+                          {phoneMeta && <span className="rep-catalog-phone-note">{phoneMeta}</span>}
+                        </div>}
                       </div>
                     </div>
                     <div className="rep-catalog-voices">{song.lead || '—'}</div>
