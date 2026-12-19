@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { RepertorioNav, SongsTab } from '@/routes/repertorio';
@@ -134,6 +134,21 @@ describe('Repertorio compacto', () => {
     fireEvent.click(button);
     fireEvent.pointerDown(screen.getByRole('searchbox', { name: 'Buscar canción' }));
     expect(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('groups editable mobile actions without removing the deletion confirmation', async () => {
+    const {edit, remove} = setup(true);
+    expect(screen.queryByRole('button',{name:'Más acciones para A conversar'})).toBeNull();
+    const trigger = screen.getByRole('button',{name:'Más acciones para Admirable'});
+    fireEvent.keyDown(trigger, {key:'Enter'});
+    fireEvent.click(await screen.findByRole('menuitem',{name:'Editar'}));
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(edit).toHaveBeenCalledWith(expect.objectContaining({id:'a'}));
+    fireEvent.keyDown(trigger, {key:'Enter'});
+    fireEvent.click(await screen.findByRole('menuitem',{name:'Eliminar'}));
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('Admirable');
+    fireEvent.click(screen.getByRole('button',{name:'Conservar canción'}));
+    expect(remove).not.toHaveBeenCalled();
   });
 
   it('preserves admin controls only for records the catalog editor allows', () => {

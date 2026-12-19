@@ -245,3 +245,49 @@
   }
   .rep-compact-header .repertorio-tabs .rep-tab { justify-content: center; padding-inline: 5px; }
 }
+
+/* Keep playback and the score one tap away; editing doesn't add a row on narrow screens. */
+.rep-catalog-more { display: none; }
+@container rep-catalog (width < 800px) {
+  .rep-catalog-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+  .rep-catalog-row > .rep-catalog-admin { display: none; }
+  .rep-catalog-actions { gap: 0; }
+  .rep-catalog-actions:not(:empty) {
+    align-self: center; background: var(--catalog-soft); border: 1px solid var(--catalog-line); border-radius: 10px;
+  }
+  .rep-catalog-actions :is(a.rep-catalog-external, button.song-go, button.rep-catalog-more) {
+    box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; min-width: 42px; min-height: 44px; padding: 0; margin: 0;
+    color: var(--catalog-ink); background: transparent; border: 0; border-radius: 8px; cursor: pointer;
+  }
+  .rep-catalog-actions button.rep-catalog-more { width: 37px; min-width: 37px; }
+  .rep-catalog-actions button.rep-catalog-more .icon { width: 17px; height: 17px; }
+  .rep-catalog-actions :is(a.rep-catalog-external, button.song-go, button.rep-catalog-more):is(:hover, [aria-expanded="true"]) {
+    background: #d9eaec; transform: none; filter: none;
+  }
+}
+
+.rep-catalog-row-menu {
+  color: #244f59; background: var(--paper, #fff); z-index: 65;
+  min-width: 145px; max-width: calc(100vw - 24px); padding: 4px;
+  border: 1px solid #cbdde0; border-radius: 11px;
+  box-shadow: 0 9px 24px rgb(24 57 61 / 16%);
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+}
+.rep-catalog-row-menu-item {
+  display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 9px;
+  border-radius: 7px; font-size: 13px; font-weight: 700; outline: none; cursor: pointer;
+}
+.rep-catalog-row-menu-item svg { width: 15px; height: 15px; }
+.rep-catalog-row-menu-item[data-highlighted] { background: #eaf1f2; }
+.rep-catalog-row-menu-item.danger { color: var(--danger, #a33239); }
+.rep-catalog-row-menu-item.danger[data-highlighted] { background: var(--danger-soft, #fbedec); }
+@media (prefers-reduced-motion: no-preference) {
+  .rep-catalog-row-menu[data-state="open"] {
+    animation: rep-catalog-row-menu-enter 145ms cubic-bezier(.2, .75, .25, 1);
+  }
+}
+@keyframes rep-catalog-row-menu-enter {
+  from { opacity: 0; transform: scale(.975); }
+  to { opacity: 1; transform: scale(1); }
+}

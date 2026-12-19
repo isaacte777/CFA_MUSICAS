@@ -1,3 +1,4 @@
+import * as RowMenu from '@radix-ui/react-dropdown-menu';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { servicesOptions } from '@/lib/services-query';
@@ -13,7 +14,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { songLink, youtubeId } from '@/lib/cfa-data';
-import { ArrowLeft, ArrowDownUp, Download, ExternalLink, Info, Library, LockKeyhole, Music2, Pencil, Play, Plus, Search, SlidersHorizontal, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, ArrowDownUp, Download, Ellipsis, ExternalLink, Info, Library, LockKeyhole, Music2, Pencil, Play, Plus, Search, SlidersHorizontal, Trash2, Upload, X } from 'lucide-react';
 import {
   matchesSongSearch,
   songKey,
@@ -315,6 +316,36 @@ function CatalogInfo() {
   </div>;
 }
 
+function CatalogSongActionsMenu({ name, onEdit, onDelete }: {
+  name: string;
+  onEdit: () => void;
+  onDelete: (origin: HTMLButtonElement | null) => void;
+}) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const pendingDelete = useRef(false);
+  return <RowMenu.Root modal={false}>
+    <RowMenu.Trigger ref={trigger} className="rep-catalog-more" aria-label={`Más acciones para ${name}`} title="Más acciones">
+      <Ellipsis className="icon" aria-hidden="true" />
+    </RowMenu.Trigger>
+    <RowMenu.Portal>
+      <RowMenu.Content className="rep-catalog-row-menu" align="end" sideOffset={5} collisionPadding={12}
+        onCloseAutoFocus={event => {
+          if (!pendingDelete.current) return;
+          event.preventDefault();
+          pendingDelete.current = false;
+          onDelete(trigger.current);
+        }}>
+        <RowMenu.Item className="rep-catalog-row-menu-item" onSelect={onEdit}>
+          <Pencil aria-hidden="true" />Editar
+        </RowMenu.Item>
+        <RowMenu.Item className="rep-catalog-row-menu-item danger" onSelect={() => { pendingDelete.current = true; }}>
+          <Trash2 aria-hidden="true" />Eliminar
+        </RowMenu.Item>
+      </RowMenu.Content>
+    </RowMenu.Portal>
+  </RowMenu.Root>;
+}
+
 export function SongsTab({
   songs,
   sectionIndex,
@@ -346,6 +377,7 @@ export function SongsTab({
 }) {
   const [deleteTarget, setDeleteTarget] = useState<LibrarySong | null>(null);
   const [deleteError, setDeleteError] = useState('');
+  const deleteOrigin = useRef<HTMLButtonElement | null>(null);
   const [deleting, setDeleting] = useState(false);
   const songFormRef = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState<'all' | 'lyrics' | 'video'>('all');
@@ -376,6 +408,12 @@ export function SongsTab({
     });
     return () => cancelAnimationFrame(frame);
   }, [editing]);
+
+  function askDelete(song: LibrarySong, origin: HTMLButtonElement | null) {
+    deleteOrigin.current = origin;
+    setDeleteError('');
+    setDeleteTarget(song);
+  }
 
   async function confirmDelete() {
     if (!deleteTarget || deleting) return;
@@ -473,10 +511,11 @@ export function SongsTab({
                         {item.video ? <Play className="icon" aria-hidden="true" /> : <ExternalLink className="icon" aria-hidden="true" />}
                       </a>}
                       {showViewer && <SongLyricsButton song={song} songs={playlist} songIndex={index} {...(getEditor ? { getEditor } : {})} />}
+                      {editable && <CatalogSongActionsMenu name={song.name} onEdit={() => onEditSong(song)} onDelete={origin => askDelete(song, origin)} />}
                     </div>
                     {editable && <div className="rep-catalog-admin">
                       <Button variant="source" size="source" className="icon-btn" aria-label={`Editar ${song.name}`} title="Editar" onClick={() => onEditSong(song)}><Pencil className="icon" /></Button>
-                      <Button variant="source" size="source" className="icon-btn danger" aria-label={`Eliminar ${song.name}`} title="Eliminar" onClick={() => { setDeleteError(''); setDeleteTarget(song); }}><Trash2 className="icon" /></Button>
+                      <Button variant="source" size="source" className="icon-btn danger" aria-label={`Eliminar ${song.name}`} title="Eliminar" onClick={event => askDelete(song, event.currentTarget)}><Trash2 className="icon" /></Button>
                     </div>}
                   </li>;
                 })}
@@ -515,7 +554,14 @@ export function SongsTab({
           }
         }}
       >
-        <AlertDialogContent className="song-delete-dialog">
+        <AlertDialogContent className="song-delete-dialog" onCloseAutoFocus={event => {
+          const origin = deleteOrigin.current;
+          deleteOrigin.current = null;
+          if (origin?.isConnected) {
+            event.preventDefault();
+            origin.focus({ preventScroll: true });
+          }
+        }}>
           <AlertDialogHeader className="song-delete-header">
             <div className="song-delete-icon" aria-hidden="true"><Trash2 className="icon" /></div>
             <AlertDialogTitle className="song-delete-title">¿Eliminar esta canción?</AlertDialogTitle>
