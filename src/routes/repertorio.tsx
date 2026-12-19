@@ -408,6 +408,36 @@ function CatalogSongActionsMenu({ name, link, video, onDelete }: {
   </CatalogMenu.Root>;
 }
 
+/** Start playback only on request; changing the selected song unmounts its player. */
+function CatalogSongVideo({ video, name }: { video: string; name: string }) {
+  const [playing, setPlaying] = useState(false);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  useLayoutEffect(() => {
+    if (playing) frameRef.current?.focus({ preventScroll: true });
+  }, [playing]);
+  const id = encodeURIComponent(video);
+  return (
+    <div className="rep-catalog-video">
+      {playing ? (
+        <iframe
+          ref={frameRef}
+          src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`}
+          title={`Video de ${name}`}
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
+      ) : (
+        <button type="button" aria-label={`Reproducir video de ${name}`} onClick={() => setPlaying(true)}>
+          <img src={`https://i.ytimg.com/vi/${id}/mqdefault.jpg`} alt="" loading="lazy"
+            referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true; }} />
+          <span className="rep-catalog-video-play"><Play className="icon" aria-hidden="true" /></span>
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function SongsTab({
   songs,
   sectionIndex,
@@ -459,7 +489,7 @@ export function SongsTab({
     const catalog = songs.map(song => {
       const { chordLyrics, drumTab, drumPdf } = splitSongDrumDetails(song.lyrics ?? '');
       const drums = drumPdf.trim() && drumTab.trim() ? 'Tablatura y partitura' : drumPdf.trim() ? 'Partitura' : drumTab.trim() ? 'Tablatura' : '';
-      return { song, lyrics: Boolean(chordLyrics.trim()), drums, link: songLink(song), video: Boolean(youtubeId(song)), sections: sectionIndex?.get(songKey(song)) };
+      return { song, lyrics: Boolean(chordLyrics.trim()), drums, link: songLink(song), video: youtubeId(song), sections: sectionIndex?.get(songKey(song)) };
     }).filter(item => (filter === 'all' || item[filter]) && (section === 'all' || item.song.category === section || item.sections?.has(section)));
     return reversed ? catalog.reverse() : catalog;
   }, [songs, filter, reversed, section, sectionIndex]);
@@ -608,8 +638,8 @@ export function SongsTab({
                         {item.video ? <Play className="icon" aria-hidden="true" /> : <ExternalLink className="icon" aria-hidden="true" />}
                       </a>}
                       {showViewer && <SongLyricsButton song={song} songs={playlist} songIndex={index} {...(getEditor ? { getEditor } : {})} />}
-                      {editable && <CatalogSongActionsMenu name={song.name} link={link} video={item.video} onDelete={origin => askDelete(song, origin)} />}
-                      {manageable && link && <CatalogSongActionsMenu name={song.name} link={link} video={item.video} />}
+                      {editable && <CatalogSongActionsMenu name={song.name} link={link} video={Boolean(item.video)} onDelete={origin => askDelete(song, origin)} />}
+                      {manageable && link && <CatalogSongActionsMenu name={song.name} link={link} video={Boolean(item.video)} />}
                     </div>
                     {editable && <div className="rep-catalog-admin">
                       <Button variant="source" size="source" className="icon-btn" aria-label={`Editar ${song.name}`} title="Editar" onClick={event => openEditor(song, event.currentTarget)}><Pencil className="icon" /></Button>
@@ -620,7 +650,9 @@ export function SongsTab({
               </ul>
             </div>
             {selected && <aside className="rep-catalog-detail" aria-label="Ficha de la canción">
-              <div className="rep-catalog-cover" aria-hidden="true"><Music2 className="icon" /></div>
+              {selected.video
+                ? <CatalogSongVideo key={`${selected.song.id}:${selected.video}`} video={selected.video} name={selected.song.name} />
+                : <div className="rep-catalog-cover" aria-hidden="true"><Music2 className="icon" /></div>}
               <p className="rep-catalog-kicker">Ficha de la canción</p>
               <h3>{selected.song.name}</h3>
               {selected.song.source && <p className="rep-catalog-artist">{selected.song.source}</p>}

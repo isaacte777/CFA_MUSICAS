@@ -56,6 +56,33 @@ describe('Repertorio compacto', () => {
     fireEvent.click(screen.getByRole('button',{name:'Cerrar letra'}));
     expect(search).toHaveValue('angeles');
   });
+  it('shows and plays only the selected song video, and resets on selection changes', () => {
+    setup(false, undefined, [...songs, {
+      ...songs.find(song => song.id === 'a')!, id: 'e', name: 'Aleluya', link: 'https://youtu.be/ccwJ3dAv9co',
+    }]);
+    const pane = within(screen.getByRole('complementary', { name: 'Ficha de la canción' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Admirable CFA' }));
+    expect(pane.getByRole('button', { name: 'Reproducir video de Admirable' }).querySelector('img'))
+      .toHaveAttribute('src', 'https://i.ytimg.com/vi/aqz-KE-bpKQ/mqdefault.jpg');
+    expect(pane.queryByTitle('Video de Admirable')).toBeNull();
+    fireEvent.click(pane.getByRole('button', { name: 'Reproducir video de Admirable' }));
+    expect(pane.getByTitle('Video de Admirable')).toHaveAttribute('src', expect.stringContaining('/embed/aqz-KE-bpKQ?'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Aleluya CFA' }));
+    expect(pane.queryByTitle('Video de Admirable')).toBeNull();
+    expect(pane.getByRole('button', { name: 'Reproducir video de Aleluya' }).querySelector('img'))
+      .toHaveAttribute('src', 'https://i.ytimg.com/vi/ccwJ3dAv9co/mqdefault.jpg');
+    fireEvent.click(pane.getByRole('button', { name: 'Reproducir video de Aleluya' }));
+    expect(pane.getByTitle('Video de Aleluya')).toHaveAttribute('src', expect.stringContaining('/embed/ccwJ3dAv9co?'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Referencia Archivo' }));
+    expect(pane.queryByTitle('Video de Aleluya')).toBeNull();
+    expect(pane.queryByRole('button', { name: /Reproducir video/ })).toBeNull();
+    expect(pane.getByRole('link', { name: 'Abrir enlace' })).toHaveAttribute('href', 'https://example.org/ensayo');
+    fireEvent.click(screen.getByRole('button', { name: 'A conversar' }));
+    expect(pane.queryByRole('link', { name: 'Ver en YouTube' })).toBeNull();
+  });
+
   it('combines saved-list sections with video and search, and keeps unclassified songs under all', () => {
     const admirable = songs.find(song=>song.id==='a')!;
     const angels = songs.find(song=>song.id==='c')!;

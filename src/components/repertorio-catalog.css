@@ -112,6 +112,22 @@
     background: repeating-linear-gradient(-8deg, transparent 0 13px, #a6cbce70 14px 15px, transparent 16px 25px), linear-gradient(105deg,#25474f,#628f99);
   }
   .rep-catalog-cover .icon { width: 25px; height: 25px; }
+  .rep-catalog-video {
+    position: relative; aspect-ratio: 16 / 9; min-height: 200px;
+    margin-block-end: 10px; border-radius: 9px; overflow: hidden; background: #152d33;
+  }
+  .rep-catalog-video > :is(button, iframe) {
+    position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+  }
+  .rep-catalog-video > button { display: grid; place-items: center; padding: 0; cursor: pointer; background: transparent; }
+  .rep-catalog-video > button:focus-visible { outline-color: #fff; z-index: 1; }
+  .rep-catalog-video img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .rep-catalog-video-play {
+    position: relative; display: grid; place-items: center; width: 54px; height: 42px;
+    border-radius: 12px; color: #fff; background: #152d33; box-shadow: 0 2px 12px #0005;
+  }
+  .rep-catalog-video button:hover .rep-catalog-video-play { background: #244f59; }
+  .rep-catalog-video-play .icon { width: 20px; height: 20px; fill: currentColor; }
   .rep-catalog-kicker { margin: 0 0 4px; color: var(--catalog-ink); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
   .rep-catalog-detail h3 { margin: 0; color: var(--ink); font: 700 22px/1.08 var(--font-display, Georgia, serif); overflow-wrap: anywhere; }
   .rep-catalog-artist { margin: 4px 0 0; color: var(--ink-3); font-size: 12px; }
