@@ -14,7 +14,7 @@ async function open(width: number, reduced = false) {
     ...media(query), matches: query.includes('prefers-reduced-motion') ? reduced : width >= 960,
   }));
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(rect);
-  vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue({ length: 1, item: () => rect, 0: rect } as DOMRectList);
+  vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue({ length: 1, item: () => rect, 0: rect } as unknown as DOMRectList);
   const animate = vi.fn(function (_frames: Keyframe[], options: KeyframeAnimationOptions) {
     let end!: () => void;
     const finished = new Promise<void>(resolve => { end = resolve; });
@@ -42,27 +42,27 @@ describe('Cambio de canción en el visor', () => {
     const next = screen.getByRole('button',{ name: 'Siguiente canción' });
     const close = screen.getByRole('button',{ name: 'Cerrar letra' });
     fireEvent.click(next);
-    expect(screen.getByRole('heading', { name: 'Segunda', exact: true })).toBeVisible();
+    expect(screen.getByRole('heading', { name: /^Segunda$/ })).toBeVisible();
     expect(screen.getByRole('button',{ name: 'Siguiente canción' })).toBe(next);
     expect(document.querySelectorAll('#lyrics-title')).toHaveLength(1);
     expect(document.querySelectorAll('.song-change-score-clip')).toHaveLength(1);
-    expect(animate.mock.calls.some(([frames]) => frames[0]?.transform === 'translate3d(18px,0,0)')).toBe(true);
+    expect(animate.mock.calls.some(([frames]) => frames[0]?.['transform'] === 'translate3d(18px,0,0)')).toBe(true);
     fireEvent.click(next);
-    expect(screen.getByRole('heading', { name: 'Tercera', exact: true })).toBeVisible();
+    expect(screen.getByRole('heading', { name: /^Tercera$/ })).toBeVisible();
     expect(document.querySelectorAll('.song-change-score-clip')).toHaveLength(1);
     fireEvent.keyDown(document, { key: 'ArrowLeft' });
-    expect(animate.mock.calls.some(([frames]) => frames[0]?.transform === 'translate3d(-18px,0,0)')).toBe(true);
+    expect(animate.mock.calls.some(([frames]) => frames[0]?.['transform'] === 'translate3d(-18px,0,0)')).toBe(true);
     expect(screen.getByRole('button',{ name: 'Cerrar letra' })).toBe(close);
     await act(async () => { vi.advanceTimersByTime(300); });
     expect(document.querySelector('.song-change-score-clip')).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Segunda', exact: true })).toBeVisible();
+    expect(screen.getByRole('heading', { name: /^Segunda$/ })).toBeVisible();
   });
 
   it('does not animate in reduced motion and removes visual copies when closed', async () => {
     const animate = await open(390, true);
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente canción' }));
     expect(animate).not.toHaveBeenCalled();
-    expect(screen.getByRole('heading', { name: 'Segunda', exact: true })).toBeVisible();
+    expect(screen.getByRole('heading', { name: /^Segunda$/ })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar letra' }));
     expect(document.querySelector('.song-change-overlays')).toBeNull();
   });
@@ -74,6 +74,6 @@ describe('Cambio de canción en el visor', () => {
     expect(snapshot).toHaveAttribute('aria-hidden','true');
     expect(snapshot.querySelector('iframe, [id]')).toBeNull();
     expect(source.querySelector('iframe')).not.toBeNull();
-    expect(songChangeFrames(-1,14,true).at(-1)?.transform).toMatch(/9\.52/);
+    expect(songChangeFrames(-1,14,true).at(-1)?.['transform']).toMatch(/9\.52/);
   });
 });

@@ -78,8 +78,8 @@ export function useSongChangeMotion({ root, title, score, layer, songIndex, enab
     };
     const { direction } = pending;
     liveScore.scrollTop = 0;
-    liveTitle.dataset.songChanging = '';
-    liveScore.dataset.songChanging = '';
+    liveTitle.dataset['songChanging'] = '';
+    liveScore.dataset['songChanging'] = '';
     if (pending.title) {
       pending.title.classList.add('song-change-title-copy');
       liveTitle.appendChild(pending.title);
@@ -115,8 +115,8 @@ export function useSongChangeMotion({ root, title, score, layer, songIndex, enab
     const remove = () => {
       animations.forEach(item => item.cancel());
       copies.forEach(copy => copy.remove());
-      delete liveTitle.dataset.songChanging;
-      delete liveScore.dataset.songChanging;
+      delete liveTitle.dataset['songChanging'];
+      delete liveScore.dataset['songChanging'];
     };
     const pass = { animations, remove };
     active.current = pass;
@@ -133,11 +133,12 @@ export function useSongChangeMotion({ root, title, score, layer, songIndex, enab
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
       !visible(liveTitle) || !visible(liveScore) || typeof liveTitle.animate !== 'function') return;
     const oldTitle = liveTitle.firstElementChild as HTMLElement | null;
-    const snapshot: Prepared = { index, direction, title: oldTitle ? visualSongCopy(oldTitle) : undefined };
+    const snapshot: Prepared = { index, direction };
+    if (oldTitle) snapshot.title = visualSongCopy(oldTitle);
     // The asynchronous drum/PDF surface stays live rather than being copied.
     if (!liveScore.querySelector('iframe, object, embed, canvas, video, .drum-sheet')) {
       snapshot.score = { bounds: liveScore.getBoundingClientRect(), node: visualSongCopy(liveScore),
-        scroll: liveScore.scrollTop, horizontal: liveScore.querySelector<HTMLElement>('.chord-sheet')?.scrollLeft };
+        scroll: liveScore.scrollTop, horizontal: liveScore.querySelector<HTMLElement>('.chord-sheet')?.scrollLeft ?? 0 };
     }
     const video = panel.querySelector<HTMLElement>('.lyrics-video');
     const background = video?.style.getPropertyValue('--lyrics-motion-poster');
