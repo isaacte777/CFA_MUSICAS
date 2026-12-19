@@ -52,6 +52,7 @@ import '@/components/lyrics-motion.css';
 import '@/components/lyrics-mobile.css';
 import { LyricsReadingActions, LyricsToolCard, LyricsToolOptions, LyricsToolStep, LyricsToolsEdge, LyricsToolsPanel } from '@/components/LyricsMobileTools';
 import { useLyricsMotion } from './use-lyrics-motion';
+import { useSongChangeMotion } from './use-song-change-motion';
 
 const desktopQuery = '(min-width: 960px)';
 function desktopSnapshot() {
@@ -233,6 +234,9 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   const bodyRef = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLDivElement>(null);
   const motionOverlay = useRef<HTMLDivElement>(null);
+  const songTitleRef = useRef<HTMLDivElement>(null);
+  const songChangeLayer = useRef<HTMLDivElement>(null);
+  const prepareSongChange = useSongChangeMotion({ root: ref, title: songTitleRef, score: textRef, layer: songChangeLayer, songIndex, enabled: open && !edit && !isToolsOpen });
   const motion = useLyricsMotion({ open, enabled: !edit, source: motionSource, overlay: motionOverlay, modal: ref, onClose, onExited: onMotionExited });
   const isOpen = useRef(open);
   isOpen.current = open;
@@ -249,6 +253,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
     if (edit && !editor) setEdit(null);
   }, [edit, editor]);
   const swipeStart = useRef<{ x: number; y: number; at: number } | null>(null);
+  const songKeys = useRef<((direction: -1 | 1) => boolean) | null>(null);
 
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -264,6 +269,16 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
         event.preventDefault(); event.stopPropagation();
         if (toolsState.current.open) toolsState.current.close();
         else close.current();
+        return;
+      }
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+          toolsState.current.open || ref.current?.querySelector('[data-chord-popover]') ||
+          (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable], [role=slider], [role=combobox]'))) return;
+        if (songKeys.current?.(event.key === 'ArrowLeft' ? -1 : 1)) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
         return;
       }
       if (event.key !== 'Tab') return;
@@ -394,8 +409,10 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
 
   function selectSong(index: number) {
     const nextSong = songs[index];
-    if (!nextSong || index < 0 || index >= songs.length) return;
+    if (!nextSong || index < 0 || index >= songs.length || index === songIndex) return;
+    prepareSongChange(index, index - songIndex);
     setPlaying(false);
+    setSelectedChord(null);
     const nextKey = songKey(nextSong);
     if (settingsBySong[nextKey]) {
       setSettingsError('');
@@ -406,6 +423,13 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
     }
     setSelection({ index, id: nextSong.id });
   }
+
+  songKeys.current = direction => {
+    const index = songIndex + direction;
+    if (edit || !songs[index]) return false;
+    selectSong(index);
+    return true;
+  };
 
   function onLyricsTouchStart(event: ReactTouchEvent<HTMLDivElement>) {
     if (!karaoke) setPlaying(false);
@@ -651,9 +675,11 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
           <span className="lyrics-eyebrow"><Music2 className="icon" />{isDrums ? 'Letra y tablatura' : 'Letra y acordes'}</span>
           <div className="lyrics-title-row">
             {!desktop && previousSong}
-            <div className="lyrics-title-copy">
-              <h2 id="lyrics-title">{song.name}</h2>
-              {song.source && <p className="lyrics-artist">{song.source}</p>}
+            <div ref={songTitleRef} className="lyrics-title-copy">
+              <div>
+                <h2 id="lyrics-title">{song.name}</h2>
+                {song.source && <p className="lyrics-artist">{song.source}</p>}
+              </div>
             </div>
             {!desktop && nextSong}
           </div>
@@ -685,6 +711,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
       <div className="lyrics-body" ref={bodyRef} inert={isToolsOpen} onWheel={event => { if (!desktop || textRef.current?.contains(event.target as Node)) setPlaying(false); }} onTouchStart={onLyricsTouchStart} onTouchEnd={onLyricsTouchEnd} onTouchCancel={() => { swipeStart.current = null; }}>
         {!desktop && <LyricsToolsEdge open={isToolsOpen} onOpen={() => { setSelectedChord(null); toolsBack.show(); }} buttonRef={toolsEdge} />}
         <div className="lyrics-text-wrap" ref={textRef} data-font-size={fontSize} onScroll={() => setSelectedChord(null)}>
+          <div>
           {desktop && <div className="lyrics-reading-head">
             <h3>{isDrums ? 'Letra y tablatura' : 'Letra y acordes'}</h3>
             {!isDrums && sections.length > 0 && <nav aria-label="Secciones de la canción">
@@ -759,6 +786,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
                 boundary={textRef.current} selectedChord={selectedChord} setSelectedChord={setSelectedChord} />
             )}</div> : <p className="lyrics-text">{lyrics}</p>
             : <div className="lyrics-empty"><span className="lyrics-empty-icon"><ScrollText className="icon" /></span><strong>Aún no se agregó la letra de esta canción</strong><span>Cuando un administrador la cargue, va a aparecer aquí.</span></div>}
+          </div>
         </div>
         {desktop && <aside className="lyrics-desktop-side" aria-label="Video y herramientas">
           {media}
@@ -766,6 +794,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
           {karaokeBar}
         </aside>}
       </div>
+      <div ref={songChangeLayer} className="song-change-overlays" aria-hidden="true" inert />
       {!desktop && <LyricsToolsPanel open={isToolsOpen} close={hideTools} closeRef={toolsClose}>
         {mobileControls}
       </LyricsToolsPanel>}
