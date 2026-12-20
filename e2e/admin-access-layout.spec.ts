@@ -34,13 +34,14 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 
         centered: Math.abs(logo.left + logo.width / 2 - (brand.left + brand.width / 2)) < 1
           && Math.abs(logo.top + logo.height / 2 - (brand.top + brand.height / 2)) < 1,
         brandColor,
+        gradient: getComputedStyle(panel).backgroundImage.startsWith('radial-gradient('),
         below: form.top > brand.top + 8,
         fits: bounds.left >= 0 && bounds.right <= innerWidth,
         moving: getComputedStyle(decoration).display !== 'none',
       };
     });
     const wide = viewport.width > 565;
-    expect(layout).toEqual({ nextTo: wide, below: !wide, fits: true, moving: false, centered: true, brandColor: true });
+    expect(layout).toEqual({ nextTo: wide, below: !wide, fits: true, moving: false, centered: true, brandColor: true, gradient: true });
 
     const password = modal.getByLabel('Contraseña', { exact: true });
     await expect(password).toHaveAttribute('type', 'password');

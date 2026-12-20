@@ -36,7 +36,11 @@
   min-width: 0;
   padding: 26px;
   color: var(--on-brand);
-  background: var(--brand);
+  background-color: var(--brand);
+  background-image: radial-gradient(ellipse at 86% 81% in oklab,
+    color-mix(in oklab, var(--brand) 76%, var(--white)) 0%,
+    var(--brand) 57%,
+    color-mix(in oklab, var(--brand) 86%, var(--black)) 100%);
 }
 
 .admin-brand-filters { position: absolute; pointer-events: none; }
