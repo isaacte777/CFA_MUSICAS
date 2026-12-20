@@ -26,7 +26,12 @@ for (const width of [1440, 390]) {
     await expect(panel.getByText('María Ejemplo')).toBeVisible();
     await expect(panel.getByText('Batería')).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Convocados 2' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Roles e instrumentos' })).toHaveCount(0);
+    const rolePanel = page.getByRole('region', { name: 'Roles e instrumentos', exact: true });
+    if (width === 390) await page.getByRole('button', { name: 'Roles 2' }).click();
+    await expect(rolePanel.getByText('Batería')).toBeVisible();
+    await expect(rolePanel.getByText('Voz', { exact: true })).toBeVisible();
+    await expect(rolePanel.getByRole('button', { name: 'Agregar rol' })).toHaveCount(0);
+    if (width === 390) await page.getByRole('button', { name: 'Personas 2' }).click();
     await expect(page.getByRole('button', { name: /Agregar persona|Acciones para|Copiar funciones/ })).toHaveCount(0);
     await page.getByRole('button', { name: 'Voces', exact: true }).click();
     await expect(panel.getByText('María Ejemplo')).toBeVisible();
@@ -41,6 +46,9 @@ test('a missing public feed displays an honest status without using local or pri
     : route.fulfill({ json: [] }));
   await page.goto('/repertorio');
   await page.getByRole('tab', { name: 'Convocados' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'El equipo de alabanza no está disponible' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'No se pudo cargar el equipo de alabanza' })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Personas del directorio' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Roles e instrumentos' })).toBeVisible();
+  await expect(page.getByText('Roles de referencia', { exact: false })).toBeVisible();
 });

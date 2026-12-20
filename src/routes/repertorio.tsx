@@ -2,7 +2,7 @@ import * as CatalogMenu from '@radix-ui/react-dropdown-menu';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { listPublicCfaPraiseTeam } from '@/lib/tenant.functions';
-import { rosterFunctions } from '@/lib/roster-functions';
+import { rosterFold, rosterFunctions } from '@/lib/roster-functions';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { servicesOptions } from '@/lib/services-query';
@@ -17,7 +17,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { songLink, youtubeId } from '@/lib/cfa-data';
+import { defaults, songLink, youtubeId } from '@/lib/cfa-data';
 import { ArrowLeft, ArrowDownUp, ChevronDown, Download, Ellipsis, ExternalLink, Info, Library, Music2, Pencil, Play, Plus, RefreshCw, Search, SlidersHorizontal, Trash2, Upload, X } from 'lucide-react';
 import {
   matchesSongSearch,
@@ -98,6 +98,11 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
     functions: rosterFunctions(row.functions),
     updatedAt: 0,
   })) : people;
+  // Visitors see assigned functions, not the church's private role settings.
+  const publicRoleNames = [...new Map(directoryPeople.flatMap(person => (person.functions ?? [])
+    .map(name => [rosterFold(name), name] as const))).values()];
+  const directoryRoles = publicTeam ? (publicTeamQuery.isError ? defaults.defaultRoles.map(role => role.name) : publicRoleNames)
+    .map(name => ({ id: rosterFold(name), name, updatedAt: 0 })) : roles;
   const peopleBack = useBackPanel(tab === 'people', open => setInternalTab(open ? 'people' : 'songs'), !inline);
   const closePeople = useRef(peopleBack.hide);
   closePeople.current = peopleBack.hide;
@@ -273,10 +278,13 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
               <ConvocadosDirectory
                 key={publicTeam ? 'public-cfa' : auth.activeChurchId ?? 'local'}
                 people={directoryPeople}
-                roles={publicTeam ? [] : roles}
-                publicTeam={publicTeam}
-                directoryError={publicTeam && publicTeamQuery.isError ? 'El equipo de alabanza no está disponible en este momento.' : undefined}
-                loading={auth.loading || (publicTeam ? publicTeamQuery.isLoading : library.rosterLoading)}
+                roles={directoryRoles}
+                rolesDescription={publicTeam ? publicTeamQuery.isError
+                  ? 'Roles de referencia mientras se carga el directorio.'
+                  : 'Funciones asignadas a las personas del equipo.' : undefined}
+                directoryError={publicTeam && publicTeamQuery.isError && !publicTeamQuery.isFetching ? 'No se pudo cargar el equipo de alabanza.' : undefined}
+                onRetryPeople={publicTeam && publicTeamQuery.isError ? () => void publicTeamQuery.refetch() : undefined}
+                loading={auth.loading || (publicTeam ? publicTeamQuery.isFetching && !publicTeamQuery.data : library.rosterLoading)}
                 isAdmin={!auth.loading && (auth.multiTenantReady ? auth.isChurchAdmin : auth.isAdmin)}
                 deviceFunctions={auth.multiTenantReady && !library.supportsSharedFunctions}
                 deviceCopyCount={library.deviceRosterCopyCount}
