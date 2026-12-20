@@ -145,9 +145,9 @@ export function ConvocadosDirectory({ people, roles, isAdmin, loading, deviceFun
       {person && <div className="cfa-roster-filters" role="group" aria-label="Filtrar personas por función">
         {filters.map(item => <button type="button" key={item.value} aria-pressed={filter === item.value} onClick={() => setFilter(item.value)}>{item.label}</button>)}
       </div>}
-      <div className="cfa-roster-entries" data-scroll={items.length > 10 || undefined} ref={person ? peopleList : rolesList}
-        tabIndex={items.length > 10 ? 0 : undefined} role={items.length > 10 ? 'region' : undefined}
-        aria-label={items.length > 10 ? (person ? 'Personas desplazables' : 'Roles desplazables') : undefined}>
+      <div className="cfa-roster-entries" ref={person ? peopleList : rolesList}
+        tabIndex={items.length ? 0 : undefined} role={items.length ? 'region' : undefined}
+        aria-label={items.length ? (person ? 'Personas desplazables' : 'Roles desplazables') : undefined}>
         {loading && !total ? <p className="cfa-roster-empty">Cargando…</p> : items.length
           ? <ul aria-label={person ? 'Personas del directorio' : 'Roles del directorio'}>{content}</ul>
           : <p className="cfa-roster-empty">{query || person && filter !== 'all' ? 'No hay coincidencias.' : person ? 'Sin nombres todavía.' : 'Sin roles todavía.'}</p>}
