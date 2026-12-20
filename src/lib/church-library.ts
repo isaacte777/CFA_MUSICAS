@@ -1,4 +1,4 @@
-import { readRosterFunctions, rosterFunctions, writeRosterFunctions } from '@/lib/roster-functions';
+import { markRosterFunctionsCopied, planRosterFunctionCopy, readPendingRosterFunctions, readRosterFunctions, rosterFunctions, writeRosterFunctions } from '@/lib/roster-functions';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { useMemo, useState } from 'react';
@@ -102,6 +102,7 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
     queryKey: ['church-roster', auth.activeChurchId],
     queryFn: () => getRoster({ data: { churchId: auth.activeChurchId! } }),
     enabled: auth.multiTenantReady && Boolean(auth.activeChurchId),
+    refetchInterval: 20_000,
   });
   const catalogSongs = useMemo(() => {
     if (songsQuery.data) return enrichGlobalSongsWithLocalDetails(songsQuery.data, localLibrary.songs);
@@ -134,6 +135,10 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
     ...person, functions: supportsSharedFunctions ? person.functions ?? [] : deviceFunctions.get(person.id) ?? [],
   })) : localLibrary.people;
   const roles = auth.multiTenantReady ? rosterQuery.data?.roles ?? [] : localLibrary.roles;
+  const copyPlan = useMemo(() => {
+    if (!churchId || !auth.isChurchAdmin || auth.loading || !supportsSharedFunctions) return null;
+    return planRosterFunctionCopy(rosterQuery.data?.people ?? [], readPendingRosterFunctions(churchId));
+  }, [churchId, auth.isChurchAdmin, auth.loading, supportsSharedFunctions, rosterQuery.data, rosterRevision]);
   const songsError = (auth.multiTenantReady ? songsQuery.error : null) ?? serviceLists.error;
   const error = songsError ?? rosterQuery.error ?? null;
   const songsLoading = songsQuery.isLoading || serviceLists.loading;
@@ -262,6 +267,31 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
     }
   }
 
+  async function copyDeviceRosterFunctions() {
+    if (auth.loading || !auth.isChurchAdmin || !churchId || !supportsSharedFunctions) {
+      throw new Error('Solo el administrador de la iglesia activa puede copiar estas funciones.');
+    }
+    const scope = churchId;
+    const current = await getRoster({ data: { churchId: scope } });
+    if (!current.supportsSharedFunctions) throw new Error('El guardado compartido todavía no está disponible.');
+    const plan = planRosterFunctionCopy(current.people, readPendingRosterFunctions(scope));
+    const confirmed = [...plan.matches];
+    let copied = 0;
+    let skipped = plan.conflicts;
+    let failed = 0;
+    for (const { id, name, functions } of plan.ready) {
+      try {
+        const saved = await saveRosterRemote({ data: { churchId: scope, kind: 'person', id, name, functions, copyLocalFunctions: true } });
+        if (saved.id) { copied += 1; confirmed.push(id); }
+        else skipped += 1;
+      } catch { failed += 1; }
+    }
+    markRosterFunctionsCopied(scope, confirmed);
+    setRosterRevision(value => value + 1);
+    await queryClient.invalidateQueries({ queryKey: ['church-roster', scope] });
+    return { copied, matched: plan.matches.length, skipped, failed };
+  }
+
   async function deleteRosterEntry(kind: 'person' | 'role', id: string) {
     if (!auth.multiTenantReady) {
       if (kind === 'person') removePerson(id);
@@ -352,6 +382,9 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
     people,
     roles,
     supportsSharedFunctions,
+    deviceRosterCopyCount: (copyPlan?.ready.length ?? 0) + (copyPlan?.matches.length ?? 0),
+    deviceRosterCopyConflictCount: copyPlan?.conflicts ?? 0,
+    copyDeviceRosterFunctions,
     rosterLoading: auth.multiTenantReady && Boolean(churchId && rosterQuery.isLoading),
     isLoading: songsLoading || (auth.multiTenantReady && Boolean(auth.activeChurchId && rosterQuery.isLoading)),
     songsLoading,

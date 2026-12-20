@@ -33,6 +33,8 @@
   background:var(--paper,#fff); color:var(--ink,#000); box-shadow:0 8px 24px #0002; font-size:13px; line-height:1.42;
 }
 .cfa-roster-storage-popover strong { color:var(--accent-ink,#244f59); }
+.cfa-roster-copy-button { margin-top:9px; }
+.cfa-roster-copy-error { color:#902f34; }
 .cfa-roster-storage-popover p { margin:4px 0 0; }
 .cfa-roster-note { display:flex; align-items:center; gap:6px; margin:6px 0 10px; color:var(--roster-muted); font-size:13px; }
 .cfa-roster-grid {

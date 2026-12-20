@@ -264,9 +264,19 @@ export const saveChurchRosterEntry = createServerFn({ method: 'POST' })
     name: z.string().trim().min(1).max(160),
     id: churchIdSchema.optional(),
     functions: z.array(z.string().trim().min(1).max(160)).max(MAX_ROSTER_FUNCTIONS).optional(),
+    copyLocalFunctions: z.literal(true).optional(),
   }).parse(input))
   .handler(async ({ data, context }) => {
     const db = withTenantSchema(context.supabase);
+    // Copy only the functions, and never overwrite an existing cloud assignment.
+    if (data.copyLocalFunctions) {
+      const functions = rosterFunctions(data.functions);
+      if (data.kind !== 'person' || !data.id || !functions.length) throw new Error('La copia no contiene funciones válidas.');
+      const result = await db.from('church_roster_people').update({ repertoire_functions: functions })
+        .eq('church_id', data.churchId).eq('id', data.id).filter('repertoire_functions', 'eq', '{}').select('id');
+      if (result.error) throw new Error(result.error.message);
+      return { id: result.data?.[0]?.id };
+    }
     const values = { name: data.name };
     const result = data.kind === 'person'
       ? await (data.id ? db.from('church_roster_people').update({

@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import * as Popover from '@radix-ui/react-popover';
-import { Ellipsis, Info, Pencil, Plus, Search, Trash2, Users, X } from 'lucide-react';
+import { Ellipsis, Info, Pencil, Plus, Search, Trash2, Upload, Users, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { LibraryEntry } from '@/lib/library-data';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
@@ -18,6 +18,9 @@ type Props = {
   isAdmin: boolean;
   loading?: boolean;
   deviceFunctions: boolean;
+  deviceCopyCount?: number;
+  deviceCopyConflicts?: number;
+  onCopyDevice?: () => Promise<{ copied: number; matched: number; skipped: number; failed: number }>;
   onSave: (kind: Kind, name: string, id?: string, functions?: string[]) => Promise<void>;
   onRemove: (kind: Kind, id: string) => Promise<void>;
 };
@@ -29,7 +32,10 @@ const filters: { value: Filter; label: string }[] = [
 const optionNames = new Set(['a confirmar', 'confirmar', 'por confirmar', 'track']);
 const sortNames = (a: LibraryEntry, b: LibraryEntry) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
 
-export function ConvocadosDirectory({ people, roles, isAdmin, loading, deviceFunctions, onSave, onRemove }: Props) {
+export function ConvocadosDirectory({
+  people, roles, isAdmin, loading, deviceFunctions, deviceCopyCount = 0, deviceCopyConflicts = 0,
+  onCopyDevice, onSave, onRemove,
+}: Props) {
   const [pane, setPane] = useState<Kind>('person');
   const [personQuery, setPersonQuery] = useState('');
   const [roleQuery, setRoleQuery] = useState('');
@@ -40,6 +46,9 @@ export function ConvocadosDirectory({ people, roles, isAdmin, loading, deviceFun
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [copyOpen, setCopyOpen] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const [copyError, setCopyError] = useState('');
   const origin = useRef<HTMLButtonElement | null>(null);
   const peopleSearch = useRef<HTMLInputElement | null>(null);
   const rolesSearch = useRef<HTMLInputElement | null>(null);
@@ -111,6 +120,26 @@ export function ConvocadosDirectory({ people, roles, isAdmin, loading, deviceFun
     } finally { setSaving(false); }
   }
 
+  async function copyDevice() {
+    if (!onCopyDevice || copying) return;
+    setCopying(true);
+    setCopyError('');
+    setNotice('');
+    try {
+      const result = await onCopyDevice();
+      const complete = result.copied + result.matched;
+      if (complete) setNotice(complete === 1 ? 'Una persona tiene sus funciones en la nube.' : `${complete} personas tienen sus funciones en la nube.`);
+      if (result.skipped || result.failed) {
+        const details = [];
+        if (result.skipped) details.push(`${result.skipped} con cambios distintos o ya no disponibles; no se sobrescribieron.`);
+        if (result.failed) details.push(`${result.failed} sin copiar; podés reintentar.`);
+        setCopyError(details.join(' '));
+      } else setCopyOpen(false);
+    } catch (cause) {
+      setCopyError(cause instanceof Error ? cause.message : 'No se pudieron copiar las funciones.');
+    } finally { setCopying(false); }
+  }
+
   function actions(kind: Kind, entry: LibraryEntry) {
     return isAdmin && <Menu.Root modal={false}>
       <Menu.Trigger className="cfa-roster-more" aria-label={`Acciones para ${entry.name}`} onFocus={event => { origin.current = event.currentTarget; }}><Ellipsis aria-hidden="true" /></Menu.Trigger>
@@ -172,6 +201,22 @@ export function ConvocadosDirectory({ people, roles, isAdmin, loading, deviceFun
           collisionPadding={12} aria-label="Guardado local">
           <strong>Guardado en este navegador</strong>
           <p>Las funciones se guardan en este navegador. Los nombres y roles de la iglesia siguen compartidos.</p>
+        </Popover.Content></Popover.Portal>
+      </Popover.Root>}
+      {isAdmin && !deviceFunctions && onCopyDevice && (deviceCopyCount > 0 || deviceCopyConflicts > 0 || copying || copyOpen) && <Popover.Root
+        open={copyOpen} onOpenChange={open => { if (!copying) setCopyOpen(open); }}>
+        <Popover.Trigger type="button" className="cfa-roster-storage-trigger">
+          <Upload aria-hidden="true" /> <span>Copiar funciones</span>
+        </Popover.Trigger>
+        <Popover.Portal><Popover.Content className="cfa-roster-storage-popover" align="end" sideOffset={6}
+          collisionPadding={12} aria-label="Copiar funciones de este navegador">
+          <strong>Pasar funciones al guardado compartido</strong>
+          <p>{deviceCopyCount} {deviceCopyCount === 1 ? 'persona con funciones guardadas' : 'personas con funciones guardadas'} en este navegador.
+            Solo se completan registros sin funciones en la nube. No se cambian canciones, nombres ni listas.</p>
+          {deviceCopyConflicts > 0 && <p>{deviceCopyConflicts} con funciones distintas en la nube se conservan sin cambios.</p>}
+          {copyError && <p className="cfa-roster-copy-error" role="alert">{copyError}</p>}
+          {deviceCopyCount > 0 && <button type="button" className="cfa-roster-primary cfa-roster-copy-button" onClick={() => void copyDevice()}
+            disabled={copying}>{copying ? 'Copiando…' : 'Copiar ahora'}</button>}
         </Popover.Content></Popover.Portal>
       </Popover.Root>}
     </header>

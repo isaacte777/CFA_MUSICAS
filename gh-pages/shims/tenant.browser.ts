@@ -199,8 +199,18 @@ export async function saveChurchRosterEntry({ data }: { data: unknown }) {
     churchId: churchIdSchema, kind: z.enum(['person', 'role']), name: z.string().trim().min(1).max(160),
     id: churchIdSchema.optional(),
     functions: z.array(z.string().trim().min(1).max(160)).max(MAX_ROSTER_FUNCTIONS).optional(),
+    copyLocalFunctions: z.literal(true).optional(),
   }).parse(data);
   const db = withTenantSchema(supabase);
+  // Copy only the functions, and never overwrite an existing cloud assignment.
+  if (input.copyLocalFunctions) {
+    const functions = rosterFunctions(input.functions);
+    if (input.kind !== 'person' || !input.id || !functions.length) throw new Error('La copia no contiene funciones válidas.');
+    const result = await db.from('church_roster_people').update({ repertoire_functions: functions })
+      .eq('church_id', input.churchId).eq('id', input.id).filter('repertoire_functions', 'eq', '{}').select('id');
+    if (result.error) throw new Error(result.error.message);
+    return { id: result.data?.[0]?.id };
+  }
   const values = { name: input.name };
   const result = input.kind === 'person'
     ? await (input.id ? db.from('church_roster_people').update({

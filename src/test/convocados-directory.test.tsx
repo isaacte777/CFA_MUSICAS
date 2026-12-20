@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ConvocadosDirectory } from '@/components/ConvocadosDirectory';
 import { rosterFunctionGlyph } from '@/components/roster-function-icon';
-import { isMissingRosterFunctionsColumn, readRosterFunctions, rosterFunctionKind, writeRosterFunctions } from '@/lib/roster-functions';
+import { isMissingRosterFunctionsColumn, markRosterFunctionsCopied, planRosterFunctionCopy, readPendingRosterFunctions, readRosterFunctions, rosterFunctionKind, writeRosterFunctions } from '@/lib/roster-functions';
 import { parseLibraryBackup, serializeLibraryBackup } from '@/lib/library-data';
 
 const people = [
@@ -55,6 +55,20 @@ describe('Convocados', () => {
     const picker = screen.getByRole('dialog', { name: 'Editar persona' });
     expect(within(picker).getByRole('checkbox', { name: 'Teclado' }).closest('label')?.querySelector('svg'))
       .toHaveAttribute('data-roster-glyph', 'keyboard');
+  });
+
+  it('requires an explicit action to copy functions and shows the cloud result', async () => {
+    const copy = vi.fn().mockResolvedValue({ copied: 2, matched: 0, skipped: 0, failed: 0 });
+    render(<ConvocadosDirectory people={people} roles={roles} isAdmin deviceFunctions={false} deviceCopyCount={2}
+      onSave={vi.fn()} onRemove={vi.fn()} onCopyDevice={copy} />);
+    expect(copy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar funciones' }));
+    expect(screen.getByRole('dialog', { name: 'Copiar funciones de este navegador' }))
+      .toHaveTextContent('No se cambian canciones, nombres ni listas.');
+    expect(copy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar ahora' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('2 personas tienen sus funciones en la nube.');
+    expect(copy).toHaveBeenCalledTimes(1);
   });
 
   it('puts the storage information behind a compact control without losing the warning', () => {
@@ -113,6 +127,27 @@ describe('Funciones de convocados', () => {
     ['Sonido', 'audio'], ['Multimedia', 'screen'], ['Redes', 'network'], ['Rol personalizado', 'other'],
   ])('chooses the matching glyph for %s', (label, glyph) => {
     expect(rosterFunctionGlyph(label)).toBe(glyph);
+  });
+
+  it('plans an ID-scoped copy that never overwrites existing cloud functions or deletes the device copy', () => {
+    writeRosterFunctions('church-a', 'one', ['Bajo', 'Voces']);
+    writeRosterFunctions('church-a', 'two', ['Teclado']);
+    writeRosterFunctions('church-a', 'three', ['Voces']);
+    writeRosterFunctions('church-a', 'removed', ['Voces']);
+    const current = [
+      { id: 'one', name: 'Ana', functions: [] },
+      { id: 'two', name: 'Bruno', functions: ['Batería'] },
+      { id: 'three', name: 'Camila', functions: ['voces'] },
+    ];
+    expect(planRosterFunctionCopy(current, readPendingRosterFunctions('church-a'))).toEqual({
+      ready: [{ id: 'one', name: 'Ana', functions: ['Voces', 'Bajo'] }],
+      matches: ['three'],
+      conflicts: 1,
+    });
+    expect(planRosterFunctionCopy(current, readPendingRosterFunctions('church-b'))).toEqual({ ready: [], matches: [], conflicts: 0 });
+    markRosterFunctionsCopied('church-a', ['one', 'three']);
+    expect(readPendingRosterFunctions('church-a').has('one')).toBe(false);
+    expect(readRosterFunctions('church-a').get('one')).toEqual(['Voces', 'Bajo']);
   });
 
   it('stores functions by church and ID, classifies voices and restores backups', () => {

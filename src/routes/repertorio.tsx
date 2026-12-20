@@ -257,6 +257,9 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
                 loading={auth.loading || library.rosterLoading}
                 isAdmin={!auth.loading && (auth.multiTenantReady ? auth.isChurchAdmin : auth.isAdmin)}
                 deviceFunctions={auth.multiTenantReady && !library.supportsSharedFunctions}
+                deviceCopyCount={library.deviceRosterCopyCount}
+                deviceCopyConflicts={library.deviceRosterCopyConflictCount}
+                onCopyDevice={library.copyDeviceRosterFunctions}
                 onSave={library.saveRosterEntry}
                 onRemove={library.deleteRosterEntry}
               />
