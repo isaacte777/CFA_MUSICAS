@@ -42,6 +42,19 @@ describe('Convocados', () => {
     expect(screen.getByText('No hay coincidencias.')).toBeInTheDocument();
   });
 
+  it('puts the storage information behind a compact control without losing the warning', () => {
+    setup();
+    const trigger = screen.getByRole('button', { name: 'Guardado local' });
+    expect(screen.queryByText(/Las funciones se guardan en este navegador/)).not.toBeInTheDocument();
+    fireEvent.click(trigger);
+    expect(screen.getByRole('dialog', { name: 'Guardado local' })).toHaveTextContent(
+      'Las funciones se guardan en este navegador.',
+    );
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Guardado local' })).not.toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Personas del directorio' })).toBeInTheDocument();
+  });
+
   it('edits instrument and voice in one save and retains the existing row identity', async () => {
     const { onSave } = setup();
     openEntry('Ana Vega', 'Editar');

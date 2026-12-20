@@ -1,6 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { Ellipsis, Mic, Music2, Pencil, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import * as Popover from '@radix-ui/react-popover';
+import { Ellipsis, Info, Mic, Music2, Pencil, Plus, Search, SlidersHorizontal, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { LibraryEntry } from '@/lib/library-data';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
@@ -158,12 +159,26 @@ export function ConvocadosDirectory({ people, roles, isAdmin, loading, deviceFun
   }
 
   return <div className="cfa-roster">
-    <header className="cfa-roster-hero">
-      <div><span>REPERTORIO / EQUIPO</span><h2>Convocados</h2><p>Encontrá quién canta, quién toca y quién está en técnica.</p></div>
-      <dl><div><dt>Personas</dt><dd>{members.length}</dd></div><div><dt>Voces</dt><dd>{countBy('voice')}</dd></div>
-        <div><dt>Instrumentistas</dt><dd>{countBy('instrument')}</dd></div></dl>
+    <header className="cfa-roster-header">
+      <div className="cfa-roster-heading">
+        <span className="cfa-roster-heading-icon"><Users aria-hidden="true" /></span><h2>Convocados</h2>
+      </div>
+      <dl className="cfa-roster-stats" aria-label="Resumen de convocados">
+        <div><dt>Personas</dt><dd>{members.length}</dd></div>
+        <div><dt>Voces</dt><dd>{countBy('voice')}</dd></div>
+        <div><dt>Instrumentistas</dt><dd>{countBy('instrument')}</dd></div>
+      </dl>
+      {deviceFunctions && isAdmin && <Popover.Root>
+        <Popover.Trigger type="button" className="cfa-roster-storage-trigger">
+          <Info aria-hidden="true" /> <span>Guardado local</span>
+        </Popover.Trigger>
+        <Popover.Portal><Popover.Content className="cfa-roster-storage-popover" align="end" sideOffset={6}
+          collisionPadding={12} aria-label="Guardado local">
+          <strong>Guardado en este navegador</strong>
+          <p>Las funciones se guardan en este navegador. Los nombres y roles de la iglesia siguen compartidos.</p>
+        </Popover.Content></Popover.Portal>
+      </Popover.Root>}
     </header>
-    {deviceFunctions && isAdmin && <p className="cfa-roster-note"><InfoMark /> Las funciones se guardan en este navegador. Los nombres y roles de la iglesia siguen compartidos.</p>}
     <div className="cfa-roster-mobile-tabs" role="group" aria-label="Mostrar en Convocados">
       <button type="button" aria-pressed={pane === 'person'} onClick={() => setPane('person')}>Personas <span>{members.length}</span></button>
       <button type="button" aria-pressed={pane === 'role'} onClick={() => setPane('role')}>Roles <span>{roles.length}</span></button>
@@ -231,8 +246,4 @@ export function ConvocadosDirectory({ people, roles, isAdmin, loading, deviceFun
       </Dialog.Portal>
     </Dialog.Root>
   </div>;
-}
-
-function InfoMark() {
-  return <span aria-hidden="true" className="cfa-roster-info-mark">i</span>;
 }
