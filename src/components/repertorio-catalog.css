@@ -113,9 +113,10 @@
   }
   .rep-catalog-cover .icon { width: 25px; height: 25px; }
   .rep-catalog-video {
-    position: relative; aspect-ratio: 16 / 9; min-height: 200px;
+    position: relative; inline-size: 100%; min-inline-size: 0; aspect-ratio: 16 / 9;
     margin-block-end: 10px; border-radius: 9px; overflow: hidden; background: #152d33;
   }
+  .rep-catalog-video:has(> iframe) { min-block-size: 200px; }
   .rep-catalog-video > :is(button, iframe) {
     position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
   }
