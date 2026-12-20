@@ -41,6 +41,7 @@
   --roster-panel-height:clamp(390px,64svh,520px);
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px;
 }
+.cfa-roster-grid[data-public] { grid-template-columns:minmax(0,1fr); }
 .cfa-roster-card {
   min-width:0; box-sizing:border-box; block-size:var(--roster-panel-height);
   display:flex; flex-direction:column; padding:13px 14px 0;

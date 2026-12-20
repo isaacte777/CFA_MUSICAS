@@ -149,6 +149,12 @@ export async function listGlobalSongs() {
   } satisfies LibrarySong));
 }
 
+export async function listPublicCfaPraiseTeam() {
+  const { data, error } = await withTenantSchema(supabase).rpc('list_public_cfa_praise_team');
+  if (error) throw new Error('No se pudo cargar el equipo de alabanza.');
+  return data ?? [];
+}
+
 export async function listChurchRoster({ data }: { data: unknown }) {
   const { churchId } = z.object({ churchId: churchIdSchema }).parse(data);
   const db = withTenantSchema(supabase);

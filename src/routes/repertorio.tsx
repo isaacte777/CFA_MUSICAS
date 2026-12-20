@@ -1,4 +1,8 @@
 import * as CatalogMenu from '@radix-ui/react-dropdown-menu';
+import { useQuery } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { listPublicCfaPraiseTeam } from '@/lib/tenant.functions';
+import { rosterFunctions } from '@/lib/roster-functions';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { servicesOptions } from '@/lib/services-query';
@@ -14,7 +18,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { songLink, youtubeId } from '@/lib/cfa-data';
-import { ArrowLeft, ArrowDownUp, ChevronDown, Download, Ellipsis, ExternalLink, Info, Library, LockKeyhole, Music2, Pencil, Play, Plus, RefreshCw, Search, SlidersHorizontal, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, ArrowDownUp, ChevronDown, Download, Ellipsis, ExternalLink, Info, Library, Music2, Pencil, Play, Plus, RefreshCw, Search, SlidersHorizontal, Trash2, Upload, X } from 'lucide-react';
 import {
   matchesSongSearch,
   songKey,
@@ -78,6 +82,22 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
   const [internalTab, setInternalTab] = useState<Tab>('songs');
   const tab = activeTab ?? internalTab;
   const setTab = onActiveTabChange ?? setInternalTab;
+  // Guests and accounts without a church can read only the public CFA directory.
+  const publicTeam = !auth.activeChurchId && !auth.isAdmin;
+  const getPublicTeam = useServerFn(listPublicCfaPraiseTeam);
+  const publicTeamQuery = useQuery({
+    queryKey: ['public-cfa-praise-team'],
+    queryFn: () => getPublicTeam(),
+    enabled: publicTeam && !auth.loading && tab === 'people',
+    staleTime: 20_000,
+    retry: false,
+  });
+  const directoryPeople = publicTeam ? (publicTeamQuery.data ?? []).map(row => ({
+    id: row.name,
+    name: row.name,
+    functions: rosterFunctions(row.functions),
+    updatedAt: 0,
+  })) : people;
   const peopleBack = useBackPanel(tab === 'people', open => setInternalTab(open ? 'people' : 'songs'), !inline);
   const closePeople = useRef(peopleBack.hide);
   closePeople.current = peopleBack.hide;
@@ -219,7 +239,7 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
 
   return (
     <>
-      <RepertorioNav compact={inline} tools={backupMenu} tab={tab} songs={songs.length} people={people.length + roles.length} onTab={openRepertoireTab} />
+      <RepertorioNav compact={inline} tools={backupMenu} tab={tab} songs={songs.length} people={publicTeam ? publicTeamQuery.data?.length : people.length + roles.length} onTab={openRepertoireTab} />
       {auth.isAdmin && <>
         <input ref={backupInput} type="file" accept="application/json,.json" hidden onChange={event => void importBackup(event)} aria-label="Seleccionar respaldo de repertorio" />
         {backupFeedback && <p className={`library-backup-feedback rep-catalog-backup-feedback ${backupFeedback.kind}`} role={backupFeedback.kind === 'error' ? 'alert' : 'status'}>{backupFeedback.message}</p>}
@@ -251,10 +271,12 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
               />
             ) : (
               <ConvocadosDirectory
-                key={auth.activeChurchId ?? 'local'}
-                people={people}
-                roles={roles}
-                loading={auth.loading || library.rosterLoading}
+                key={publicTeam ? 'public-cfa' : auth.activeChurchId ?? 'local'}
+                people={directoryPeople}
+                roles={publicTeam ? [] : roles}
+                publicTeam={publicTeam}
+                directoryError={publicTeam && publicTeamQuery.isError ? 'El equipo de alabanza no está disponible en este momento.' : undefined}
+                loading={auth.loading || (publicTeam ? publicTeamQuery.isLoading : library.rosterLoading)}
                 isAdmin={!auth.loading && (auth.multiTenantReady ? auth.isChurchAdmin : auth.isAdmin)}
                 deviceFunctions={auth.multiTenantReady && !library.supportsSharedFunctions}
                 deviceCopyCount={library.deviceRosterCopyCount}
@@ -282,7 +304,6 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
  * inline en la pantalla principal.
  */
 function Repertorio() {
-  const auth = useAdminAuth();
   return (
     <div className="repertorio-page">
       <header className="repertorio-header">
@@ -296,17 +317,7 @@ function Repertorio() {
       </header>
 
       <main className="repertorio-main">
-        {!auth.isAdmin ? (
-          <div className="repertorio-locked">
-            <div className="locked-card">
-              <LockKeyhole className="locked-icon" />
-              <h2>Acceso de administrador</h2>
-              <p>El repertorio de canciones y convocados está disponible para administradores. Iniciá sesión para ver, editar y reutilizar el material del ministerio.</p>
-              <Link to="/" className="primary-btn">Volver al calendario</Link>
-              <p className="locked-hint">Usá “Administrar” en la cabecera para iniciar sesión.</p>
-            </div>
-          </div>
-        ) : <RepertorioContent />}
+        <RepertorioContent />
       </main>
     </div>
   );
@@ -316,7 +327,7 @@ export function RepertorioNav({ compact = false, tab, songs, people, onTab, tool
   compact?: boolean;
   tab: Tab;
   songs: number;
-  people: number;
+  people?: number;
   onTab: (next: Tab) => void;
   tools?: ReactNode;
 }) {
@@ -325,7 +336,7 @@ export function RepertorioNav({ compact = false, tab, songs, people, onTab, tool
       <Music2 className="icon" aria-hidden="true" />Canciones <span className="rep-count">{songs}</span>
     </Button>
     <Button variant="source" size="source" className={`rep-tab ${tab === 'people' ? 'active' : ''}`} role="tab" aria-selected={tab === 'people'} onClick={() => onTab('people')}>
-      <Library className="icon" aria-hidden="true" />Convocados <span className="rep-count">{people}</span>
+      <Library className="icon" aria-hidden="true" />Convocados {people !== undefined && <span className="rep-count">{people}</span>}
     </Button>
   </div>;
 

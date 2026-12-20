@@ -17,6 +17,8 @@ type Props = {
   roles: LibraryEntry[];
   isAdmin: boolean;
   loading?: boolean;
+  publicTeam?: boolean;
+  directoryError?: string;
   deviceFunctions: boolean;
   deviceCopyCount?: number;
   deviceCopyConflicts?: number;
@@ -33,7 +35,7 @@ const optionNames = new Set(['a confirmar', 'confirmar', 'por confirmar', 'track
 const sortNames = (a: LibraryEntry, b: LibraryEntry) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
 
 export function ConvocadosDirectory({
-  people, roles, isAdmin, loading, deviceFunctions, deviceCopyCount = 0, deviceCopyConflicts = 0,
+  people, roles, isAdmin, loading, publicTeam, directoryError, deviceFunctions, deviceCopyCount = 0, deviceCopyConflicts = 0,
   onCopyDevice, onSave, onRemove,
 }: Props) {
   const [pane, setPane] = useState<Kind>('person');
@@ -173,7 +175,7 @@ export function ConvocadosDirectory({
       <div className="cfa-roster-entries" ref={person ? peopleList : rolesList}
         tabIndex={items.length ? 0 : undefined} role={items.length ? 'region' : undefined}
         aria-label={items.length ? (person ? 'Personas desplazables' : 'Roles desplazables') : undefined}>
-        {loading && !total ? <p className="cfa-roster-empty">Cargando…</p> : items.length
+        {directoryError && !total ? <p className="cfa-roster-empty" role="alert">{directoryError}</p> : loading && !total ? <p className="cfa-roster-empty">Cargando…</p> : items.length
           ? <ul aria-label={person ? 'Personas del directorio' : 'Roles del directorio'}>{content}</ul>
           : <p className="cfa-roster-empty">{query || person && filter !== 'all' ? 'No hay coincidencias.' : person ? 'Sin nombres todavía.' : 'Sin roles todavía.'}</p>}
       </div>
@@ -220,11 +222,11 @@ export function ConvocadosDirectory({
         </Popover.Content></Popover.Portal>
       </Popover.Root>}
     </header>
-    <div className="cfa-roster-mobile-tabs" role="group" aria-label="Mostrar en Convocados">
+    {!publicTeam && <div className="cfa-roster-mobile-tabs" role="group" aria-label="Mostrar en Convocados">
       <button type="button" aria-pressed={pane === 'person'} onClick={() => setPane('person')}>Personas <span>{members.length}</span></button>
       <button type="button" aria-pressed={pane === 'role'} onClick={() => setPane('role')}>Roles <span>{roles.length}</span></button>
-    </div>
-    <div className="cfa-roster-grid">
+    </div>}
+    <div className="cfa-roster-grid" data-public={publicTeam || undefined}>
       {card('person', 'Personas', 'Buscá por nombre o instrumento', members.length, visiblePeople.map(entry => {
         const initials = entry.name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toLocaleUpperCase('es');
         return <li key={entry.id} className="cfa-roster-item cfa-roster-person">
@@ -237,7 +239,7 @@ export function ConvocadosDirectory({
           </div>{actions('person', entry)}
         </li>;
       }))}
-      {card('role', 'Roles e instrumentos', 'Funciones disponibles para preparar una lista', roles.length, visibleRoles.map(entry =>
+      {!publicTeam && card('role', 'Roles e instrumentos', 'Funciones disponibles para preparar una lista', roles.length, visibleRoles.map(entry =>
         <li key={entry.id} className="cfa-roster-item"><span className="cfa-roster-role-icon" data-kind={rosterFunctionKind(entry.name)}><RosterFunctionIcon label={entry.name} /></span>
           <div className="cfa-roster-ident"><strong>{entry.name}</strong></div>{actions('role', entry)}
         </li>

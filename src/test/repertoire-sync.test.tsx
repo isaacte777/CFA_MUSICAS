@@ -37,6 +37,7 @@ vi.mock('@/lib/services.functions', () => ({
 vi.mock('@tanstack/react-start', () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock('@/lib/tenant.functions', () => ({
   listGlobalSongs: vi.fn(async () => { throw new Error('No global catalog in this local-library test.'); }),
+  listPublicCfaPraiseTeam: vi.fn(async () => []),
   listChurchRoster: vi.fn(async () => ({ people: [], roles: [] })),
   saveGlobalSong: vi.fn(),
   deleteGlobalSong: vi.fn(),

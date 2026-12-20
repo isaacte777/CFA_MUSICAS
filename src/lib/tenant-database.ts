@@ -65,6 +65,7 @@ type TenantPublic = Omit<Database['public'], 'Tables' | 'Functions'> & {
       Args: { p_church_id: string | null; p_year: number };
       Returns: Array<{ content: Json; service_date: string; updated_at: string }>;
     };
+    list_public_cfa_praise_team: { Args: never; Returns: Array<{ name: string; functions: string[] }> };
     claim_super_admin_access: { Args: never; Returns: boolean };
     is_super_admin: { Args: never; Returns: boolean };
     legacy_public_church_id: { Args: never; Returns: string };

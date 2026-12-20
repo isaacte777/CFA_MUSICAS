@@ -31,6 +31,7 @@ const tenantFunctions = vi.hoisted(() => ({
   listChurchInvitations: vi.fn(),
   listChurchMembers: vi.fn(),
   listGlobalSongs: vi.fn(),
+  listPublicCfaPraiseTeam: vi.fn(async () => []),
   listChurchRoster: vi.fn(),
   removeChurchMember: vi.fn(),
   renameChurch: vi.fn(),
