@@ -33,6 +33,20 @@ describe('Administrator sign-in', () => {
     expect(screen.getByRole('button', { name: 'Iniciar sesión' })).toBeEnabled();
   });
 
+  it('shows the password only on request and keeps the same value when hiding it again', () => {
+    render(<AdminDialog onClose={vi.fn()} />);
+    const field = screen.getByLabelText('Contraseña');
+    expect(field).toHaveAttribute('type', 'password');
+    fireEvent.change(field, { target: { value: 'test-password' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar contraseña' }));
+    expect(field).toHaveAttribute('type', 'text');
+    expect(field).toHaveValue('test-password');
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar contraseña' }));
+    expect(field).toHaveAttribute('type', 'password');
+    expect(field).toHaveValue('test-password');
+    expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+
   it('signs in with the supplied email and password', async () => {
     vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
       data: { user: { id: 'admin-user' } as User, session: { access_token: 'test-token' } as Session },

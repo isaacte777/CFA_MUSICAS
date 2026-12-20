@@ -1,0 +1,229 @@
+/* The double panel is shared by the calendar dialog and the direct access page. */
+.admin-modal:has(> .admin-double-panel) { width: min(758px, 100%); }
+
+.login-card.admin-account.admin-double-panel {
+  container: cfa-admin / inline-size;
+  width: min(758px, 100%);
+  max-height: calc(100dvh - 48px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--black) 76%, var(--blue));
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: start;
+  isolation: isolate;
+}
+
+#root > .login-card.admin-double-panel {
+  width: min(758px, calc(100% - 28px));
+  margin: auto;
+}
+
+.admin-access-grid {
+  display: grid;
+  grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
+  min-block-size: 394px;
+}
+
+.admin-access-brand {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 26px;
+  color: var(--white);
+  background: radial-gradient(ellipse at 86% 81%, color-mix(in srgb, var(--black) 76%, var(--blue)), #0e1619 58%, #0b1113);
+}
+
+.admin-brand-filters { position: absolute; pointer-events: none; }
+.admin-brand-logo {
+  display: block;
+  width: 82px;
+  height: 82px;
+  object-fit: contain;
+  clip-path: inset(5% 3.5% 6%);
+}
+
+.admin-brand-desktop {
+  display: grid;
+  align-self: center;
+  gap: 7px;
+  z-index: 1;
+  padding-block-end: 18px;
+}
+
+.admin-brand-desktop > span, .admin-access-content .admin-access-kicker {
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .145em;
+}
+
+.admin-brand-desktop > span { color: color-mix(in srgb, var(--blue) 72%, var(--white)); }
+.admin-brand-desktop > strong {
+  font: 700 clamp(2.1rem, 6.5cqi, 3.2rem)/1 var(--font-display);
+  letter-spacing: -.055em;
+}
+.admin-access-brand .admin-brand-desktop p { color: #d0dfe1; font-size: 13px; }
+.admin-brand-mobile { display: none; }
+
+.admin-brand-staff {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 22px;
+  width: 100%;
+  height: 114px;
+  opacity: .9;
+  pointer-events: none;
+}
+.admin-staff-motion { display: none; }
+
+.admin-access-content {
+  min-width: 0;
+  align-self: center;
+  padding: 31px clamp(22px, 5.1cqi, 40px) 29px;
+}
+
+.login-card.admin-double-panel .admin-access-heading h1 {
+  margin: 5px 0 0;
+  color: var(--ink);
+  font: 700 clamp(1.75rem, 4.4cqi, 2.15rem)/1.12 var(--font-display);
+  letter-spacing: -.032em;
+}
+.admin-access-content .admin-access-kicker { color: var(--accent-ink); }
+.admin-access-content .admin-access-intro { margin-top: 7px; color: color-mix(in srgb, var(--black) 73%, var(--white)); font-size: 14px; }
+
+.admin-double-panel .close-btn {
+  inset: 8px 8px auto auto;
+  z-index: 2;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+}
+.admin-double-panel .close-btn .icon { width: 19px; height: 19px; }
+.admin-double-panel .close-btn:hover { transform: none; color: inherit; background: color-mix(in srgb, var(--blue) 23%, transparent); }
+
+.login-card.admin-double-panel .admin-access-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+  margin-top: 21px;
+}
+.admin-access-field { min-width: 0; }
+.admin-access-field > label { display: block; margin: 0 0 5px; color: var(--ink); font-size: 14px; font-weight: 690; }
+.admin-access-input { position: relative; min-width: 0; }
+.admin-access-input > .admin-field-icon {
+  position: absolute;
+  inset-inline-start: 12px;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  width: 17px;
+  height: 17px;
+  color: var(--accent-ink);
+  pointer-events: none;
+}
+.admin-double-panel .admin-access-input > input {
+  width: 100%;
+  min-height: 49px;
+  padding: 10px 11px 10px 38px;
+  border: 1px solid color-mix(in srgb, var(--blue) 78%, var(--white));
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--blue) 5%, var(--paper));
+  color: var(--ink);
+  font-size: 16px;
+}
+.admin-double-panel .admin-access-input.has-toggle > input { padding-inline-end: 46px; }
+.admin-double-panel .admin-access-input > input:focus {
+  border-color: var(--accent-ink);
+  background: var(--paper);
+  outline: 0;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 42%, transparent);
+}
+.admin-password-toggle {
+  position: absolute;
+  inset: 2px 3px 2px auto;
+  display: grid;
+  place-items: center;
+  width: 41px;
+  min-height: 41px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent-ink);
+}
+.admin-password-toggle svg { width: 17px; height: 17px; }
+.admin-password-toggle:hover { background: color-mix(in srgb, var(--blue) 21%, transparent); }
+
+.admin-double-panel .admin-access-submit {
+  width: 100%;
+  min-height: 47px;
+  margin-top: 3px;
+  justify-content: center;
+  border: 1px solid var(--black);
+  border-radius: 9px;
+  background: var(--black);
+  color: var(--white);
+  font-size: 15px;
+  font-weight: 720;
+}
+.admin-double-panel .admin-access-submit:hover:enabled { background: var(--blue); color: var(--on-brand); }
+.admin-double-panel button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+
+.admin-access-account { margin-block-start: 16px; }
+.admin-access-account .account-note { margin-block: 8px !important; }
+.admin-access-account .account-link { justify-content: flex-start; }
+
+@container cfa-admin (max-width: 565px) {
+  .admin-access-grid { grid-template-columns: minmax(0, 1fr); min-block-size: 0; }
+  .admin-access-brand { grid-template: auto / 45px minmax(0, 1fr); align-items: center; padding: 9px 51px 9px 13px; }
+  .admin-brand-logo { width: 45px; height: 45px; }
+  .admin-brand-desktop { display: none; }
+  .admin-brand-mobile { display: grid; gap: 1px; min-width: 0; }
+  .admin-brand-mobile > strong { font-size: 13px; letter-spacing: .075em; }
+  .admin-brand-mobile > span { color: #c2d7da; font-size: 11px; }
+  .admin-brand-staff { inset: auto -2px -14px auto; width: min(155px, 51%); height: 63px; }
+  .admin-double-panel .close-btn { color: var(--white); }
+  .admin-double-panel .close-btn:hover { color: var(--white); }
+  .admin-double-panel .close-btn:focus-visible { outline-color: var(--blue); }
+  .admin-access-content { padding: 17px 16px 18px; }
+  .login-card.admin-double-panel .admin-access-heading h1 { font-size: clamp(1.45rem, 7cqi, 1.8rem); }
+  .admin-access-content .admin-access-intro { margin-top: 4px; font-size: 13px; }
+  .login-card.admin-double-panel .admin-access-form { margin-top: 15px; gap: 10px; }
+  .admin-double-panel .admin-access-input > input { min-height: 46px; }
+}
+
+@media (max-width: 640px) {
+  .login-card.admin-account.admin-double-panel { max-height: calc(100dvh - 32px); border-radius: 15px; }
+}
+@media (max-height: 430px) {
+  .admin-access-grid { min-block-size: 0; }
+  .admin-access-content { padding-block: 15px; }
+  .login-card.admin-double-panel .admin-access-form { margin-top: 11px; gap: 9px; }
+  .admin-brand-desktop > strong { font-size: clamp(2rem, 5cqi, 2.5rem); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .admin-brand-staff[data-moving] .admin-staff-rest { display: none; }
+  .admin-brand-staff[data-moving] .admin-staff-motion { display: inline; }
+  .admin-brand-staff[data-moving] .admin-staff-breathe { animation: cfa-access-staff-breathe 14s ease-in-out infinite; }
+  .admin-brand-staff[data-moving] .admin-staff-signal.one { animation: cfa-access-staff-signal 12.8s linear -4.2s infinite; }
+  .admin-brand-staff[data-moving] .admin-staff-signal.two { animation: cfa-access-staff-signal 17.6s linear -7.5s infinite; }
+  @keyframes cfa-access-staff-breathe {
+    0%,100% { transform: translateY(1.5px); opacity: .88; }
+    50% { transform: translateY(-2px); opacity: 1; }
+  }
+  @keyframes cfa-access-staff-signal {
+    0%,100% { opacity: 0; }
+    16%,82% { opacity: .9; }
+  }
+}
