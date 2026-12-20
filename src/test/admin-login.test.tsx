@@ -33,6 +33,15 @@ describe('Administrator sign-in', () => {
     expect(screen.getByRole('button', { name: 'Iniciar sesión' })).toBeEnabled();
   });
 
+  it('leaves just one brand image and the decorative staff in the left panel', () => {
+    const { container } = render(<AdminDialog onClose={vi.fn()} />);
+    const brand = container.querySelector('.admin-access-brand');
+    expect(brand?.querySelectorAll('img')).toHaveLength(1);
+    expect(brand?.textContent?.trim()).toBe('');
+    expect(brand?.querySelector('.admin-brand-staff')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('heading', { name: 'Acceso a CFA Músicas' })).toBeInTheDocument();
+  });
+
   it('shows the password only on request and keeps the same value when hiding it again', () => {
     render(<AdminDialog onClose={vi.fn()} />);
     const field = screen.getByLabelText('Contraseña');

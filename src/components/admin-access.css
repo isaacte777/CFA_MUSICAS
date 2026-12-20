@@ -32,9 +32,8 @@
   isolation: isolate;
   overflow: hidden;
   display: grid;
-  grid-template-rows: auto 1fr;
-  align-items: start;
-  gap: 10px;
+  align-items: center;
+  justify-items: start;
   min-width: 0;
   padding: 26px;
   color: var(--white);
@@ -44,33 +43,18 @@
 .admin-brand-filters { position: absolute; pointer-events: none; }
 .admin-brand-logo {
   display: block;
-  width: 82px;
-  height: 82px;
+  width: clamp(128px, 26cqi, 198px);
+  height: auto;
+  max-width: 100%;
   object-fit: contain;
   clip-path: inset(5% 3.5% 6%);
 }
 
-.admin-brand-desktop {
-  display: grid;
-  align-self: center;
-  gap: 7px;
-  z-index: 1;
-  padding-block-end: 18px;
-}
-
-.admin-brand-desktop > span, .admin-access-content .admin-access-kicker {
+.admin-access-content .admin-access-kicker {
   font-size: 11px;
   font-weight: 750;
   letter-spacing: .145em;
 }
-
-.admin-brand-desktop > span { color: color-mix(in srgb, var(--blue) 72%, var(--white)); }
-.admin-brand-desktop > strong {
-  font: 700 clamp(2.1rem, 6.5cqi, 3.2rem)/1 var(--font-display);
-  letter-spacing: -.055em;
-}
-.admin-access-brand .admin-brand-desktop p { color: #d0dfe1; font-size: 13px; }
-.admin-brand-mobile { display: none; }
 
 .admin-brand-staff {
   position: absolute;
@@ -185,12 +169,8 @@
 
 @container cfa-admin (max-width: 565px) {
   .admin-access-grid { grid-template-columns: minmax(0, 1fr); min-block-size: 0; }
-  .admin-access-brand { grid-template: auto / 45px minmax(0, 1fr); align-items: center; padding: 9px 51px 9px 13px; }
+  .admin-access-brand { padding: 9px 51px 9px 13px; }
   .admin-brand-logo { width: 45px; height: 45px; }
-  .admin-brand-desktop { display: none; }
-  .admin-brand-mobile { display: grid; gap: 1px; min-width: 0; }
-  .admin-brand-mobile > strong { font-size: 13px; letter-spacing: .075em; }
-  .admin-brand-mobile > span { color: #c2d7da; font-size: 11px; }
   .admin-brand-staff { inset: auto -2px -14px auto; width: min(155px, 51%); height: 63px; }
   .admin-double-panel .close-btn { color: var(--white); }
   .admin-double-panel .close-btn:hover { color: var(--white); }
@@ -209,7 +189,6 @@
   .admin-access-grid { min-block-size: 0; }
   .admin-access-content { padding-block: 15px; }
   .login-card.admin-double-panel .admin-access-form { margin-top: 11px; gap: 9px; }
-  .admin-brand-desktop > strong { font-size: clamp(2rem, 5cqi, 2.5rem); }
 }
 
 @media (prefers-reduced-motion: no-preference) {

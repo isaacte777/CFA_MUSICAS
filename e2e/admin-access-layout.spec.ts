@@ -13,7 +13,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 
     await entry.click();
     const modal = page.getByRole('dialog', { name: 'Acceso de administrador' });
     await expect(modal.getByRole('heading', { name: 'Acceso a CFA Músicas' })).toBeVisible();
-    await expect(modal.getByRole('img', { name: 'CFA Artes' })).toBeVisible();
+    const brandPanel = modal.locator('.admin-access-brand');
+    await expect(brandPanel.getByRole('img', { name: 'CFA Artes' })).toBeVisible();
+    await expect(brandPanel).toHaveText('');
+    await expect(brandPanel.locator('.admin-brand-staff')).toBeVisible();
     const layout = await modal.locator('.admin-access-grid').evaluate(grid => {
       const brand = grid.querySelector('.admin-access-brand')!.getBoundingClientRect();
       const form = grid.querySelector('.admin-access-content')!.getBoundingClientRect();

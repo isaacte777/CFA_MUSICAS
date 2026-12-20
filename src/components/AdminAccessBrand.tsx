@@ -38,12 +38,6 @@ export function AdminAccessBrand() {
     </svg>
     <img className="admin-brand-logo" src={cfaLogoUrl} alt="CFA Artes" width={82} height={82}
       style={{ filter: `url("#${id}-cutout")` }} />
-    <div className="admin-brand-desktop" aria-hidden="true">
-      <span>CFA ARTES</span><strong>Adoración<br />y arte.</strong><p>El espacio del equipo de música.</p>
-    </div>
-    <div className="admin-brand-mobile" aria-hidden="true">
-      <strong>CFA ARTES</strong><span>Adoración y Arte</span>
-    </div>
     <svg ref={staff} className="admin-brand-staff" aria-hidden="true" focusable="false" viewBox="0 0 230 113" preserveAspectRatio="none" fill="none">
       <defs>
         <linearGradient id={`${id}-ink`}><stop stopColor="var(--blue)" stopOpacity=".07" /><stop offset=".7" stopColor="var(--blue)" stopOpacity=".42" /><stop offset="1" stopColor="var(--blue)" stopOpacity=".11" /></linearGradient>
