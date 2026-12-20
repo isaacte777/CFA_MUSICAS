@@ -32,12 +32,11 @@
   isolation: isolate;
   overflow: hidden;
   display: grid;
-  align-items: center;
-  justify-items: start;
+  place-items: center;
   min-width: 0;
   padding: 26px;
-  color: var(--white);
-  background: radial-gradient(ellipse at 86% 81%, color-mix(in srgb, var(--black) 76%, var(--blue)), #0e1619 58%, #0b1113);
+  color: var(--on-brand);
+  background: var(--brand);
 }
 
 .admin-brand-filters { position: absolute; pointer-events: none; }
@@ -169,12 +168,12 @@
 
 @container cfa-admin (max-width: 565px) {
   .admin-access-grid { grid-template-columns: minmax(0, 1fr); min-block-size: 0; }
-  .admin-access-brand { padding: 9px 51px 9px 13px; }
+  .admin-access-brand { padding: 9px 52px; }
   .admin-brand-logo { width: 45px; height: 45px; }
   .admin-brand-staff { inset: auto -2px -14px auto; width: min(155px, 51%); height: 63px; }
-  .admin-double-panel .close-btn { color: var(--white); }
-  .admin-double-panel .close-btn:hover { color: var(--white); }
-  .admin-double-panel .close-btn:focus-visible { outline-color: var(--blue); }
+  .admin-double-panel .close-btn { color: var(--on-brand); }
+  .admin-double-panel .close-btn:hover { background: color-mix(in srgb, var(--on-brand) 12%, transparent); }
+  .admin-double-panel .close-btn:focus-visible { outline-color: var(--on-brand); }
   .admin-access-content { padding: 17px 16px 18px; }
   .login-card.admin-double-panel .admin-access-heading h1 { font-size: clamp(1.45rem, 7cqi, 1.8rem); }
   .admin-access-content .admin-access-intro { margin-top: 4px; font-size: 13px; }

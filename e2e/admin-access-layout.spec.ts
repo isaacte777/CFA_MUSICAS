@@ -18,19 +18,29 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 
     await expect(brandPanel).toHaveText('');
     await expect(brandPanel.locator('.admin-brand-staff')).toBeVisible();
     const layout = await modal.locator('.admin-access-grid').evaluate(grid => {
-      const brand = grid.querySelector('.admin-access-brand')!.getBoundingClientRect();
+      const panel = grid.querySelector('.admin-access-brand')!;
+      const brand = panel.getBoundingClientRect();
+      const logo = grid.querySelector('.admin-brand-logo')!.getBoundingClientRect();
+      const swatch = document.createElement('span');
+      swatch.style.backgroundColor = 'var(--brand)';
+      panel.append(swatch);
+      const brandColor = getComputedStyle(panel).backgroundColor === getComputedStyle(swatch).backgroundColor;
+      swatch.remove();
       const form = grid.querySelector('.admin-access-content')!.getBoundingClientRect();
       const bounds = grid.getBoundingClientRect();
       const decoration = grid.querySelector('.admin-staff-motion')!;
       return {
         nextTo: form.left > brand.left,
+        centered: Math.abs(logo.left + logo.width / 2 - (brand.left + brand.width / 2)) < 1
+          && Math.abs(logo.top + logo.height / 2 - (brand.top + brand.height / 2)) < 1,
+        brandColor,
         below: form.top > brand.top + 8,
         fits: bounds.left >= 0 && bounds.right <= innerWidth,
         moving: getComputedStyle(decoration).display !== 'none',
       };
     });
     const wide = viewport.width > 565;
-    expect(layout).toEqual({ nextTo: wide, below: !wide, fits: true, moving: false });
+    expect(layout).toEqual({ nextTo: wide, below: !wide, fits: true, moving: false, centered: true, brandColor: true });
 
     const password = modal.getByLabel('Contraseña', { exact: true });
     await expect(password).toHaveAttribute('type', 'password');
