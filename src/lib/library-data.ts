@@ -1,3 +1,4 @@
+import { rosterFunctions } from '@/lib/roster-functions';
 // Registro (repertorio) de canciones y convocados del ministerio de CFA Artes Caacupé.
 // Se guarda solo en el navegador (localStorage) para no depender del esquema de la
 // base de datos. Cada administrador construye su propio repertorio mientras carga listas;
@@ -18,7 +19,7 @@ export type LibrarySong = {
   updatedAt: number;
 };
 
-export type LibraryEntry = { id: string; name: string; updatedAt: number };
+export type LibraryEntry = { id: string; name: string; updatedAt: number; functions?: string[] };
 
 export type LibraryState = {
   songs: LibrarySong[];
@@ -124,7 +125,8 @@ function sanitizeEntry(raw: unknown, prefix: string): LibraryEntry | null {
   const e = raw as Partial<LibraryEntry>;
   const name = str(e.name);
   if (!name.trim()) return null;
-  return { id: str(e.id) || uid(prefix), name, updatedAt: typeof e.updatedAt === 'number' ? e.updatedAt : 0 };
+  return { id: str(e.id) || uid(prefix), name, updatedAt: typeof e.updatedAt === 'number' ? e.updatedAt : 0,
+    ...(prefix === 'p' && Array.isArray(e.functions) ? { functions: rosterFunctions(e.functions) } : {}), };
 }
 
 // ── Store ──────────────────────────────────────────────────────────────────────
@@ -369,6 +371,22 @@ function upsertEntry(list: LibraryEntry[], name: string, prefix: string): Librar
 
 function removeEntry(list: LibraryEntry[], id: string): LibraryEntry[] {
   return list.filter(e => e.id !== id);
+}
+
+export function saveLocalRosterEntry(kind: 'person' | 'role', name: string, id?: string, functions?: string[]) {
+  initLibrary();
+  const key = kind === 'person' ? 'people' : 'roles';
+  const list = state[key];
+  const clean = name.trim();
+  if (!clean) throw new Error('Escribí un nombre.');
+  if (list.some(entry => entry.id !== id && norm(entry.name) === norm(clean))) throw new Error('Ese nombre ya existe.');
+  const previous = list.find(entry => entry.id === id);
+  if (id && !previous) throw new Error('Este registro ya no está disponible.');
+  const next: LibraryEntry = {
+    ...previous, id: previous?.id ?? uid(kind === 'person' ? 'p' : 'r'), name: clean, updatedAt: Date.now(),
+    ...(kind === 'person' && functions !== undefined ? { functions: rosterFunctions(functions) } : {}),
+  };
+  commit({ ...state, [key]: sortByName([...list.filter(entry => entry.id !== id), next]) });
 }
 
 export function addPerson(name: string): void {

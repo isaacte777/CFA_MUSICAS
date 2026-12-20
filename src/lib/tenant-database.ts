@@ -56,7 +56,7 @@ type TenantPublic = Omit<Database['public'], 'Tables' | 'Functions'> & {
     }>;
     churches: Table<ChurchRow>;
     church_memberships: Table<MembershipRow>;
-    church_roster_people: Table<RosterRow>;
+    church_roster_people: Table<RosterRow & { repertoire_functions?: string[] | null }>;
     church_roles: Table<RosterRow>;
     global_songs: Table<GlobalSongRow>;
   };

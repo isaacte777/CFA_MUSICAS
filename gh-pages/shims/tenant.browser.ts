@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { isMissingRosterFunctionsColumn, MAX_ROSTER_FUNCTIONS, rosterFunctions } from '@/lib/roster-functions';
+
 import { supabase } from '@/integrations/supabase/client';
 import { ownerCatalogError, readCatalogLyrics, songCategories, writeCatalogLyrics } from '@/lib/song-category';
 import type { LibrarySong } from '@/lib/library-data';
@@ -151,12 +153,19 @@ export async function listChurchRoster({ data }: { data: unknown }) {
   const { churchId } = z.object({ churchId: churchIdSchema }).parse(data);
   const db = withTenantSchema(supabase);
   const [peopleResult, rolesResult] = await Promise.all([
-    db.from('church_roster_people').select('id, name, created_at').eq('church_id', churchId).order('name'),
+    db.from('church_roster_people').select('id, name, created_at, repertoire_functions').eq('church_id', churchId).order('name'),
     db.from('church_roles').select('id, name, created_at').eq('church_id', churchId).order('name'),
   ]);
-  if (peopleResult.error || rolesResult.error) throw new Error('No se pudieron cargar los convocados de esta iglesia.');
+  const supportsSharedFunctions = !isMissingRosterFunctionsColumn(peopleResult.error);
+  const fallback = supportsSharedFunctions ? null : await db.from('church_roster_people')
+    .select('id, name, created_at').eq('church_id', churchId).order('name');
+  if ((fallback ? fallback.error : peopleResult.error) || rolesResult.error) throw new Error('No se pudieron cargar los convocados de esta iglesia.');
   return {
-    people: (peopleResult.data ?? []).map(entry => ({ id: entry.id, name: entry.name, updatedAt: Date.parse(entry.created_at) || 0 })),
+    supportsSharedFunctions,
+    people: (fallback?.data ?? peopleResult.data ?? []).map(entry => ({
+      id: entry.id, name: entry.name, updatedAt: Date.parse(entry.created_at) || 0,
+      ...('repertoire_functions' in entry ? { functions: rosterFunctions(entry.repertoire_functions) } : {}),
+    })),
     roles: (rolesResult.data ?? []).map(entry => ({ id: entry.id, name: entry.name, updatedAt: Date.parse(entry.created_at) || 0 })),
   };
 }
@@ -186,11 +195,22 @@ export async function deleteGlobalSong({ data }: { data: unknown }) {
 }
 
 export async function saveChurchRosterEntry({ data }: { data: unknown }) {
-  const input = z.object({ churchId: churchIdSchema, kind: z.enum(['person', 'role']), name: z.string().trim().min(1).max(160) }).parse(data);
+  const input = z.object({
+    churchId: churchIdSchema, kind: z.enum(['person', 'role']), name: z.string().trim().min(1).max(160),
+    id: churchIdSchema.optional(),
+    functions: z.array(z.string().trim().min(1).max(160)).max(MAX_ROSTER_FUNCTIONS).optional(),
+  }).parse(data);
   const db = withTenantSchema(supabase);
+  const values = { name: input.name };
   const result = input.kind === 'person'
-    ? await db.from('church_roster_people').insert({ church_id: input.churchId, name: input.name }).select('id')
-    : await db.from('church_roles').insert({ church_id: input.churchId, name: input.name }).select('id');
+    ? await (input.id ? db.from('church_roster_people').update({
+        ...values, ...(input.functions !== undefined ? { repertoire_functions: rosterFunctions(input.functions) } : {}),
+      }).eq('church_id', input.churchId).eq('id', input.id)
+      : db.from('church_roster_people').insert({
+        church_id: input.churchId, ...values, ...(input.functions !== undefined ? { repertoire_functions: rosterFunctions(input.functions) } : {}),
+      })).select('id')
+    : await (input.id ? db.from('church_roles').update(values).eq('church_id', input.churchId).eq('id', input.id)
+      : db.from('church_roles').insert({ church_id: input.churchId, ...values })).select('id');
   if (result.error || !result.data?.length) throw new Error(result.error?.message ?? 'No se pudo guardar el convocado.');
   return { id: result.data[0]?.id };
 }

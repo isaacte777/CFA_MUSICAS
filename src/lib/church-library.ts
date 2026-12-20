@@ -1,3 +1,4 @@
+import { readRosterFunctions, rosterFunctions, writeRosterFunctions } from '@/lib/roster-functions';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { useMemo, useState } from 'react';
@@ -8,8 +9,7 @@ import { indexSongOccurrences, updateSongOccurrence, type SongOccurrence } from 
 import { servicesOptions } from '@/lib/services-query';
 import { indexRepertoireSections } from '@/lib/repertorio-sections';
 import {
-  addPerson,
-  addRole,
+  saveLocalRosterEntry,
   addSong,
   importLibraryBackup,
   mergeSavedServiceSongs,
@@ -37,6 +37,8 @@ import {
   saveChurchRosterEntry,
   saveGlobalSong,
 } from '@/lib/tenant.functions';
+
+const rosterNameKey = (name: string) => name.trim().toLocaleLowerCase('es');
 
 function enrichGlobalSongsWithLocalDetails(sharedSongs: LibrarySong[], localSongs: LibrarySong[]) {
   const localByKey = new Map(localSongs.map(song => [songKey(song), song]));
@@ -122,7 +124,15 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
     }
     return mergeServiceSongs(fromLists, localLibrary.songs.filter(song => song.updatedAt > 0), -1);
   }, [songsQuery.data, catalogSongs, visibleLists, auth.loading, auth.isAdmin, auth.multiTenantReady, auth.isChurchAdmin, churchId, auth.email, localLibrary.songs, copies]);
-  const people = auth.multiTenantReady ? rosterQuery.data?.people ?? [] : localLibrary.people;
+  const [rosterRevision, setRosterRevision] = useState(0);
+  const supportsSharedFunctions = rosterQuery.data?.supportsSharedFunctions === true;
+  const deviceFunctions = useMemo(() => {
+    if (!churchId || supportsSharedFunctions || auth.loading) return new Map<string, string[]>();
+    return readRosterFunctions(churchId);
+  }, [churchId, supportsSharedFunctions, auth.loading, rosterRevision]);
+  const people = auth.multiTenantReady ? (rosterQuery.data?.people ?? []).map(person => ({
+    ...person, functions: supportsSharedFunctions ? person.functions ?? [] : deviceFunctions.get(person.id) ?? [],
+  })) : localLibrary.people;
   const roles = auth.multiTenantReady ? rosterQuery.data?.roles ?? [] : localLibrary.roles;
   const songsError = (auth.multiTenantReady ? songsQuery.error : null) ?? serviceLists.error;
   const error = songsError ?? rosterQuery.error ?? null;
@@ -223,15 +233,33 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
     return { imported, localHasDetails, matchedSongs: matchingSongs.length };
   }
 
-  async function saveRosterEntry(kind: 'person' | 'role', name: string) {
+  async function saveRosterEntry(kind: 'person' | 'role', name: string, id?: string, functions?: string[]) {
+    if (auth.loading) throw new Error('Todavía se está verificando tu acceso.');
     if (!auth.multiTenantReady) {
-      if (kind === 'person') addPerson(name);
-      else addRole(name);
+      if (!auth.isAdmin) throw new Error('Solo el administrador puede gestionar convocados.');
+      saveLocalRosterEntry(kind, name, id, functions);
       return;
     }
-    if (!auth.isChurchAdmin || !auth.activeChurchId) throw new Error('Solo el administrador de la iglesia activa puede gestionar convocados.');
-    await saveRosterRemote({ data: { churchId: auth.activeChurchId, kind, name } });
-    await queryClient.invalidateQueries({ queryKey: ['church-roster', auth.activeChurchId] });
+    if (!auth.isChurchAdmin || !churchId) throw new Error('Solo el administrador de la iglesia activa puede gestionar convocados.');
+    const list = kind === 'person' ? people : roles;
+    const previous = list.find(entry => entry.id === id);
+    if (id && !previous) throw new Error('Este registro ya no está disponible.');
+    if (list.some(entry => entry.id !== id && rosterNameKey(entry.name) === rosterNameKey(name))) throw new Error('Ese nombre ya existe.');
+    const shared = kind === 'person' && supportsSharedFunctions && functions !== undefined;
+    let savedId = id;
+    if (!id || previous?.name !== name || shared) {
+      const saved = await saveRosterRemote({ data: {
+        churchId, kind, name, ...(id ? { id } : {}),
+        ...(shared ? { functions: rosterFunctions(functions) } : {}),
+      } });
+      savedId = saved.id;
+      await queryClient.invalidateQueries({ queryKey: ['church-roster', churchId] });
+    }
+    if (kind === 'person' && !supportsSharedFunctions && functions !== undefined) {
+      if (!savedId) throw new Error('No se encontró el registro para guardar sus funciones.');
+      writeRosterFunctions(churchId, savedId, functions);
+      setRosterRevision(value => value + 1);
+    }
   }
 
   async function deleteRosterEntry(kind: 'person' | 'role', id: string) {
@@ -242,11 +270,20 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
     }
     if (!auth.isChurchAdmin || !auth.activeChurchId) throw new Error('Solo el administrador de la iglesia activa puede gestionar convocados.');
     await deleteRosterRemote({ data: { churchId: auth.activeChurchId, kind, id } });
+    if (kind === 'person' && !supportsSharedFunctions) {
+      try { writeRosterFunctions(auth.activeChurchId, id, []); } catch { /* An orphaned entry cannot match a different server ID. */ }
+      setRosterRevision(value => value + 1);
+    }
     await queryClient.invalidateQueries({ queryKey: ['church-roster', auth.activeChurchId] });
   }
 
   function exportBackup() {
-    return serializeLibraryBackup({ songs: catalogSongs, people, roles });
+    const backedUpPeople = auth.multiTenantReady && !supportsSharedFunctions ? people.map(entry => {
+      if (deviceFunctions.has(entry.id)) return entry;
+      const { functions: _unassigned, ...rest } = entry;
+      return rest;
+    }) : people;
+    return serializeLibraryBackup({ songs: catalogSongs, people: backedUpPeople, roles });
   }
 
   async function importBackup(raw: string): Promise<{ songs: number; people: number; roles: number }> {
@@ -274,6 +311,22 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
           roles: restored.roles.map((entry: LibraryEntry) => ({ name: entry.name })),
         },
       });
+      const withFunctions = restored.people.filter(entry => entry.functions !== undefined);
+      if (withFunctions.length) {
+        const scope = auth.activeChurchId;
+        const roster = await getRoster({ data: { churchId: scope } });
+        const byName = new Map(roster.people.map(person => [rosterNameKey(person.name), person]));
+        for (const entry of withFunctions) {
+          const person = byName.get(rosterNameKey(entry.name));
+          if (!person) continue;
+          if (roster.supportsSharedFunctions) {
+            await saveRosterRemote({ data: { churchId: scope, kind: 'person', id: person.id, name: person.name, functions: entry.functions } });
+          } else {
+            writeRosterFunctions(scope, person.id, entry.functions ?? []);
+          }
+        }
+        setRosterRevision(value => value + 1);
+      }
       importedPeople = restored.people.length;
       importedRoles = restored.roles.length;
     }
@@ -298,6 +351,8 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
     updatePersonalSong,
     people,
     roles,
+    supportsSharedFunctions,
+    rosterLoading: auth.multiTenantReady && Boolean(churchId && rosterQuery.isLoading),
     isLoading: songsLoading || (auth.multiTenantReady && Boolean(auth.activeChurchId && rosterQuery.isLoading)),
     songsLoading,
     songsError,

@@ -18,7 +18,6 @@ import { ArrowLeft, ArrowDownUp, ChevronDown, Download, Ellipsis, ExternalLink, 
 import {
   matchesSongSearch,
   songKey,
-  type LibraryEntry,
   type LibrarySong,
 } from '@/lib/library-data';
 import { useChurchLibrary } from '@/lib/church-library';
@@ -35,6 +34,7 @@ import { repertoireTone } from '@/lib/repertorio-tone';
 import { repertoireSections, type RepertoireSection, type RepertoireSectionIndex } from '@/lib/repertorio-sections';
 import { songCategoryLabels } from '@/lib/song-category';
 import '@/components/repertorio-catalog.css';
+import { ConvocadosDirectory } from '@/components/ConvocadosDirectory';
 
 export const Route = createFileRoute('/repertorio')({
   head: () => ({
@@ -250,14 +250,15 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
                 onDelete={id => library.deleteSong(id)}
               />
             ) : (
-              <ConvocadosTab
+              <ConvocadosDirectory
+                key={auth.activeChurchId ?? 'local'}
                 people={people}
                 roles={roles}
-                isAdmin={auth.multiTenantReady ? auth.isChurchAdmin : auth.isAdmin}
-                onAddPerson={name => library.saveRosterEntry('person', name)}
-                onAddRole={name => library.saveRosterEntry('role', name)}
-                onRemovePerson={id => library.deleteRosterEntry('person', id)}
-                onRemoveRole={id => library.deleteRosterEntry('role', id)}
+                loading={auth.loading || library.rosterLoading}
+                isAdmin={!auth.loading && (auth.multiTenantReady ? auth.isChurchAdmin : auth.isAdmin)}
+                deviceFunctions={auth.multiTenantReady && !library.supportsSharedFunctions}
+                onSave={library.saveRosterEntry}
+                onRemove={library.deleteRosterEntry}
               />
             )}
       {managedSong && managedSong.scope === library.listManagementScope && (managedOccurrences.length || managedCopy) ?
@@ -720,65 +721,5 @@ export function SongsTab({
         </AlertDialogContent>
       </AlertDialog>
     </>
-  );
-}
-
-function ConvocadosTab({ people, roles, isAdmin, onAddPerson, onAddRole, onRemovePerson, onRemoveRole }: {
-  people: LibraryEntry[];
-  roles: LibraryEntry[];
-  isAdmin: boolean;
-  onAddPerson: (name: string) => void | Promise<void>;
-  onAddRole: (name: string) => void | Promise<void>;
-  onRemovePerson: (id: string) => void | Promise<void>;
-  onRemoveRole: (id: string) => void | Promise<void>;
-}) {
-  const [person, setPerson] = useState('');
-  const [role, setRole] = useState('');
-  const [error, setError] = useState('');
-
-  async function addP() { if (person.trim()) { setError(''); try { await onAddPerson(person); setPerson(''); } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo agregar la persona.'); } } }
-  async function addR() { if (role.trim()) { setError(''); try { await onAddRole(role); setRole(''); } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo agregar el rol.'); } } }
-  async function remove(action: () => void | Promise<void>) { setError(''); try { await action(); } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo quitar el elemento.'); } }
-
-  return (
-    <div className="convocados-wrap">
-      {error && <p className="form-error" role="alert">{error}</p>}
-      {!isAdmin && <p className="repertorio-note">Los convocados y roles solo pueden ser modificados por el administrador de la iglesia activa.</p>}
-      <section className="convocados-col">
-        <h3>Personas <span className="rep-count">{people.length}</span></h3>
-        <p className="convocados-help">Aparecen al escribir voces y músicos en una lista, y como sugerencias para reutilizarlas.</p>
-        {isAdmin && (
-          <div className="convocados-add">
-            <input value={person} onChange={e => setPerson(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addP(); } }} placeholder="Nombre de persona" aria-label="Nueva persona" />
-            <Button variant="source" size="source" className="primary-btn" type="button" onClick={addP}><Plus className="icon" />Agregar</Button>
-          </div>
-        )}
-        {people.length === 0 ? <p className="hint">Sin nombres todavía.</p> : (
-          <div className="convocados-chips">
-            {people.map(entry => (
-              <span className="conv-chip" key={entry.id}>{entry.name}{isAdmin && <Button variant="source" size="source" type="button" aria-label={`Quitar ${entry.name}`} onClick={() => void remove(() => onRemovePerson(entry.id))}><X className="icon" /></Button>}</span>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="convocados-col">
-        <h3>Roles / Instrumentos <span className="rep-count">{roles.length}</span></h3>
-        <p className="convocados-help">Cargos como Teclado, Batería o Voces, listos para reutilizar en cada planilla.</p>
-        {isAdmin && (
-          <div className="convocados-add">
-            <input value={role} onChange={e => setRole(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addR(); } }} placeholder="Nombre del rol" aria-label="Nuevo rol" />
-            <Button variant="source" size="source" className="primary-btn" type="button" onClick={addR}><Plus className="icon" />Agregar</Button>
-          </div>
-        )}
-        {roles.length === 0 ? <p className="hint">Sin roles todavía.</p> : (
-          <div className="convocados-chips">
-            {roles.map(entry => (
-              <span className="conv-chip" key={entry.id}>{entry.name}{isAdmin && <Button variant="source" size="source" type="button" aria-label={`Quitar ${entry.name}`} onClick={() => void remove(() => onRemoveRole(entry.id))}><X className="icon" /></Button>}</span>
-            ))}
-          </div>
-        )}
-      </section>
-    </div>
   );
 }
