@@ -47,12 +47,12 @@ function SourceButton(props: ComponentProps<typeof Button>) {
   return <Button variant="source" size="source" {...props} />;
 }
 
-function ServiceDayButton({ date, highlighted, children, ...props }: ComponentProps<typeof Button> & {
+function ServiceDayButton({ date, highlighted, children, 'aria-description': description, ...props }: ComponentProps<typeof Button> & {
   date: Date;
   highlighted: boolean | undefined;
 }) {
   return (
-    <SourceButton {...props} aria-label={longDate(date)} aria-description={highlighted ? 'Este fin de semana' : undefined}>
+    <SourceButton {...props} aria-label={longDate(date)} aria-description={[highlighted && 'Este fin de semana', description].filter(Boolean).join('. ') || undefined}>
       {children}
       {highlighted && (
         <svg className="weekend-halo" aria-hidden="true" focusable="false">
@@ -398,16 +398,24 @@ function Index() {
         })}</div>{!filtered.length && <p className="hint">No hay servicios que coincidan con los filtros seleccionados.</p>}
       </section>}
       {tab === 'year' && <section key={`y-${period.year}`} id="tab-year" className="tab-panel active" role="tabpanel"><div className="year-grid">{MONTHS.map((month,m) => {
-        const monthDays = monthDates(period.year,m), filled = monthDays.filter(d => services[dateKey(d)]).length;
+        const monthDays = monthDates(period.year,m);
+        const visibleList = (service: Service | undefined) => Boolean(service && (auth.isAdmin || isServicePublished(service)));
+        const filled = monthDays.filter(d => visibleList(services[dateKey(d)])).length;
         return <article className="month-card" key={month}><div className="month-card-head"><h3>{month}</h3><span>{filled}/{monthDays.length} listas</span></div><div className="month-card-body">{monthDays.map(date => {
           const key = dateKey(date), service = services[key], songs = serviceSongs(service);
+          const hasList = visibleList(service);
           const scheduleInfo = auth.isAdmin
             ? service ? songs.slice(0,3).map(s => s.name).join(' · ') || 'Lista sin canciones' : '—'
             : '';
           const scheduleBadge = auth.isAdmin
             ? service ? `${songs.length} canciones` : 'vacía'
             : '';
-          return <ServiceDayButton key={key} date={date} highlighted={weekend?.dates.has(key)} id={`year-day-${key}`} className="year-day" onClick={() => openService(key)}><span className={`yd-dot ${date.getDay() === 0 ? 'sunday' : 'saturday'}`} /><span className="yd-date">{DAYS[date.getDay()]?.slice(0,3)} {date.getDate()} {month.slice(0,3).toUpperCase()}</span>{auth.isAdmin && <><span className="yd-info">{scheduleInfo}</span><span className={`yd-badge ${service ? '' : 'empty'}`}>{scheduleBadge}</span></>}</ServiceDayButton>;
+          return <ServiceDayButton key={key} date={date} highlighted={weekend?.dates.has(key)} id={`year-day-${key}`} className="year-day" aria-description={hasList ? 'Lista cargada' : undefined} onClick={() => openService(key)}>
+            <span className={`yd-dot ${date.getDay() === 0 ? 'sunday' : 'saturday'}`} />
+            <span className="yd-date">{DAYS[date.getDay()]?.slice(0,3)} {date.getDate()} {month.slice(0,3).toUpperCase()}</span>
+            {auth.isAdmin && <><span className="yd-info">{scheduleInfo}</span><span className={`yd-badge ${service ? '' : 'empty'}`}>{scheduleBadge}</span></>}
+            {hasList && <span className="yd-list-status" aria-hidden="true"><Check className="icon" /></span>}
+          </ServiceDayButton>;
         })}</div></article>;
       })}</div></section>}
       {jumpDate && <WeekendJump key={jumpDate} date={jumpDate} />}
