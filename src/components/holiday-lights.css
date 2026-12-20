@@ -1,9 +1,22 @@
 @media screen {
-  /* Paint independently of the sticky black header. No height is added to the page. */
+  /* One sticky container keeps the decoration and header at the same edge,
+     while their paint layers stay separate and the lights add no page height. */
+  .cfa-holiday-header-shell {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 55;
+  }
+
+  .cfa-holiday-header-shell > .app-header {
+    position: relative;
+    z-index: 1;
+  }
+
   .cfa-holiday-anchor {
     --cfa-holiday-depth: 30px;
-    position: relative;
-    z-index: 2;
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 100%;
     display: block;
     block-size: 0;
     pointer-events: none;
@@ -27,6 +40,11 @@
   .cfa-holiday-shine { opacity: .9; }
 }
 
+/* Keep the existing non-sticky header behavior on short landscape screens. */
+@media screen and (max-height: 500px) and (max-width: 900px) {
+  .cfa-holiday-header-shell { position: relative; }
+}
+
 @media screen and (max-width: 640px) {
   .cfa-holiday-anchor { --cfa-holiday-depth: 25px; }
 }
@@ -38,7 +56,7 @@
 }
 
 @media print {
-  .cfa-holiday-anchor { display: none; }
+  .cfa-holiday-header-shell, .cfa-holiday-anchor { display: none; }
 }
 
 @keyframes cfa-holiday-twinkle {

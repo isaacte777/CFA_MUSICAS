@@ -10,7 +10,7 @@ export function WeekendJump({ date }: { date: string }) {
   useEffect(() => {
     const target = document.getElementById(id);
     if (!target) return;
-    const header = document.querySelector('.app-header');
+    const header = document.querySelector('.cfa-holiday-header-shell, .app-header');
     const dock = document.querySelector('.section-dock');
     let observer: IntersectionObserver;
 
