@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ConvocadosDirectory } from '@/components/ConvocadosDirectory';
+import { rosterFunctionGlyph } from '@/components/roster-function-icon';
 import { isMissingRosterFunctionsColumn, readRosterFunctions, rosterFunctionKind, writeRosterFunctions } from '@/lib/roster-functions';
 import { parseLibraryBackup, serializeLibraryBackup } from '@/lib/library-data';
 
@@ -40,6 +41,20 @@ describe('Convocados', () => {
     expect(list).toHaveTextContent('Ana Vega');
     fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar personas' }), { target: { value: 'bateria' } });
     expect(screen.getByText('No hay coincidencias.')).toBeInTheDocument();
+  });
+
+  it('uses a distinct instrument glyph in the roster, role list and picker', () => {
+    setup();
+    const peopleList = screen.getByRole('list', { name: 'Personas del directorio' });
+    const rolesList = screen.getByRole('list', { name: 'Roles del directorio' });
+    expect(within(peopleList).getByText('Teclado').querySelector('svg')).toHaveAttribute('data-roster-glyph', 'keyboard');
+    expect(within(peopleList).getByText('Batería').querySelector('svg')).toHaveAttribute('data-roster-glyph', 'drums');
+    expect(within(peopleList).getByText('Voz').querySelector('svg')).toHaveAttribute('data-roster-glyph', 'voice');
+    expect(within(rolesList).getByText('Teclado').closest('li')?.querySelector('svg')).toHaveAttribute('data-roster-glyph', 'keyboard');
+    openEntry('Ana Vega', 'Editar');
+    const picker = screen.getByRole('dialog', { name: 'Editar persona' });
+    expect(within(picker).getByRole('checkbox', { name: 'Teclado' }).closest('label')?.querySelector('svg'))
+      .toHaveAttribute('data-roster-glyph', 'keyboard');
   });
 
   it('puts the storage information behind a compact control without losing the warning', () => {
@@ -90,6 +105,16 @@ describe('Convocados', () => {
 });
 
 describe('Funciones de convocados', () => {
+  it.each([
+    ['Bajo', 'bass'], ['BAJO ELÉCTRICO', 'bass'], ['Teclado', 'keyboard'],
+    ['Batería', 'drums'], ['Cajón Peruano', 'cajon'], ['Eléctrica', 'electric'],
+    ['Electroacústica', 'electroacoustic'], ['Guitarra Eléctrica', 'electric'],
+    ['Guitarra Acústica', 'acoustic'], ['Percusión', 'percussion'], ['Voces', 'voice'],
+    ['Sonido', 'audio'], ['Multimedia', 'screen'], ['Redes', 'network'], ['Rol personalizado', 'other'],
+  ])('chooses the matching glyph for %s', (label, glyph) => {
+    expect(rosterFunctionGlyph(label)).toBe(glyph);
+  });
+
   it('stores functions by church and ID, classifies voices and restores backups', () => {
     writeRosterFunctions('church-a', 'p1', ['Teclado', 'Voces', 'voces']);
     expect(readRosterFunctions('church-a').get('p1')).toEqual(['Voces', 'Teclado']);

@@ -1,11 +1,12 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import * as Popover from '@radix-ui/react-popover';
-import { Ellipsis, Info, Mic, Music2, Pencil, Plus, Search, SlidersHorizontal, Trash2, Users, X } from 'lucide-react';
+import { Ellipsis, Info, Pencil, Plus, Search, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { LibraryEntry } from '@/lib/library-data';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
 import { MAX_ROSTER_FUNCTIONS, VOICE_FUNCTION, rosterFold, rosterFunctionKind, rosterFunctions } from '@/lib/roster-functions';
+import { RosterFunctionIcon } from './roster-function-icon';
 import './convocados-directory.css';
 
 type Kind = 'person' | 'role';
@@ -27,11 +28,6 @@ const filters: { value: Filter; label: string }[] = [
 ];
 const optionNames = new Set(['a confirmar', 'confirmar', 'por confirmar', 'track']);
 const sortNames = (a: LibraryEntry, b: LibraryEntry) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
-
-function FunctionIcon({ kind }: { kind: ReturnType<typeof rosterFunctionKind> }) {
-  const Icon = kind === 'voice' ? Mic : kind === 'tech' ? SlidersHorizontal : Music2;
-  return <Icon aria-hidden="true" />;
-}
 
 export function ConvocadosDirectory({ people, roles, isAdmin, loading, deviceFunctions, onSave, onRemove }: Props) {
   const [pane, setPane] = useState<Kind>('person');
@@ -191,13 +187,13 @@ export function ConvocadosDirectory({ people, roles, isAdmin, loading, deviceFun
           <div className="cfa-roster-ident"><strong>{entry.name}</strong>
             <div className="cfa-roster-tags">{entry.functions?.length ? entry.functions.map(label => {
               const kind = rosterFunctionKind(label);
-              return <span className="cfa-roster-tag" data-kind={kind} key={label}><FunctionIcon kind={kind} />{label === VOICE_FUNCTION ? 'Voz' : label}</span>;
+              return <span className="cfa-roster-tag" data-kind={kind} key={label}><RosterFunctionIcon label={label} />{label === VOICE_FUNCTION ? 'Voz' : label}</span>;
             }) : <span className="cfa-roster-unassigned">Sin asignar</span>}</div>
           </div>{actions('person', entry)}
         </li>;
       }))}
       {card('role', 'Roles e instrumentos', 'Funciones disponibles para preparar una lista', roles.length, visibleRoles.map(entry =>
-        <li key={entry.id} className="cfa-roster-item"><span className="cfa-roster-role-icon" data-kind={rosterFunctionKind(entry.name)}><FunctionIcon kind={rosterFunctionKind(entry.name)} /></span>
+        <li key={entry.id} className="cfa-roster-item"><span className="cfa-roster-role-icon" data-kind={rosterFunctionKind(entry.name)}><RosterFunctionIcon label={entry.name} /></span>
           <div className="cfa-roster-ident"><strong>{entry.name}</strong></div>{actions('role', entry)}
         </li>
       ))}
@@ -230,7 +226,7 @@ export function ConvocadosDirectory({ people, roles, isAdmin, loading, deviceFun
                     const checked = selected.some(item => rosterFold(item) === rosterFold(label));
                     return <label key={label}><input type="checkbox" checked={checked} disabled={saving || !checked && selected.length >= MAX_ROSTER_FUNCTIONS}
                       onChange={event => setSelected(current => event.target.checked ? [...current, label] : current.filter(item => rosterFold(item) !== rosterFold(label)))} />
-                      <FunctionIcon kind={rosterFunctionKind(label)} /><span>{label}</span></label>;
+                      <RosterFunctionIcon label={label} /><span>{label}</span></label>;
                   })}
                 </div>
                 {deviceFunctions && <p className="cfa-roster-field-note">Estas funciones se guardan solo en este navegador.</p>}
