@@ -31,6 +31,7 @@ import { originalKey, transposeChord } from '@/lib/song-transposition';
 import { karaokeSheet, type karaokePosition } from '@/lib/karaoke';
 import { capoFrets, capoLabel, capoTransposition, musicianKeys, scrollPosition } from '@/lib/musician-viewer';
 import { SongLine } from '@/components/SongLine';
+import { HarmonicDegrees } from '@/components/HarmonicDegrees';
 import { KaraokeBar } from '@/components/KaraokeBar';
 import { SongVideoPanel, type YouTubePlaybackState } from '@/components/SongVideoPanel';
 import { SongForm, type SongEditor } from '@/components/SongForm';
@@ -329,7 +330,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   const drumPdfLinks = isDrums ? resolveDrumPdfLinks(drumPdf) : null;
   const waitingForSongsterrDrum = isDrums && !drumTab.trim() && Boolean(songsterrTabUrl) && !songsterrDrumError && (!songsterrDrumTab || songsterrDrumLoading);
   const hasReadingContent = isDrums ? Boolean(drumView?.blocks.length || drumPdfLinks || songsterrTabUrl) : Boolean(lyrics);
-  const key = useMemo(() => originalKey(sheet.clean), [sheet.clean]), preferFlats = key?.includes('b') ?? lyrics.includes('b');
+  const key = useMemo(() => originalKey(sheet.clean, song.note), [sheet.clean, song.note]), preferFlats = key?.includes('b') ?? lyrics.includes('b');
   const guitarInstrument = instrument === 'guitar' || instrument === 'electric';
   const activeCapo = guitarInstrument ? capo : 0;
   const chordShift = capoTransposition(semitones, activeCapo);
@@ -726,6 +727,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
               }}>{label}</button>)}
             </nav>}
           </div>}
+          {!isDrums && hasChords && currentKey && <HarmonicDegrees key={activeSettingsKey} soundingKey={currentKey} playingKey={playingKey} capo={activeCapo} />}
           {isDrums ? (
             (drumView && drumView.blocks.length > 0) || drumPdfLinks || songsterrTabUrl ? (
               <div className="drum-sheet">

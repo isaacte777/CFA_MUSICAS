@@ -132,9 +132,12 @@ export function parseLyrics(lyrics: string): LyricsLine[] {
   return result;
 }
 
-export function originalKey(lyrics: string): string | null {
+export function originalKey(lyrics: string, catalogNote = ''): string | null {
   const declared = /^\s*(?:Tono|Tonalidad|Key)\s*[:=]\s*([A-G](?:#|b|♯|♭)?(?:m|maj|min)?)(?=\s|$)/im.exec(visibleText(lyrics))?.[1];
   if (declared && isChord(declared)) return normalizedChord(declared);
+  // Use an explicitly recorded catalog tone before the first-chord heuristic.
+  const catalog = /^\s*([A-G](?:#|b|♯|♭)?(?:m|maj|min)?)(?=\s*\(|\s*$)/.exec(catalogNote)?.[1];
+  if (catalog && isChord(catalog)) return normalizedChord(catalog);
   const first = parseLyrics(lyrics).flatMap(line => line.chords)[0]?.text;
   return first?.match(/^[A-G](?:#|b)?/)?.[0] ?? null;
 }
