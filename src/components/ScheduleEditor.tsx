@@ -9,6 +9,7 @@ import { useAdminAuth } from '@/components/AdminAuthProvider';
 import { normalizeSongSearch, toLibraryInput, toSong, type LibrarySong } from '@/lib/library-data';
 import { useChurchLibrary } from '@/lib/church-library';
 import { combineSongLyricsAndDrumTab, MAX_SONG_LYRICS_LENGTH, splitSongDrumDetails } from '@/lib/drum-tablature';
+import { DrumVideoField } from '@/components/DrumVideoField';
 import { DrumTabEditor } from '@/components/DrumTabEditor';
 import type { Service, Song } from '@/lib/cfa-data';
 
@@ -322,12 +323,14 @@ function SectionCard({
           onChange={category => onSetSong(index, j, { category })} />
         {canSaveGlobalSong && <IconBtn label="Guardar en repertorio global" onClick={() => onSaveGlobal({ ...song, category: song.category ?? defaultCategory })}><Bookmark /></IconBtn>}
         {(() => {
-          const { chordLyrics, drumTab, drumPdf, songsterrTabUrl, drumBpm } = splitSongDrumDetails(song.lyrics ?? '');
+          const { chordLyrics, drumTab, drumPdf, songsterrTabUrl, drumBpm, drumVideoUrl } = splitSongDrumDetails(song.lyrics ?? '');
           const drumInputId = `ed-drum-tab-${index}-${j}`;
           return (
+            <>
+            <DrumVideoField value={drumVideoUrl ?? ''} commitValidOnly onChange={next => onSetSong(index, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, drumTab, drumPdf, songsterrTabUrl, drumBpm, next) })} />
             <details className="ed-lyrics" open={Boolean(song.lyrics) || undefined}>
               <summary>Letra{chordLyrics.trim() ? ' · cargada' : ' · sin cargar'}{(drumTab.trim() || drumPdf.trim()) ? ' · batería' : ''}</summary>
-              <textarea aria-label="Letra de la canción" rows={6} maxLength={MAX_SONG_LYRICS_LENGTH} value={chordLyrics} placeholder="Pega aquí la letra de la canción" onChange={e => onSetSong(index, j, { lyrics: combineSongLyricsAndDrumTab(e.target.value, drumTab, drumPdf, songsterrTabUrl, drumBpm) })} />
+              <textarea aria-label="Letra de la canción" rows={6} maxLength={MAX_SONG_LYRICS_LENGTH} value={chordLyrics} placeholder="Pega aquí la letra de la canción" onChange={e => onSetSong(index, j, { lyrics: combineSongLyricsAndDrumTab(e.target.value, drumTab, drumPdf, songsterrTabUrl, drumBpm, drumVideoUrl) })} />
               <div className="ed-drum-tab-field">
                 <DrumTabEditor
                   id={drumInputId}
@@ -339,12 +342,13 @@ function SectionCard({
                   songSource={song.source}
                   songNote={song.note}
                   songLink={song.link}
-                  onChange={(nextTab, bpm) => onSetSong(index, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, nextTab, drumPdf, songsterrTabUrl, bpm ?? drumBpm) })}
-                  onPdfChange={nextPdf => onSetSong(index, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, drumTab, nextPdf, songsterrTabUrl, drumBpm) })}
+                  onChange={(nextTab, bpm) => onSetSong(index, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, nextTab, drumPdf, songsterrTabUrl, bpm ?? drumBpm, drumVideoUrl) })}
+                  onPdfChange={nextPdf => onSetSong(index, j, { lyrics: combineSongLyricsAndDrumTab(chordLyrics, drumTab, nextPdf, songsterrTabUrl, drumBpm, drumVideoUrl) })}
                   onError={setLibraryError}
                 />
               </div>
             </details>
+            </>
           );
         })()}
         <div className="ed-song-actions">

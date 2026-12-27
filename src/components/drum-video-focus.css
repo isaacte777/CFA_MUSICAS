@@ -1,0 +1,55 @@
+.drum-video-switch { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 2px; max-width: 100%; padding: 2px; border: 1px solid color-mix(in srgb,#95b4ba 45%,var(--paper)); border-radius: 7px; background: color-mix(in srgb,#95b4ba 10%,var(--paper)); }
+.drum-video-switch button { min-height: 26px; padding: 3px 8px; font-size: 10px; font-weight: 650; color: var(--ink-2); border-radius: 5px; }
+.drum-video-switch button[aria-pressed="true"] { background: #95b4ba; color: #192f34; }
+.drum-video-switch button:focus-visible { outline: 2px solid #28565f; outline-offset: 1px; }
+/* The same mounted iframe is retained in the same media container. Only layout changes. */
+.musician-viewer.lyrics-modal.lyrics-video-focus { min-width: 0; }
+.musician-viewer.lyrics-video-focus.lyrics-desktop .lyrics-body { display: flex; flex-direction: column; min-height: 0; }
+.musician-viewer.lyrics-video-focus.lyrics-desktop .lyrics-text-wrap,
+.musician-viewer.lyrics-video-focus.lyrics-mobile .lyrics-body { display: none; }
+.musician-viewer.lyrics-video-focus .lyrics-desktop-side { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; min-height: 0; padding: 0; border: 0; overflow: hidden; }
+.musician-viewer.lyrics-video-focus .lyrics-desktop-side > :not(.lyrics-media),
+.musician-viewer.lyrics-video-focus .lyrics-mobile-media-dock > :not(.lyrics-media) { display: none; }
+.musician-viewer.lyrics-video-focus .lyrics-mobile-media-dock { display: flex; flex: 1 1 0; min-height: 0; }
+.musician-viewer.lyrics-modal.lyrics-video-focus .lyrics-media { display: flex; flex: 1 1 0; min-width: 0; width: 100%; min-height: 0; flex-direction: column; padding: 8px; gap: 5px; border: 0; background: var(--paper); overflow: hidden; }
+.musician-viewer.lyrics-modal.lyrics-video-focus .song-video-panel,
+.song-video-panel:fullscreen { display: flex; flex: 1 1 0; min-width: 0; min-height: 0; flex-direction: column; gap: 5px; }
+.musician-viewer.lyrics-modal.lyrics-video-focus .song-video-head,
+.song-video-panel:fullscreen .song-video-head { display: flex; justify-content: space-between; align-items: center; flex: 0 0 auto; margin: 0; }
+.musician-viewer.lyrics-modal.lyrics-video-focus .song-video-content,
+.song-video-panel:fullscreen .song-video-content { display: flex; flex: 1 1 0; min-width: 0; min-height: 0; align-items: stretch; justify-content: center; }
+.musician-viewer.lyrics-modal.lyrics-video-focus .song-video-panel .lyrics-video,
+.song-video-panel:fullscreen .lyrics-video { position: relative; width: 100%; max-width: none; min-height: 0; height: 100%; aspect-ratio: auto; margin: 0; border-radius: 8px; background: #111; }
+.musician-viewer.lyrics-modal.lyrics-video-focus .lyrics-video iframe,
+.song-video-panel:fullscreen .lyrics-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.musician-viewer.lyrics-modal.lyrics-video-focus .lyrics-meta { margin: 0; flex: 0 0 auto; }
+.musician-viewer.lyrics-modal.lyrics-video-focus .lyrics-meta .lyrics-chip { display: none; }
+.musician-viewer.lyrics-modal.lyrics-video-screen { position: fixed; inset: 0; margin: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; border: 0; border-radius: 0; padding: 0; background: #101517; }
+.musician-viewer.lyrics-video-screen .lyrics-head, .musician-viewer.lyrics-video-screen .lyrics-meta { display: none; }
+.musician-viewer.lyrics-modal.lyrics-video-screen .lyrics-media { padding: max(8px,env(safe-area-inset-top)) max(7px,env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) max(7px,env(safe-area-inset-left)); background: #101517; }
+.song-video-panel:fullscreen { background: #101517; padding: max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); width: 100%; height: 100%; }
+.musician-viewer.lyrics-video-screen .song-video-label, .song-video-panel:fullscreen .song-video-label { color: #e9f1f2; }
+.musician-viewer.lyrics-video-screen .song-video-control, .song-video-panel:fullscreen .song-video-control { color: #e9f1f2; background: #202f32; border-color: #53666a; }
+.musician-viewer.lyrics-video-screen .song-video-unavailable, .song-video-panel:fullscreen .song-video-unavailable { align-self: center; }
+@media (max-width: 480px) {
+  .song-video-panel:has(button[aria-label="Pantalla completa"]) .song-video-actions { gap: 3px; }
+  .song-video-panel:has(button[aria-label="Pantalla completa"]) .song-video-control { min-width: 36px; width: 36px; }
+  .song-video-panel:has(button[aria-label="Pantalla completa"]) .song-video-label { font-size: 11px; line-height: 1.2; }
+}
+@media (max-height: 490px) {
+  .musician-viewer.lyrics-video-focus .song-video-panel .song-video-head { margin-bottom: 0; }
+}
+/* The motion wrapper normally has an inset and positions its modal relatively. The
+   full-screen fallback must override it, including when the device has a narrow viewport. */
+.overlay.lyrics-overlay[data-lyrics-motion]:has(> .lyrics-video-screen) { padding: 0; }
+.overlay.lyrics-overlay[data-lyrics-motion] > .lyrics-modal.lyrics-video-screen {
+  position: fixed; inset: 0; margin: 0; width: 100vw; height: 100dvh; min-width: 0;
+  max-width: none; max-height: none; border: 0; border-radius: 0; flex-shrink: 0;
+}
+.overlay.lyrics-overlay[data-lyrics-motion] > .lyrics-modal.lyrics-video-screen > .lyrics-head,
+.overlay.lyrics-overlay[data-lyrics-motion] > .lyrics-modal.lyrics-video-screen .lyrics-meta { display: none; }
+/* Native full screen also wins over the compact landscape layout. */
+.musician-viewer .song-video-panel:fullscreen:not(.is-hidden) { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:5px; width:100%; height:100%; }
+.musician-viewer .song-video-panel:fullscreen .song-video-head { display:flex; justify-content:space-between; flex:0 0 auto; }
+.musician-viewer .song-video-panel:fullscreen .song-video-content { display:flex; flex:1 1 0; align-items:stretch; min-width:0; min-height:0; }
+.musician-viewer .song-video-panel:fullscreen:not(.is-compact) .lyrics-video { position:relative; width:100%; height:100%; max-width:none; aspect-ratio:auto; min-height:0; background:#111; }

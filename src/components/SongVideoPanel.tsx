@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ExternalLink, Eye, EyeOff, Maximize2, Minimize2, Play } from "lucide-react";
+import { ExternalLink, Eye, EyeOff, Maximize, Maximize2, Minimize, Minimize2, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export type YouTubePlaybackState = { playing: boolean; currentTime: number; duration?: number | undefined; ended?: boolean };
@@ -62,12 +62,29 @@ export function SongVideoPanel({
   video,
   name,
   onPlaybackChange,
+  label = 'YouTube', expanded, onExpand, onFullscreenFallback, fallbackFullscreen = false,
 }: {
   video: string;
   name: string;
   onPlaybackChange?: (state: YouTubePlaybackState) => void;
+  label?: string; expanded?: boolean | undefined; onExpand?: (() => void) | undefined;
+  onFullscreenFallback?: (() => void) | undefined; fallbackFullscreen?: boolean;
 }) {
   const [compact, setCompact] = useState(false);
+  const panelRef = useRef<HTMLElement>(null);
+  const [nativeFullscreen, setNativeFullscreen] = useState(false);
+  useEffect(() => {
+    function changed() { setNativeFullscreen(document.fullscreenElement === panelRef.current); }
+    document.addEventListener('fullscreenchange', changed);
+    return () => document.removeEventListener('fullscreenchange', changed);
+  }, []);
+  async function toggleFullscreen() {
+    if (fallbackFullscreen) { onFullscreenFallback?.(); return; }
+    if (document.fullscreenElement === panelRef.current) { await document.exitFullscreen?.(); return; }
+    if (!panelRef.current?.requestFullscreen) { onFullscreenFallback?.(); return; }
+    try { await panelRef.current.requestFullscreen(); }
+    catch { onFullscreenFallback?.(); }
+  }
   const [hidden, setHidden] = useState(false);
   const [unavailableVideo, setUnavailableVideo] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<{ id: string; frame: HTMLIFrameElement } | null>(null);
@@ -161,29 +178,36 @@ export function SongVideoPanel({
   }, [video]);
 
   return (
-    <section
-      className={`song-video-panel ${compact ? "is-compact" : ""} ${hidden ? "is-hidden" : ""} ${unavailable ? "is-unavailable" : ""}`}
+    <section ref={panelRef}
+      className={`song-video-panel ${compact && !onExpand ? "is-compact" : ""} ${hidden ? "is-hidden" : ""} ${unavailable ? "is-unavailable" : ""}`}
       aria-label="Reproductor de la canción"
     >
       <header className="song-video-head">
         <span className="song-video-label">
           <Play aria-hidden="true" />
-          YouTube
+          {label}
         </span>
         <div className="song-video-actions">
-          {!hidden && (
+          {!hidden && !nativeFullscreen && !fallbackFullscreen && (
             <Button
               variant="source"
               size="source"
               className="song-video-control"
-              aria-label={compact ? "Ampliar video" : "Achicar video"}
-              title={compact ? "Ampliar video" : "Achicar video"}
-              onClick={() => setCompact((value) => !value)}
+              aria-label={onExpand ? (expanded ? "Volver a letra y tablatura" : "Ampliar video en el visor") : compact ? "Ampliar video" : "Achicar video"}
+              title={onExpand ? (expanded ? "Volver a letra y tablatura" : "Ampliar video en el visor") : compact ? "Ampliar video" : "Achicar video"}
+              aria-pressed={onExpand ? expanded : undefined}
+              onClick={onExpand ?? (() => setCompact((value) => !value))}
             >
-              {compact ? <Maximize2 /> : <Minimize2 />}
+              {onExpand ? (expanded ? <Minimize2 /> : <Maximize2 />) : compact ? <Maximize2 /> : <Minimize2 />}
             </Button>
           )}
-          <Button
+          {onFullscreenFallback && !hidden && <Button variant="source" size="source" type="button" className="song-video-control"
+            aria-label={nativeFullscreen || fallbackFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+            title={nativeFullscreen || fallbackFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+            onClick={() => { void toggleFullscreen(); }}>
+            {nativeFullscreen || fallbackFullscreen ? <Minimize /> : <Maximize />}
+          </Button>}
+          {!expanded && !nativeFullscreen && <Button
             variant="source"
             size="source"
             className="song-video-control"
@@ -193,7 +217,7 @@ export function SongVideoPanel({
             onClick={() => setHidden((value) => !value)}
           >
             {hidden ? <Eye /> : <EyeOff />}
-          </Button>
+          </Button>}
         </div>
       </header>
       <div className="song-video-content" hidden={hidden}>
@@ -229,7 +253,7 @@ export function SongVideoPanel({
             />
           </div>
         )}
-        {compact && <span className="song-video-name">{name}</span>}
+        {compact && !onExpand && <span className="song-video-name">{name}</span>}
       </div>
     </section>
   );

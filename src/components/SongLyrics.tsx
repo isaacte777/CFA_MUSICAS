@@ -25,6 +25,7 @@ import { songLink, youtubeId, type Song } from '@/lib/cfa-data';
 import { songKey } from '@/lib/library-data';
 import { fetchSongsterrTabScore } from '@/lib/songsterr-tab-storage';
 import { splitSongDrumDetails } from '@/lib/drum-tablature';
+import { normalizeDrumVideoUrl } from '@/lib/drum-video';
 import { scoreToAsciiDrumTab } from '@/lib/tab/drum-ascii';
 import { Button } from '@/components/ui/button';
 import { originalKey, transposeChord } from '@/lib/song-transposition';
@@ -51,6 +52,7 @@ import '@/components/chord-diagram.css';
 import '@/components/lyrics-desktop.css';
 import '@/components/lyrics-motion.css';
 import '@/components/lyrics-mobile.css';
+import '@/components/drum-video-focus.css';
 import { LyricsReadingActions, LyricsToolCard, LyricsToolOptions, LyricsToolStep, LyricsToolsEdge, LyricsToolsPanel } from '@/components/LyricsMobileTools';
 import { useLyricsMotion } from './use-lyrics-motion';
 import { useSongChangeMotion } from './use-song-change-motion';
@@ -222,6 +224,13 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   useEffect(() => {
     if (desktop && toolsOpen) toolsState.current.close();
   }, [desktop, toolsOpen]);
+  const [videoMode, setVideoMode] = useState<'normal' | 'expanded' | 'fullscreen'>('normal');
+  const videoModeRef = useRef(videoMode);
+  videoModeRef.current = videoMode;
+  const fullscreenReturn = useRef<'normal' | 'expanded'>('normal');
+  function closeVideoMode() {
+    setVideoMode(videoModeRef.current === 'fullscreen' ? fullscreenReturn.current : 'normal');
+  }
   const [drumStyle, setDrumStyle] = useState<'staff' | 'tab'>('staff');
   const [songsterrDrumTab, setSongsterrDrumTab] = useState('');
   const [songsterrDrumBpm, setSongsterrDrumBpm] = useState<number | null>(null);
@@ -270,13 +279,15 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
       if (event.key === 'Escape') {
         if (ref.current?.querySelector('[data-chord-popover]')) return;
         event.preventDefault(); event.stopPropagation();
-        if (toolsState.current.open) toolsState.current.close();
+        if (document.fullscreenElement) { void document.exitFullscreen?.().catch(() => undefined); return; }
+        if (videoModeRef.current !== 'normal') closeVideoMode();
+        else if (toolsState.current.open) toolsState.current.close();
         else close.current();
         return;
       }
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-          toolsState.current.open || ref.current?.querySelector('[data-chord-popover]') ||
+          toolsState.current.open || videoModeRef.current !== 'normal' || ref.current?.querySelector('[data-chord-popover]') ||
           (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable], [role=slider], [role=combobox]'))) return;
         if (songKeys.current?.(event.key === 'ArrowLeft' ? -1 : 1)) {
           event.preventDefault();
@@ -295,7 +306,9 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
       if (!isOpen.current || event.defaultPrevented) return;
       event.preventDefault();
       event.stopPropagation();
-      if (toolsState.current.open) toolsState.current.close();
+      if (document.fullscreenElement) { void document.exitFullscreen?.().catch(() => undefined); return; }
+      if (videoModeRef.current !== 'normal') closeVideoMode();
+      else if (toolsState.current.open) toolsState.current.close();
       else close.current();
     }
     document.addEventListener('keydown', keydown, true);
@@ -312,10 +325,20 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   const activeSettingsKey = songKey(song);
   const settings = settingsBySong[activeSettingsKey] ?? DEFAULT_SONG_SETTINGS;
   const { semitones, capo, fontSize, speed, instrument } = settings;
-  const video = youtubeId(song), link = songLink(song);
-  const { chordLyrics, drumTab, drumPdf, songsterrTabUrl, drumBpm } = splitSongDrumDetails(song.lyrics ?? '');
+  const { chordLyrics, drumTab, drumPdf, songsterrTabUrl, drumBpm, drumVideoUrl } = splitSongDrumDetails(song.lyrics ?? '');
   const lyrics = chordLyrics.replace(/^\n+|\n+$/g, '');
   const isDrums = instrument === 'drums';
+  const primaryLink = songLink(song), primaryVideo = youtubeId(song);
+  const coverLink = normalizeDrumVideoUrl(drumVideoUrl ?? '');
+  const coverVideo = coverLink ? youtubeId({ ...song, link: coverLink }) : null;
+  const [showOriginal, setShowOriginal] = useState(false);
+  const usingCover = Boolean(isDrums && coverVideo && !showOriginal);
+  const link = usingCover ? coverLink : primaryLink;
+  const video = usingCover ? coverVideo : primaryVideo;
+  const videoFocused = isDrums && Boolean(video) && videoMode !== 'normal';
+  useEffect(() => { setShowOriginal(false); setVideoMode('normal'); }, [songIndex, instrument]);
+  useEffect(() => { if (!video) setVideoMode('normal'); }, [video]);
+
   const sheet = useMemo(() => karaokeSheet(lyrics), [lyrics]);
   const { lines } = sheet;
   const sections = useMemo(() => lines.flatMap((line, index) => {
@@ -372,7 +395,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
     clock.current = { playing: false, currentTime: 0 };
     setYoutubePlayback(clock.current);
     if (textRef.current) textRef.current.scrollTop = 0;
-  }, [songIndex, video, online]);
+  }, [songIndex, video, online, usingCover]);
 
   useEffect(() => {
     if (!karaoke) setPosition(null);
@@ -653,19 +676,32 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   </>;
   const karaokeBar = karaoke && video && <KaraokeBar key={video} sheet={sheet} clock={clock} video={video} name={song.name} artist={song.source}
         onPosition={setPosition} onPause={() => setPlaying(false)} />;
-  const media = link && <div className="lyrics-media" hidden={expandedReading}>
+  const media = (link || (isDrums && coverLink)) && <div className="lyrics-media" hidden={expandedReading && !videoFocused}>
           {!online
             ? <p className="lyrics-novideo" role="status">{video ? 'El video de YouTube necesita internet.' : 'El enlace necesita internet.'}</p>
             : video
-            ? <SongVideoPanel video={video} name={song.name} onPlaybackChange={state => {
-                clock.current = state;
-                if (isDrums) setYoutubePlayback(state);
-              }} />
+            ? <SongVideoPanel video={video} name={song.name}
+                label={isDrums ? (usingCover ? 'Cover de batería' : 'Video principal') : 'YouTube'}
+                expanded={isDrums ? videoFocused : undefined}
+                onExpand={isDrums ? () => { setPlaying(false); setVideoMode(videoFocused ? 'normal' : 'expanded'); } : undefined}
+                onFullscreenFallback={isDrums ? () => {
+                  if (videoMode === 'fullscreen') closeVideoMode();
+                  else { fullscreenReturn.current = videoMode === 'expanded' ? 'expanded' : 'normal'; setVideoMode('fullscreen'); setPlaying(false); }
+                } : undefined}
+                fallbackFullscreen={videoMode === 'fullscreen'}
+                onPlaybackChange={state => {
+                  clock.current = state;
+                  if (isDrums && !usingCover) setYoutubePlayback(state);
+                }} />
             : <p className="lyrics-novideo">El enlace de esta canción no es de YouTube, así que no se puede reproducir aquí.</p>}
           <div className="lyrics-meta">
+            {isDrums && coverVideo && primaryLink && <div className="drum-video-switch" role="group" aria-label="Elegir video para batería">
+              <button type="button" aria-pressed={usingCover} onClick={() => setShowOriginal(false)}>Cover</button>
+              <button type="button" aria-pressed={!usingCover} onClick={() => setShowOriginal(true)}>Original</button>
+            </div>}
             {song.lead && <span className="lyrics-chip"><strong>Voces</strong>{song.lead}</span>}
             {song.note && <span className="lyrics-chip"><strong>Nota</strong>{song.note}</span>}
-            {online && <a className="lyrics-open" href={link} target="_blank" rel="noopener noreferrer"><ExternalLink className="icon" />{video ? 'Abrir en YouTube' : 'Abrir enlace'}</a>}
+            {online && link && <a className="lyrics-open" href={link} target="_blank" rel="noopener noreferrer"><ExternalLink className="icon" />{video ? 'Abrir en YouTube' : 'Abrir enlace'}</a>}
           </div>
         </div>;
 
@@ -674,7 +710,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
     <div ref={motion.shade} className="lyrics-motion-shade" aria-hidden="true" />
     <div ref={motion.shell} className="lyrics-motion-shell" aria-hidden="true" hidden />
     <ScrollText ref={motion.icon} className="lyrics-motion-icon" aria-hidden="true" />
-    <div ref={ref} className={`lyrics-modal musician-viewer ${link ? '' : 'no-video'}${desktop ? ' lyrics-desktop' : ' lyrics-mobile'}${expandedReading ? ' lyrics-rehearsal' : ''}`} role="dialog" aria-modal="true" aria-labelledby="lyrics-title" inert={!open} data-mobile-tools-open={isToolsOpen || undefined}>
+    <div ref={ref} className={`lyrics-modal musician-viewer ${link ? '' : 'no-video'}${desktop ? ' lyrics-desktop' : ' lyrics-mobile'}${expandedReading ? ' lyrics-rehearsal' : ''}${videoFocused ? ' lyrics-video-focus' : ''}${videoFocused && videoMode === 'fullscreen' ? ' lyrics-video-screen' : ''}`} role="dialog" aria-modal="true" aria-labelledby="lyrics-title" inert={!open} data-mobile-tools-open={isToolsOpen || undefined}>
       <header className="lyrics-head" {...motion.headerPointer} inert={isToolsOpen}>
         <div className="lyrics-heading">
           <span className="lyrics-eyebrow"><Music2 className="icon" />{isDrums ? 'Letra y tablatura' : 'Letra y acordes'}</span>
@@ -736,7 +772,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
                   <DrumSheetPagesViewer
                     links={drumPdfLinks}
                     songName={song.name}
-                    youtubePlayback={online && video ? youtubePlayback : undefined}
+                    youtubePlayback={online && video && !usingCover ? youtubePlayback : undefined}
                   />
                 )}
                 {waitingForSongsterrDrum && <p className="song-tab-viewer-status" role="status">Cargando la partitura de batería…</p>}
@@ -771,7 +807,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
                   if (block.kind === 'tab') {
                     const measures = drumStyle === 'staff' ? parseDrumTabToMeasures(block.lines) : null;
                     if (measures) {
-                      const playhead = youtubePlayback.playing || youtubePlayback.currentTime > 0
+                      const playhead = !usingCover && (youtubePlayback.playing || youtubePlayback.currentTime > 0)
                         ? computeDrumNotationPlayheadAtTime(measures, drumBpm ?? songsterrDrumBpm ?? 120, youtubePlayback.currentTime)
                         : null;
                       return <DrumStaffNotation key={index} measures={measures} playhead={playhead} />;

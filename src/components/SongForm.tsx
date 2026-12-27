@@ -1,5 +1,7 @@
 import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { DrumVideoField } from '@/components/DrumVideoField';
+import { normalizeDrumVideoUrl } from '@/lib/drum-video';
 import { DrumTabEditor } from '@/components/DrumTabEditor';
 import { combineSongLyricsAndDrumTab, MAX_SONG_LYRICS_LENGTH, splitSongDrumDetails } from '@/lib/drum-tablature';
 import { SongCategorySelect } from '@/components/SongCategorySelect';
@@ -35,6 +37,7 @@ export function SongForm({ song, onCancel, onSave, scope, saveLabel, categoryFal
   const [lyrics, setLyrics] = useState(initialParts.chordLyrics);
   const [drumTab, setDrumTab] = useState(initialParts.drumTab);
   const [drumPdf, setDrumPdf] = useState(initialParts.drumPdf);
+  const [drumVideo, setDrumVideo] = useState(initialParts.drumVideoUrl ?? '');
   const songsterrTabUrl = initialParts.songsterrTabUrl;
   const [drumBpm, setDrumBpm] = useState(initialParts.drumBpm);
   const [error, setError] = useState('');
@@ -44,7 +47,9 @@ export function SongForm({ song, onCancel, onSave, scope, saveLabel, categoryFal
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (busy || drumEditorBusy || !name.trim()) return;
-    const combinedLyrics = combineSongLyricsAndDrumTab(lyrics, drumTab, drumPdf, songsterrTabUrl, drumBpm);
+    const coverUrl = normalizeDrumVideoUrl(drumVideo);
+    if (drumVideo.trim() && !coverUrl) { setError('Ingresá un enlace válido de YouTube para el cover de batería o dejalo vacío.'); return; }
+    const combinedLyrics = combineSongLyricsAndDrumTab(lyrics, drumTab, drumPdf, songsterrTabUrl, drumBpm, coverUrl);
     if (combinedLyrics.length > MAX_SONG_LYRICS_LENGTH) {
       setError(`La letra y la tablatura juntas superan el límite de ${MAX_SONG_LYRICS_LENGTH} caracteres.`);
       return;
@@ -70,7 +75,8 @@ export function SongForm({ song, onCancel, onSave, scope, saveLabel, categoryFal
         <label>Voces<input value={lead} onChange={e => setLead(e.target.value)} placeholder="Quién la dirige" /></label>
         <label>Tonalidad / Nota<input value={note} onChange={e => setNote(e.target.value)} placeholder="Ej. Do Mayor" /></label>
         <SongCategorySelect value={category} onChange={setCategory} emptyLabel={categoryFallbackLabel} />
-        <label className="song-form-wide">Link (YouTube, Spotify…)<input type="url" value={link} onChange={e => setLink(e.target.value)} placeholder="https://…" /></label>
+        <label className="song-form-wide">Link (YouTube, Spotify…)<input aria-label="Link (YouTube, Spotify…)" type="url" value={link} onChange={e => setLink(e.target.value)} placeholder="https://…" /><small className="song-video-form-hint">Video principal · voces y demás instrumentos.</small></label>
+        <DrumVideoField value={drumVideo} onChange={setDrumVideo} disabled={busy} />
         <label className="song-form-wide">Letra y acordes<textarea value={lyrics} rows={8} maxLength={MAX_SONG_LYRICS_LENGTH} onChange={e => setLyrics(e.target.value)} placeholder="Pega aquí la letra con sus acordes" /></label>
         <div className="song-form-wide song-drum-field">
           <DrumTabEditor

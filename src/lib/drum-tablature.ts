@@ -10,6 +10,8 @@ const SONGSTERR_TAB_START = '[[SONGSTERR_TAB]]';
 const SONGSTERR_TAB_END = '[[/SONGSTERR_TAB]]';
 const DRUM_BPM_START = '[[BATERIA_BPM]]';
 const DRUM_BPM_END = '[[/BATERIA_BPM]]';
+const DRUM_VIDEO_START = '[[BATERIA_VIDEO]]';
+const DRUM_VIDEO_END = '[[/BATERIA_VIDEO]]';
 
 const SECTION_HEADING_PATTERN = /^\s*(?:[\[({]\s*)?((?:Intro(?:ducción)?|Interludio|Outro|Final|Coro|Estribillo|Estrofa|Verso|Verse|Puente|Bridge|Pre[- ]?coro|Pre[- ]?chorus|Chorus|Instrumental|Solo|Tag|Ending)(?:\s+\d+)?)\s*(?:[:\-–—]|[\])}])*\s*(?:[|:/()[\]{}x×\d\s]*)?$/i;
 const SECTION_PREFIX_PATTERN = /^\s*(?:[\[({]\s*)?((?:Intro(?:ducción)?|Interludio|Outro|Final|Coro|Estribillo|Estrofa|Verso|Verse|Puente|Bridge|Pre[- ]?coro|Pre[- ]?chorus|Chorus|Instrumental|Solo|Tag|Ending)(?:\s+\d+)?)(?:\s*[:\-–—\])}]+|\s+)/i;
@@ -49,9 +51,10 @@ function extractTaggedBlock(raw: string, startTag: string, endTag: string): { re
 }
 
 /** Splits stored `song.lyrics` into lyrics, drum details, tempo, and an optional Songsterr JSON URL. */
-export function splitSongDrumDetails(rawLyrics: string): { chordLyrics: string; drumTab: string; drumPdf: string; songsterrTabUrl: string; drumBpm: number | null } {
+export function splitSongDrumDetails(rawLyrics: string): { chordLyrics: string; drumTab: string; drumPdf: string; songsterrTabUrl: string; drumBpm: number | null; drumVideoUrl?: string } {
   const normalized = (rawLyrics ?? '').replace(/\r\n?/g, '\n');
-  const withoutSongsterrTab = extractTaggedBlock(normalized, SONGSTERR_TAB_START, SONGSTERR_TAB_END);
+  const withoutVideo = extractTaggedBlock(normalized, DRUM_VIDEO_START, DRUM_VIDEO_END);
+  const withoutSongsterrTab = extractTaggedBlock(withoutVideo.rest, SONGSTERR_TAB_START, SONGSTERR_TAB_END);
   const withoutBpm = extractTaggedBlock(withoutSongsterrTab.rest, DRUM_BPM_START, DRUM_BPM_END);
   const withoutPdf = extractTaggedBlock(withoutBpm.rest, DRUM_PDF_START, DRUM_PDF_END);
   const withoutTab = extractTaggedBlock(withoutPdf.rest, DRUM_TAB_START, DRUM_TAB_END);
@@ -62,6 +65,7 @@ export function splitSongDrumDetails(rawLyrics: string): { chordLyrics: string; 
     drumPdf: withoutPdf.content.trim(),
     songsterrTabUrl: withoutSongsterrTab.content.trim(),
     drumBpm: Number.isFinite(parsedBpm) && parsedBpm >= 40 && parsedBpm <= 240 ? parsedBpm : null,
+    ...(withoutVideo.content.trim() ? { drumVideoUrl: withoutVideo.content.trim() } : {}),
   };
 }
 
@@ -72,8 +76,10 @@ export function splitSongLyricsAndDrumTab(rawLyrics: string): { chordLyrics: str
 }
 
 /** Packs chord lyrics, drum details, tempo, and an optional Songsterr JSON URL into `song.lyrics`. */
-export function combineSongLyricsAndDrumTab(chordLyrics: string, drumTab: string, drumPdf = '', songsterrTabUrl = '', drumBpm: number | null = null): string {
-  const cleanLyrics = splitSongDrumDetails(chordLyrics).chordLyrics;
+export function combineSongLyricsAndDrumTab(chordLyrics: string, drumTab: string, drumPdf = '', songsterrTabUrl = '', drumBpm: number | null = null, drumVideoUrl?: string): string {
+  const existing = splitSongDrumDetails(chordLyrics);
+  const cleanLyrics = existing.chordLyrics;
+  const cleanVideo = (drumVideoUrl ?? existing.drumVideoUrl ?? '').trim().replace(/[\r\n]/g, '');
   const cleanDrumTab = drumTab.replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '');
   const cleanPdf = drumPdf.trim();
   const cleanSongsterrTabUrl = songsterrTabUrl.trim();
@@ -81,7 +87,7 @@ export function combineSongLyricsAndDrumTab(chordLyrics: string, drumTab: string
     ? String(Math.round(drumBpm))
     : '';
 
-  if (!drumTab.trim() && !cleanPdf && !cleanSongsterrTabUrl && !cleanDrumBpm) return cleanLyrics;
+  if (!drumTab.trim() && !cleanPdf && !cleanSongsterrTabUrl && !cleanDrumBpm && !cleanVideo) return cleanLyrics;
 
   const parts: string[] = [];
   const trimmedLyrics = cleanLyrics.replace(/\n+$/, '');
@@ -90,6 +96,7 @@ export function combineSongLyricsAndDrumTab(chordLyrics: string, drumTab: string
   if (cleanPdf) parts.push(`${DRUM_PDF_START}\n${cleanPdf}\n${DRUM_PDF_END}`);
   if (cleanSongsterrTabUrl) parts.push(`${SONGSTERR_TAB_START}\n${cleanSongsterrTabUrl}\n${SONGSTERR_TAB_END}`);
   if (cleanDrumBpm) parts.push(`${DRUM_BPM_START}\n${cleanDrumBpm}\n${DRUM_BPM_END}`);
+  if (cleanVideo) parts.push(`${DRUM_VIDEO_START}\n${cleanVideo}\n${DRUM_VIDEO_END}`);
   return parts.join('\n\n');
 }
 
