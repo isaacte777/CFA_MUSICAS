@@ -570,6 +570,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
           <span><Volume2 className="icon" />Suena en <strong>{currentKey || '—'}</strong></span>
           <span className={activeCapo ? 'has-capo' : ''}><Music2 className="icon" />{activeCapo ? `Capo ${activeCapo} · ` : ''}Acordes en <strong>{playingKey || '—'}</strong></span>
         </output>}
+        {!isDrums && hasChords && currentKey && <HarmonicDegrees key={activeSettingsKey} soundingKey={currentKey} playingKey={playingKey} capo={activeCapo} />}
       </section>
       {hasReadingContent && <section className="musician-scrollbar" aria-label="Seguimiento de lectura">
         {desktop && <h3 className="lyrics-tool-title">Seguimiento</h3>}
@@ -623,6 +624,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
         </output>
         <Button variant="source" size="source" type="button" className="lyrics-tool-quiet" aria-label="Tono original" disabled={semitones === 0}
           onClick={() => saveSettings({ semitones: 0 })}><RotateCcw />Restaurar tono</Button>
+        {currentKey && <HarmonicDegrees key={activeSettingsKey} soundingKey={currentKey} playingKey={playingKey} capo={activeCapo} />}
       </>}
     </LyricsToolCard>
     <LyricsToolCard label="Lectura" reading>
@@ -727,7 +729,6 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
               }}>{label}</button>)}
             </nav>}
           </div>}
-          {!isDrums && hasChords && currentKey && <HarmonicDegrees key={activeSettingsKey} soundingKey={currentKey} playingKey={playingKey} capo={activeCapo} />}
           {isDrums ? (
             (drumView && drumView.blocks.length > 0) || drumPdfLinks || songsterrTabUrl ? (
               <div className="drum-sheet">
