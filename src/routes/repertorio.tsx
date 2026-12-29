@@ -39,6 +39,8 @@ import { repertoireSections, type RepertoireSection, type RepertoireSectionIndex
 import { songCategoryLabels } from '@/lib/song-category';
 import '@/components/repertorio-catalog.css';
 import { ConvocadosDirectory } from '@/components/ConvocadosDirectory';
+import { PendingSongReview } from '@/components/PendingSongReview';
+import { Inbox } from 'lucide-react';
 
 export const Route = createFileRoute('/repertorio')({
   head: () => ({
@@ -138,6 +140,9 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
     setManagedSong({ song, scope: library.listManagementScope });
   }
   const [editing, setEditing] = useState<Editing>(null);
+  const [reviewOpen,setReviewOpen]=useState(false);
+  const ownerReview=auth.multiTenantReady&&auth.isSuperAdmin&&!auth.loading;
+  useEffect(()=>{if(!ownerReview||tab!=='songs')setReviewOpen(false)},[ownerReview,tab]);
   const [backupFeedback, setBackupFeedback] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
   const [syncingLocalCatalog, setSyncingLocalCatalog] = useState(false);
   const backupInput = useRef<HTMLInputElement>(null);
@@ -242,9 +247,14 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
     </CatalogMenu.Root>
   );
 
+  const tools=ownerReview?<div className="rep-review-tools">
+    {tab==='songs'&&<button className="rep-review-toggle" type="button" aria-expanded={reviewOpen} onClick={()=>setReviewOpen(value=>!value)}><Inbox size={15} aria-hidden="true"/>Pendientes</button>}
+    {backupMenu}
+  </div>:backupMenu;
+
   return (
     <>
-      <RepertorioNav compact={inline} tools={backupMenu} tab={tab} songs={songs.length} people={publicTeam ? publicTeamQuery.data?.length : people.length + roles.length} onTab={openRepertoireTab} />
+      <RepertorioNav compact={inline} tools={tools} tab={tab} songs={songs.length} people={publicTeam ? publicTeamQuery.data?.length : people.length + roles.length} onTab={openRepertoireTab} />
       {auth.isAdmin && <>
         <input ref={backupInput} type="file" accept="application/json,.json" hidden onChange={event => void importBackup(event)} aria-label="Seleccionar respaldo de repertorio" />
         {backupFeedback && <p className={`library-backup-feedback rep-catalog-backup-feedback ${backupFeedback.kind}`} role={backupFeedback.kind === 'error' ? 'alert' : 'status'}>{backupFeedback.message}</p>}
@@ -252,7 +262,7 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
       {songFeedback && <p className="library-backup-feedback rep-catalog-backup-feedback success" role="status">{songFeedback}</p>}
       {library.error && <p className="library-backup-feedback error" role="alert">{library.error instanceof Error ? library.error.message : 'No se pudo cargar el repertorio.'}</p>}
 
-            {tab === 'songs' ? (
+            {tab === 'songs' ? (ownerReview&&reviewOpen?<PendingSongReview onClose={()=>setReviewOpen(false)}/>: (
               <SongsTab
                 songs={filtered}
                 loading={library.songsLoading}
@@ -274,7 +284,7 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
                 }}
                 onDelete={id => library.deleteSong(id)}
               />
-            ) : (
+            )) : (
               <ConvocadosDirectory
                 key={publicTeam ? 'public-cfa' : auth.activeChurchId ?? 'local'}
                 people={directoryPeople}

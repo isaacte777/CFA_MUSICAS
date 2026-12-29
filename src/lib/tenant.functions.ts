@@ -8,6 +8,7 @@ import { ownerCatalogError, readCatalogLyrics, songCategories, writeCatalogLyric
 import type { LibrarySong } from '@/lib/library-data';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { withTenantSchema, type ChurchRole } from '@/lib/tenant-database';
+import { reviewList, reviewStage, reviewSave, reviewApprove, reviewDiscard } from '@/lib/pending-song-api';
 
 const churchIdSchema = z.string().uuid();
 const songSchema = z.object({
@@ -330,6 +331,31 @@ export const importGlobalSongs = createServerFn({ method: 'POST' })
     if (error) throw new Error(ownerCatalogError(error.message));
     return { imported: imported ?? 0 };
   });
+
+
+export const listPendingGlobalSongs = createServerFn({ method: 'GET' })
+  .middleware([requireSupabaseAuth])
+  .handler(({ context }) => reviewList(context.supabase));
+
+export const stagePendingGlobalSongs = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ songs: z.array(songSchema.omit({ id: true })).max(2000) }).parse(input))
+  .handler(({ data, context }) => reviewStage(context.supabase, data.songs));
+
+export const savePendingGlobalSong = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: churchIdSchema, song: songSchema.omit({ id: true }) }).parse(input))
+  .handler(({ data, context }) => reviewSave(context.supabase, data.id, data.song));
+
+export const approvePendingGlobalSong = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: churchIdSchema }).parse(input))
+  .handler(({ data, context }) => reviewApprove(context.supabase, data.id));
+
+export const discardPendingGlobalSong = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: churchIdSchema }).parse(input))
+  .handler(({ data, context }) => reviewDiscard(context.supabase, data.id));
 
 export const importChurchRoster = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])

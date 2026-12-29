@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { ownerCatalogError, readCatalogLyrics, songCategories, writeCatalogLyrics } from '@/lib/song-category';
 import type { LibrarySong } from '@/lib/library-data';
 import { withTenantSchema, type ChurchRole } from '@/lib/tenant-database';
+import { reviewList, reviewStage, reviewSave, reviewApprove, reviewDiscard } from '@/lib/pending-song-api';
 
 const churchIdSchema = z.string().uuid();
 const songSchema = z.object({
@@ -247,6 +248,23 @@ export async function importGlobalSongs({ data }: { data: unknown }) {
   const { data: imported, error } = await withTenantSchema(supabase).rpc('import_global_songs', { p_songs: payload });
   if (error) throw new Error(ownerCatalogError(error.message));
   return { imported: imported ?? 0 };
+}
+
+
+export async function listPendingGlobalSongs() { return reviewList(supabase); }
+export async function stagePendingGlobalSongs({ data }: { data: unknown }) {
+  const input = z.object({ songs: z.array(songSchema.omit({ id: true })).max(2000) }).parse(data);
+  return reviewStage(supabase, input.songs);
+}
+export async function savePendingGlobalSong({ data }: { data: unknown }) {
+  const input = z.object({ id: churchIdSchema, song: songSchema.omit({ id: true }) }).parse(data);
+  return reviewSave(supabase, input.id, input.song);
+}
+export async function approvePendingGlobalSong({ data }: { data: unknown }) {
+  return reviewApprove(supabase, z.object({ id: churchIdSchema }).parse(data).id);
+}
+export async function discardPendingGlobalSong({ data }: { data: unknown }) {
+  return reviewDiscard(supabase, z.object({ id: churchIdSchema }).parse(data).id);
 }
 
 export async function importChurchRoster({ data }: { data: unknown }) {
