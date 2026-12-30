@@ -410,7 +410,7 @@ function CatalogInfo() {
     <div id={popoverId} className="rep-catalog-info-popover" role="region" aria-label="Información del catálogo" hidden={!open}>
       <p><strong>Qué canciones aparecen</strong><br />El repertorio incluye el catálogo global y las canciones de las listas guardadas de esta iglesia.</p>
       <p><strong>Secciones</strong><br />Se muestran las categorías del repertorio y de las listas guardadas. Un tema puede aparecer en más de una.</p>
-      <p><strong>Quién puede editar</strong><br />Solo el Owner puede modificar el catálogo global.</p>
+      <p><strong>Quién puede editar</strong><br />El Owner administra el catálogo global. El Equipo creativo puede editar únicamente letras y acordes.</p>
     </div>
   </div>;
 }

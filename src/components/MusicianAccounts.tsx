@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
+import * as Tabs from '@radix-ui/react-tabs';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, Eye, EyeOff, KeyRound, Link2, PauseCircle, PlayCircle, Plus, RefreshCw, Search, ShieldCheck, Trash2, Users } from 'lucide-react';
+import { Activity, Laptop, Copy, Eye, EyeOff, KeyRound, Link2, PauseCircle, PlayCircle, Plus, RefreshCw, Search, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAdminAuth } from './AdminAuthProvider';
 import { makeMusicianPassword, manageMusicians, validMusicianPassword, type MusicianAccount, type RosterAccessPerson } from '@/lib/musician-access';
@@ -16,6 +17,7 @@ const labels: Record<MusicianAccount['status'],string> = {active:'Activo', suspe
 export function MusicianAccounts() {
   const auth = useAdminAuth();
   const queryClient = useQueryClient();
+  const [section,setSection]=useState('access');
   const [creating,setCreating] = useState(false);
   const [rosterPerson,setRosterPerson]=useState<RosterAccessPerson|null>(null);
   const [linkPerson,setLinkPerson]=useState<RosterAccessPerson|null>(null);
@@ -109,8 +111,16 @@ export function MusicianAccounts() {
   return <section className="musician-accounts" aria-labelledby="musician-accounts-title">
     <header className="musicians-head">
       <div className="musicians-title"><span className="musicians-mark"><Users size={24}/></span><div><h1 id="musician-accounts-title">Acceso de músicos</h1><p>Asigná contraseñas a las personas de Convocados y administrá sus accesos.</p></div></div>
-      <Button variant="source" size="source" className="primary-btn" onClick={() => openCreate()}><Plus size={18}/> Nuevo músico</Button>
+
     </header>
+    <Tabs.Root value={section} onValueChange={setSection} className="musician-sections">
+      <Tabs.List className="musician-section-tabs" aria-label="Secciones de acceso de músicos">
+        <Tabs.Trigger className="musician-section-tab" value="access"><KeyRound size={17} aria-hidden="true"/>Accesos</Tabs.Trigger>
+        <Tabs.Trigger className="musician-section-tab" value="devices"><Laptop size={17} aria-hidden="true"/>Dispositivos</Tabs.Trigger>
+        <Tabs.Trigger className="musician-section-tab" value="activity"><Activity size={17} aria-hidden="true"/>Actividad</Tabs.Trigger>
+      </Tabs.List>
+      <Tabs.Content value="access" forceMount className="musician-section-panel">
+      <div className="musician-section-actions"><Button variant="source" size="source" className="primary-btn" onClick={() => openCreate()}><Plus size={18}/> Nuevo músico</Button></div>
     <div className="musicians-summary"><div><strong>{roster.filter(p=>!marker(p.name)).length}</strong><span>Convocados</span></div><div><strong>{without}</strong><span>Sin acceso</span></div><div><strong>{scoped.filter(a=>a.status==='active').length}</strong><span>Activos</span></div><div><strong>{scoped.filter(a=>a.status==='suspended').length}</strong><span>Suspendidos</span></div></div>
     {error && <p className="form-error" role="alert">{error}</p>}{notice && <p className="musician-notice" role="status">{notice}</p>}
     {creating && <form className="musician-create" onSubmit={create} aria-label="Crear acceso de músico">
@@ -158,8 +168,10 @@ export function MusicianAccounts() {
       </>:account?.status==='revoked'?<button className="musician-trash musician-delete-btn" aria-label={'Eliminar registro de '+account.display_name} title="Eliminar cuenta y contraseña definitivamente" onClick={()=>openConfirmation(account,'delete')}><Trash2 size={15}/> Eliminar</button>:person&&!account&&!isMarker?<><button className="musician-assign-btn" aria-label={'Asignar contraseña a '+person.name} onClick={()=>openCreate(person)}><KeyRound size={15}/> Asignar contraseña</button>{linkable.length>0&&<button aria-label={'Vincular cuenta a '+person.name} title="Vincular cuenta existente" onClick={()=>{setLinkPerson(person);setLinkAccount('');setCreating(false);setResetAccount(null);setConfirm(null);setIssued(null);requestAnimationFrame(()=>document.querySelector('[aria-label="Vincular cuenta existente"]')?.scrollIntoView?.({block:'nearest'}));}}><Link2 size={17}/></button>}</>:null}</div></li>
       })}
     </ul> : <div className="musician-empty"><Users size={28}/><h2>{search?'No hay coincidencias':'Todavía no hay convocados registrados'}</h2><p>{search?'Probá con otro nombre o estado.':'Agregá personas desde Repertorio → Convocados o creá un acceso independiente.'}</p></div>}
-    <MusicianDevices accounts={all}/>
-    <MusicianActivity />
+      </Tabs.Content>
+      <Tabs.Content value="devices" forceMount className="musician-section-panel"><MusicianDevices accounts={all}/></Tabs.Content>
+      <Tabs.Content value="activity" forceMount className="musician-section-panel"><MusicianActivity /></Tabs.Content>
+    </Tabs.Root>
     <footer className="musician-footer"><ShieldCheck size={15}/> Solo el Owner administra los accesos. Es necesario iniciar sesión para consultar CFA Músicas.</footer>
   </section>;
 }

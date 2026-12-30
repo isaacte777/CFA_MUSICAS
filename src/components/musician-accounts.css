@@ -91,3 +91,12 @@
 .musician-action-toast{position:fixed;z-index:999;right:18px;bottom:20px;width:min(360px,calc(100% - 36px));display:flex;align-items:center;gap:9px;padding:12px 14px;background:var(--paper);color:#205e31;border:1px solid #b9dcca;border-radius:11px;box-shadow:0 8px 28px #0002;font-size:13px;font-weight:650}
 .musician-action-toast svg{flex-shrink:0}.musician-action-toast span{flex:1}.musician-action-toast button{font-size:20px;color:var(--ink);line-height:1;padding:3px}
 @media(max-width:640px){.musician-confirm-dialog{padding:17px;width:calc(100% - 26px);max-height:calc(100dvh - 26px)}.musician-confirm-dialog .musician-actions{display:grid;grid-template-columns:1fr 1fr}.musician-action-toast{bottom:calc(108px + env(safe-area-inset-bottom));right:12px;width:calc(100% - 24px)}}
+.musician-section-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;max-width:660px;min-width:0;margin:0 0 14px;background:color-mix(in srgb,var(--brand) 12%,var(--paper));border:1px solid color-mix(in srgb,var(--blue) 52%,transparent);border-radius:12px}
+.musician-section-tab{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;padding:10px 6px;min-height:42px;border-radius:9px;font-size:14px;font-weight:650;color:var(--ink);white-space:nowrap}
+.musician-section-tab[data-state="active"]{background:var(--brand);color:var(--on-brand);box-shadow:0 2px 4px #0001}
+.musician-section-tab:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.musician-section-panel[data-state="inactive"]{display:none!important}
+.musician-section-panel>.device-panel,.musician-section-panel>.activity-dashboard{margin-top:0}
+@media(max-width:420px){.musician-section-tab{font-size:12px;gap:4px;padding-inline:3px}.musician-section-tab svg{width:14px;height:14px}.musician-section-tabs{gap:2px;padding:3px}}
+@media(max-width:335px){.musician-section-tab svg{display:none}}
+.musician-section-actions{display:flex;justify-content:flex-end;margin:0 0 12px}.musicians-head{margin-bottom:12px}@media(max-width:575px){.musician-section-actions .primary-btn{width:100%;justify-content:center}}
