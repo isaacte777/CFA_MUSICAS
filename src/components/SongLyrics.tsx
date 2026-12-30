@@ -748,7 +748,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
     <div ref={motion.shade} className="lyrics-motion-shade" aria-hidden="true" />
     <div ref={motion.shell} className="lyrics-motion-shell" aria-hidden="true" hidden />
     <ScrollText ref={motion.icon} className="lyrics-motion-icon" aria-hidden="true" />
-    <div ref={ref} className={`lyrics-modal musician-viewer ${link ? '' : 'no-video'}${desktop ? ' lyrics-desktop' : ' lyrics-mobile'}${expandedReading ? ' lyrics-rehearsal' : ''}${videoFocused ? ' lyrics-video-focus' : ''}${videoFocused && videoMode === 'fullscreen' ? ' lyrics-video-screen' : ''}`} role="dialog" aria-modal="true" aria-labelledby="lyrics-title" inert={!open} data-mobile-tools-open={isToolsOpen || undefined}>
+    <div ref={ref} className={`lyrics-modal musician-viewer ${link ? '' : 'no-video'}${desktop ? ' lyrics-desktop' : ' lyrics-mobile'}${expandedReading ? ' lyrics-rehearsal' : ''}${harmonicReading ? ' lyrics-harmonic-view' : ''}${videoFocused ? ' lyrics-video-focus' : ''}${videoFocused && videoMode === 'fullscreen' ? ' lyrics-video-screen' : ''}`} role="dialog" aria-modal="true" aria-labelledby="lyrics-title" inert={!open} data-mobile-tools-open={isToolsOpen || undefined}>
       <header className="lyrics-head" {...motion.headerPointer} inert={isToolsOpen}>
         <div className="lyrics-heading">
           <span className="lyrics-eyebrow"><Music2 className="icon" />{isDrums ? 'Letra y tablatura' : harmonicReading ? 'Grados armónicos' : 'Letra y acordes'}</span>

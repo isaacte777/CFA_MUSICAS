@@ -21,13 +21,21 @@ export function serviceWeekend(now: Date) {
   const weekday = new Date(Date.UTC(year, month, day)).getUTCDay();
   const sunday = day + (7 - weekday) % 7;
   const key = (day: number) => new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10);
+  const sundayDate = new Date(Date.UTC(year, month, sunday));
+  const saturdayDate = new Date(Date.UTC(year, month, sunday - 1));
+  const periodOf = (date: Date) => ({ year: date.getUTCFullYear(), month: date.getUTCMonth() });
   const elapsed = ((read("hour") * 60 + read("minute")) * 60 + read("second")) * 1000 + now.getMilliseconds();
   return {
-    period: { year, month },
+    period: periodOf(sundayDate),
+    saturdayPeriod: periodOf(saturdayDate),
     dates: new Set([key(sunday - 1), key(sunday)]),
     mainDate: key(weekday === 0 ? sunday : sunday - 1),
     untilMidnight: 86_400_000 - elapsed,
   };
+}
+
+export function serviceWeekendPeriod(weekend: ReturnType<typeof serviceWeekend>, day: 'sunday' | 'saturday' = 'sunday') {
+  return day === 'saturday' ? weekend.saturdayPeriod : weekend.period;
 }
 
 export function weekendDateForYear(weekend: ReturnType<typeof serviceWeekend> | null, year: number) {

@@ -34,6 +34,8 @@
   position:absolute; inset:0; z-index:4; border:0; padding:0; background:color-mix(in srgb, var(--ink) 32%, transparent);
   opacity:0; pointer-events:none; will-change:opacity; transition:opacity .18s ease;
 }
+/* The global disabled-button opacity must not tint the entire closed viewer. */
+.lyrics-mobile .lyrics-tools-shade:disabled { opacity:0; pointer-events:none; }
 .lyrics-mobile[data-mobile-tools-open] .lyrics-tools-shade { opacity:1; pointer-events:auto; }
 .lyrics-tools-drawer {
   position:absolute; inset:0 auto 0 0; z-index:5; width:min(337px,91%); box-sizing:border-box;

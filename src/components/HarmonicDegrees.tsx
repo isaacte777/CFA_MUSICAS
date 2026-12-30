@@ -56,12 +56,13 @@ export function HarmonicReading({ soundingKey, playingKey, capo, selected, onClo
   const shapes = capo ? harmonicDegrees(playingKey) : [];
   return <section className="harmonic-reading" aria-label="Grados armónicos seleccionados">
     <div className="harmonic-reading-head">
-      <div><span className="harmonic-reading-kicker">Referencia armónica</span><h3>Tonalidad {soundingKey}</h3>{capo > 0 && <p>Capo {capo} · posiciones en {playingKey}</p>}</div>
-      <button type="button" className="harmonic-degrees-reading-button" onClick={onClose}><ScrollText aria-hidden="true" />Ver letras y acordes</button>
+      <div className="harmonic-reading-info"><span className="harmonic-reading-kicker">Grados armónicos</span><div className="harmonic-reading-keyline"><h3>Tonalidad <strong>{soundingKey}</strong></h3><span className="harmonic-reading-count">{degrees.length}/7</span></div></div>
+      <button type="button" className="harmonic-degrees-reading-button harmonic-reading-return" onClick={onClose} aria-label="Ver letras y acordes"><ScrollText aria-hidden="true" /><span className="harmonic-return-full">Ver letras y acordes</span><span className="harmonic-return-short" aria-hidden="true">Letra</span></button>
     </div>
-    <div className="harmonic-reading-grid">
-      {degrees.map(degree => <div className="harmonic-reading-card" key={degree.number}>
-        <span>Grado {degree.number} · {degree.roman}</span>
+    {capo > 0 && <p className="harmonic-reading-capo">Capo {capo} · posiciones en <strong>{playingKey}</strong></p>}
+    <div className="harmonic-reading-grid" data-count={degrees.length}>
+      {degrees.map(degree => <div className={`harmonic-reading-card${degree.number === 1 ? " is-tonic" : ""}`} key={degree.number}>
+        <span className="harmonic-reading-degree"><span className="harmonic-reading-number">{degree.number}</span><b>{degree.roman}</b></span>
         <strong>{degree.chord}</strong>
         {shapes[degree.number - 1] && <small>Capo: {shapes[degree.number - 1].chord}</small>}
       </div>)}

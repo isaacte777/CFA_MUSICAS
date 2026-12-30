@@ -22,7 +22,7 @@ import { MONTHS, DAYS, defaults, emptyServiceTemplate, weekendDays, serviceSongs
 import { recordService, recordSavedServices, rememberPublishedSongs } from '@/lib/library-data';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
 import { exportSheetAsImage, exportSheetAsPdf } from '@/lib/export-sheet';
-import { useServiceWeekend, weekendDateForYear } from '@/hooks/use-service-weekend';
+import { useServiceWeekend, serviceWeekend, serviceWeekendPeriod, weekendDateForYear } from '@/hooks/use-service-weekend';
 import { WeekendJump } from '@/components/WeekendJump';
 import { useOnline } from '@/hooks/use-online';
 import { lastPublicCalendar, publicListsReady, readPublicLists, rememberCalendar } from '@/lib/offline-services';
@@ -39,7 +39,7 @@ export const Route = createFileRoute('/')({
     { property: 'og:type', content: 'website' },
     { name: 'twitter:card', content: 'summary_large_image' },
   ] }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(servicesOptions(new Date().getFullYear())),
+  loader: ({ context }) => context.queryClient.ensureQueryData(servicesOptions(serviceWeekend(new Date()).period.year)),
   component: Index,
 });
 
@@ -100,13 +100,18 @@ function Index() {
   const initial = useRef(readCalendarEntry(history.location.state)?.view ?? calendarStart).current;
   const weekend = useServiceWeekend();
   const [browsingPeriod, setPeriod] = useState<MainLocation['period']>(initial.period);
-  const period = browsingPeriod ?? weekend?.period ?? { year: 2026, month: 10 };
+
   const [tab, setTab] = useState<Tab>(initial.tab);
-  const jumpDate = tab === 'year' ? weekendDateForYear(weekend, period.year) : undefined;
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [dayFilter, setDayFilter] = useState<MainLocation['dayFilter']>(initial.dayFilter);
   const [repertoireTab, setRepertoireTab] = useState<MainLocation['repertoireTab']>(initial.repertoireTab);
   const [selected, setSelected] = useState<string | null>(initial.selected);
+  const selectedDate = selected ? parseDate(selected) : null;
+  // Keep the active sheet's year loaded over midnight; return to the upcoming
+  // service month when it closes, unless the visitor is manually browsing.
+  const automaticPeriod = serviceWeekendPeriod(weekend ?? serviceWeekend(new Date()), tab === 'calendar' ? dayFilter : 'sunday');
+  const period = browsingPeriod ?? (selectedDate ? {year: selectedDate.getFullYear(), month: selectedDate.getMonth()} : automaticPeriod);
+  const jumpDate = tab === 'year' ? weekendDateForYear(weekend, period.year) : undefined;
   const auth = useAdminAuth();
   const assistantKey = JSON.stringify(['cfa-music-chat', auth.activeChurchId, auth.email]);
   const queryClient = useQueryClient();

@@ -64,17 +64,48 @@
 .harmonic-degrees-reading-button svg { width: 15px; height: 15px; flex-shrink: 0; }
 .harmonic-degrees-reading-button:disabled { opacity: .5; cursor: not-allowed; }
 .harmonic-degree-check:focus-visible,.harmonic-degrees-reading-button:focus-visible { outline: 2px solid #28565f; outline-offset: 2px; }
-.harmonic-reading { max-width: 808px; margin: 0 auto; width: 100%; color: var(--ink); }
-.harmonic-reading-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin: 0 0 16px; }
-.harmonic-reading-kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); }
-.harmonic-reading-head h3 { font-size: 21px; line-height: 1.25; margin: 3px 0; }
-.harmonic-reading-head p { font-size: 12px; margin: 3px 0; color: var(--ink-3); }
-.harmonic-reading-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 128px),1fr)); gap: 10px; }
-.harmonic-reading-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-height: 116px; border: 1px solid color-mix(in srgb, #95b4ba 65%, var(--paper)); background: color-mix(in srgb, #95b4ba 13%, var(--paper)); border-radius: 12px; padding: 12px 6px; text-align: center; }
-.harmonic-reading-card > span { font-size: 12px; color: var(--ink-3); font-weight: 650; }
-.harmonic-reading-card > strong { font-size: clamp(27px, 4vw, 40px); line-height: 1.1; color: var(--ink); overflow-wrap: anywhere; }
-.harmonic-reading-card > small { font-size: 12px; color: var(--ink-2); }
-@media (max-width: 420px) { .harmonic-reading-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; } .harmonic-reading-card { min-height: 94px; } }
+/* A compact, unified reference panel rather than seven oversized cards. */
+.harmonic-reading { max-width: 808px; margin: 0 auto; width: 100%; color: var(--ink); min-width: 0; }
+.harmonic-reading-head { display: flex; gap: 9px; align-items: center; justify-content: space-between; margin: 0 0 12px; min-width: 0; }
+.harmonic-reading-info { min-width: 0; }
+.harmonic-reading-kicker { font-size: 10px; font-weight: 750; color: var(--ink-3); letter-spacing: .035em; }
+.harmonic-reading-keyline { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+.harmonic-reading-head h3 { font: 650 17px/1.2 var(--font); margin: 1px 0; color: var(--ink); }
+.harmonic-reading-head h3 strong { color: var(--song-go); font-weight: 800; }
+.harmonic-reading-count { font-size: 10px; color: var(--ink-3); font-variant-numeric: tabular-nums; border-radius: 5px; padding: 2px 4px; background: var(--accent-soft); }
+.harmonic-reading-capo { font-size: 11px; margin: -3px 0 8px; color: var(--ink-3); }
+.harmonic-reading-return { flex: none; min-height: 36px; border-radius: 9px; white-space: nowrap; }
+.harmonic-return-short { display: none; }
+.harmonic-reading-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1px; padding: 1px; overflow: hidden; background: color-mix(in srgb,#95b4ba 67%,var(--paper)); border-radius: 12px; }
+.harmonic-reading-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 83px; background: color-mix(in srgb,#95b4ba 7%,var(--paper)); padding: 7px 4px; text-align: center; }
+.harmonic-reading-card.is-tonic { background: color-mix(in srgb,#95b4ba 22%,var(--paper)); }
+.harmonic-reading-degree { display: flex; align-items: center; justify-content: center; gap: 4px; color: var(--ink-3); font-size: 11px; line-height: 1.2; }
+.harmonic-reading-number { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 5px; background: color-mix(in srgb,#95b4ba 27%, var(--paper)); font-size: 10px; font-weight: 700; }
+.harmonic-reading-degree b { color: var(--song-go); font-weight: 750; }
+.harmonic-reading-card > strong { font-size: clamp(23px, 3vw, 32px); line-height: 1.15; color: var(--ink); overflow-wrap: anywhere; font-weight: 750; }
+.harmonic-reading-card > small { font-size: 11px; color: var(--ink-2); overflow-wrap: anywhere; }
+.musician-viewer.lyrics-harmonic-view.lyrics-mobile .lyrics-text-wrap { padding: 9px 10px 14px; }
+.lyrics-harmonic-view.lyrics-mobile .harmonic-reading-head { padding-inline-start: 39px; min-height: 43px; margin-bottom: 8px; }
+.lyrics-harmonic-view.lyrics-mobile .lyrics-tools-edge { top: 9px; width: 39px; min-height: 42px; }
+.lyrics-harmonic-view.lyrics-mobile .harmonic-reading-card { min-height: 64px; padding: 5px 3px; gap: 3px; }
+.lyrics-harmonic-view.lyrics-mobile .harmonic-reading-card > strong { font-size: clamp(19px,5.5vw,24px); }
+.lyrics-harmonic-view.lyrics-mobile .harmonic-reading-return { min-height: 36px; padding-inline: 7px; }
+.lyrics-harmonic-view.lyrics-mobile .harmonic-return-full { display: none; }
+.lyrics-harmonic-view.lyrics-mobile .harmonic-return-short { display: inline; }
+.lyrics-harmonic-view.lyrics-mobile .harmonic-reading-keyline { gap: 4px; }
+.lyrics-harmonic-view.lyrics-mobile .harmonic-reading-head h3 { font-size: 15px; }
+.lyrics-harmonic-view.lyrics-mobile .harmonic-reading-grid { border-radius: 10px; }
+.harmonic-reading-grid[data-count="1"] { grid-template-columns: 1fr; }
+.harmonic-reading-grid[data-count="2"] { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.harmonic-reading-grid[data-count="3"],.harmonic-reading-grid[data-count="6"] { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.harmonic-reading-grid:is([data-count="5"],[data-count="7"]) { grid-template-columns: repeat(12,minmax(0,1fr)); }
+.harmonic-reading-grid[data-count="5"] > * { grid-column: span 4; }
+.harmonic-reading-grid[data-count="5"] > :nth-child(n+4) { grid-column: span 6; }
+.harmonic-reading-grid[data-count="7"] > * { grid-column: span 3; }
+.harmonic-reading-grid[data-count="7"] > :nth-child(n+5) { grid-column: span 4; }
+@media (max-width: 350px) {
+  .lyrics-harmonic-view.lyrics-mobile .harmonic-reading-card > strong { font-size: 19px; }
+}
 .harmonic-notation-control { margin: 7px 0 5px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; font-size: 12px; font-weight: 650; color: var(--ink-2); }
 .harmonic-notation-options { display: inline-flex; justify-content: stretch; padding: 3px; gap: 3px; border: 1px solid color-mix(in srgb,#95b4ba 50%,var(--paper)); border-radius: 9px; background: color-mix(in srgb,#95b4ba 12%,var(--paper)); }
 .harmonic-notation-options button { border: 0; background: transparent; border-radius: 6px; min-height: 30px; padding: 4px 9px; color: var(--ink-2); font: inherit; font-size: 11px; cursor: pointer; }

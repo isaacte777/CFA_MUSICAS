@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { serviceWeekend, useServiceWeekend, weekendDateForYear } from "@/hooks/use-service-weekend";
+import { serviceWeekend, serviceWeekendPeriod, useServiceWeekend, weekendDateForYear } from "@/hooks/use-service-weekend";
 
 describe("Fin de semana de servicios en Asunción", () => {
   afterEach(() => { vi.useRealTimers(); });
@@ -32,6 +32,28 @@ describe("Fin de semana de servicios en Asunción", () => {
     expect(weekendDateForYear(acrossYears, 2023)).toBe("2023-01-01");
   });
 
+  it("abre enero desde el lunes posterior al último domingo de diciembre", () => {
+    const sunday = serviceWeekend(new Date("2026-12-28T02:59:59.999Z"));
+    const monday = serviceWeekend(new Date("2026-12-28T03:00:00Z"));
+    expect(sunday.period).toEqual({ year: 2026, month: 11 });
+    expect(monday.period).toEqual({ year: 2027, month: 0 });
+    expect(monday.saturdayPeriod).toEqual({ year: 2027, month: 0 });
+    expect([...monday.dates]).toEqual(["2027-01-02", "2027-01-03"]);
+  });
+  it("elige el mes de cada día cuando el fin de semana cruza de año", () => {
+    const current = serviceWeekend(new Date("2022-12-30T18:00:00Z"));
+    expect(serviceWeekendPeriod(current, "saturday")).toEqual({ year: 2022, month: 11 });
+    expect(serviceWeekendPeriod(current, "sunday")).toEqual({ year: 2023, month: 0 });
+  });
+  it("avanza al siguiente año en la pestaña abierta sin recargar", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-28T02:59:59.999Z"));
+    const { result, unmount } = renderHook(useServiceWeekend);
+    expect(result.current!.period).toEqual({year:2026,month:11});
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(result.current!.period).toEqual({year:2027,month:0});
+    unmount();
+  });
   it("se actualiza al volver a una pestaña suspendida", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-20T16:00:00Z"));
