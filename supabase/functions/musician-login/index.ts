@@ -3,6 +3,11 @@ const url = Deno.env.get('SUPABASE_URL')!;
 const service = createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
 const publicKey = Deno.env.get('SUPABASE_ANON_KEY')!;
 const origins = new Set(['https://cfa-musicas.pages.dev','https://isaacte777.github.io','http://localhost:4173','http://localhost:5173']);
+function validMusicianPassword(value: unknown): value is string {
+  if (typeof value !== 'string' || !value.trim()) return false;
+  const characters=Array.from(value);
+  return characters.length>=4 && characters.length<=64 && !/[\u0000-\u001F\u007F-\u009F\uD800-\uDFFF]/u.test(value);
+}
 const keyPattern=/^[A-Za-z0-9_-]{100,180}$/;
 const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const bytes=(v:string)=>Uint8Array.from(atob(v.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(v.length/4)*4,'=')),c=>c.charCodeAt(0));
@@ -36,7 +41,7 @@ Deno.serve(async (req:Request)=>{
       if(error||typeof data!=='string')return fail();
       return json({challenge:data});
     }
-    if(action!=='login'||typeof code!=='string'||!/^\d{4,20}$/.test(code)||typeof challenge!=='string'||!uuidPattern.test(challenge)
+    if(action!=='login'||!validMusicianPassword(code)||typeof challenge!=='string'||!uuidPattern.test(challenge)
       ||typeof signature!=='string'||!/^[A-Za-z0-9_-]{86}$/.test(signature))return fail();
     if(!await verifyProof(deviceKey,challenge,signature))return fail();
     const {data:consume,error:consumeError}=await service.rpc('consume_musician_device_challenge',{p_id:challenge,p_key:deviceKey});

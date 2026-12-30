@@ -7,24 +7,17 @@ export type MusicianAccount = {
   user_id: string; church_id: string; display_name: string;
   status: 'active' | 'suspended' | 'revoked'; created_at: string; updated_at: string;
 };
-export function validMusicianPassword(value: string) {
-  return /^\d{4,20}$/.test(value) && new Set(value).size >= 2 &&
-    !'012345678901234567890123456789'.includes(value) && !'987654321098765432109876543210'.includes(value);
+export function validMusicianPassword(value: unknown): value is string {
+  if (typeof value !== 'string' || !value.trim()) return false;
+  const characters=Array.from(value);
+  return characters.length>=4 && characters.length<=64 && !/[\u0000-\u001F\u007F-\u009F\uD800-\uDFFF]/u.test(value);
 }
 export function makeMusicianPassword() {
-  let code = '';
-  do {
-    code = '';
-    while (code.length < 12) {
-      for (const n of crypto.getRandomValues(new Uint8Array(24))) {
-        if(n < 250 && code.length < 12) code += String(n % 10);
-      }
-    }
-  } while (!validMusicianPassword(code));
-  return code;
+  const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@';
+  return Array.from(crypto.getRandomValues(new Uint8Array(14)),n=>alphabet[n & 63]).join('');
 }
 export async function signInMusician(code:string) {
-  if (!/^\d{4,20}$/.test(code)) throw new Error('Ingresá la contraseña numérica que te asignó el Owner.');
+  if (!validMusicianPassword(code)) throw new Error('Ingresá la contraseña que te asignó el Owner (mínimo 4 caracteres).');
   const proof=await deviceLoginProof();
   const {data,error}=await supabase.functions.invoke('musician-login',{body:{code,...proof}});
   if(!error&&data?.pending===true&&typeof data.request_code==='string')throw new PendingDeviceError(data.request_code);

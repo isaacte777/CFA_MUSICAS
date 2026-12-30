@@ -6,10 +6,10 @@ const publicKey = Deno.env.get('SUPABASE_ANON_KEY')!;
 const clientOptions = { auth: { autoRefreshToken: false, persistSession: false } };
 const admin = createClient(url, secret, clientOptions);
 const allowedOrigins = new Set(['https://cfa-musicas.pages.dev', 'https://isaacte777.github.io', 'http://localhost:4173', 'http://localhost:5173']);
-const codePattern = /^\d{4,20}$/;
-function validNumber(code: unknown): code is string {
-  if (typeof code !== 'string' || !codePattern.test(code) || new Set(code).size < 2) return false;
-  return !'012345678901234567890123456789'.includes(code) && !'987654321098765432109876543210'.includes(code);
+function validMusicianPassword(value: unknown): value is string {
+  if (typeof value !== 'string' || !value.trim()) return false;
+  const characters=Array.from(value);
+  return characters.length>=4 && characters.length<=64 && !/[\u0000-\u001F\u007F-\u009F\uD800-\uDFFF]/u.test(value);
 }
 const opaqueAccountCode = () => 'acct-' + Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('');
 const hex = (x: ArrayBuffer) => Array.from(new Uint8Array(x),v=>v.toString(16).padStart(2,'0')).join('');
@@ -48,7 +48,7 @@ Deno.serve(async (req: Request) => {
     if (body.action === 'create') {
       const number = body.code;
       const name = typeof body.name === 'string' ? body.name.trim() : '';
-      if (!validNumber(number) || !name || name.length>160) return json({error:'Ingresá un nombre y una contraseña numérica segura de 4 a 20 dígitos.'},400);
+      if (!validMusicianPassword(number) || !name || name.length>160) return json({error:'Ingresá un nombre y una contraseña de 4 a 64 caracteres.'},400);
       const [digest,passwordHash] = await codeDigests(number);
       const code = opaqueAccountCode();
       const { data: church, error: churchError } = await admin.from('churches').select('id').eq('slug','cfa-artes-caacupe').single();
@@ -80,7 +80,7 @@ Deno.serve(async (req: Request) => {
     if (accountError) throw accountError;
     if (!account || account.status === 'revoked') return json({error:'El acceso no existe o ya fue revocado.'},404);
     if (body.action === 'password') {
-      if (!validNumber(body.code)) return json({error:'Ingresá una contraseña numérica segura de 4 a 20 dígitos.'},400);
+      if (!validMusicianPassword(body.code)) return json({error:'Ingresá una contraseña de 4 a 64 caracteres.'},400);
       const [digest,passwordHash]=await codeDigests(body.code);
       const {error:reserveError}=await admin.rpc('reserve_numeric_musician_secret',{p_user_id:account.user_id,p_digest:digest});
       if(reserveError)return json({error:'Esta contraseña ya está asignada. Generá otra.'},409);
