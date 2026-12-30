@@ -209,3 +209,11 @@
     16%,82% { opacity: .9; }
   }
 }
+
+/* Full entry screen and a compact, responsive choice of account type. */
+.cfa-main-login { min-height: 100dvh; display: grid; place-items: center; padding: 24px 14px; background: var(--paper); }
+.cfa-main-login > .login-card { margin: 0; max-height: none; }
+.cfa-login-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border: 1px solid color-mix(in srgb,var(--blue) 70%,transparent); border-radius: 10px; background: color-mix(in srgb,var(--blue) 12%,var(--paper)); margin-bottom: 10px; }
+.cfa-login-mode button { display: flex; justify-content:center; align-items:center; gap:6px; min-height: 38px; padding: 6px; font-size: 13px; border-radius: 7px; font-weight: 650; color: var(--ink); }
+.cfa-login-mode button[aria-pressed=true] { background: var(--brand); color: var(--on-brand); }
+.cfa-visit-button { width: 100%; text-align:center; margin-top: 6px; padding: 10px 4px; color: var(--accent-ink); text-decoration: underline; font-size: 13px; }

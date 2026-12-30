@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 for (const width of [1440, 390]) {
   test(`a visitor sees the CFA praise team without edit access at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    await page.addInitScript(() => localStorage.setItem('cfa-artes:entrada-aa', '1'));
+    await page.addInitScript(() => { localStorage.setItem('cfa-artes:entrada-aa', '1'); sessionStorage.setItem('cfa-readonly-visitor', 'true'); });
     const calls: string[] = [];
     await page.route('https://cfa-test.invalid/**', route => {
       const { pathname } = new URL(route.request().url());
@@ -41,6 +41,7 @@ for (const width of [1440, 390]) {
 }
 
 test('a missing public feed displays an honest status without using local or private rows', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('cfa-readonly-visitor', 'true'));
   await page.route('https://cfa-test.invalid/**', route => route.request().url().endsWith('/rpc/list_public_cfa_praise_team')
     ? route.fulfill({ status: 404, json: { code: 'PGRST202' } })
     : route.fulfill({ json: [] }));

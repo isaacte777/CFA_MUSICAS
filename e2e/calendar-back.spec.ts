@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 test.use({ viewport: { width: 390, height: 820 }, hasTouch: true });
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('cfa-artes:entrada-aa', '1'));
+  await page.addInitScript(() => { localStorage.setItem('cfa-artes:entrada-aa', '1'); sessionStorage.setItem('cfa-readonly-visitor', 'true'); });
   // When running against the locally built Pages app, this avoids a live database.
   await page.route('https://cfa-test.invalid/**', (route) =>
     route.fulfill({ json: route.request().url().split('?')[0].endsWith('legacy_public_church_id') ? null

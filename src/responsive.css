@@ -306,7 +306,7 @@
     & .today-btn:hover { background: var(--blue); color: var(--on-brand); }
   }
 }
-@media (min-width: 761px) and (max-width: 900px) {
+@media (min-width: 761px) and (max-width: 1000px) {
   .header-inner:has(.section-dock):has(.church-switcher) {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "brand actions" "nav nav";

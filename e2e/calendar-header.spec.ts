@@ -9,6 +9,7 @@ for (const viewport of [{ width: 1920, height: 960 }, { width: 390, height: 820 
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.addInitScript(() => {
       localStorage.setItem('cfa-artes:entrada-aa', '1');
+      sessionStorage.setItem('cfa-readonly-visitor', 'true');
       const samples: { gap: number; opacity: string; transform: string; label: string }[] = [];
       Object.assign(window, { cfaHeaderSamples: samples });
       function sample() {

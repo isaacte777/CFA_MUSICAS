@@ -7,9 +7,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 
     await page.route('https://cfa-test.invalid/**', route =>
       route.fulfill({ json: route.request().url().includes('/rpc/') ? null : [] }),
     );
-    await page.addInitScript(() => localStorage.setItem('cfa-artes:entrada-aa', '1'));
+    await page.addInitScript(() => { localStorage.setItem('cfa-artes:entrada-aa', '1'); sessionStorage.setItem('cfa-readonly-visitor', 'true'); });
     await page.goto('/');
-    const entry = page.getByRole('link', { name: 'Administrar', exact: true }).filter({ visible: true }).first();
+    const entry = page.getByRole('link', { name: 'Ingresar', exact: true }).filter({ visible: true }).first();
     await entry.click();
     const modal = page.getByRole('dialog', { name: 'Acceso de administrador' });
     await expect(modal.getByRole('heading', { name: 'Acceso a CFA Músicas' })).toBeVisible();

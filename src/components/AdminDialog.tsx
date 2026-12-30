@@ -1,15 +1,18 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Link } from '@tanstack/react-router';
-import { Eye, EyeOff, KeyRound, LogOut, Mail, X } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, LogOut, Mail, X, Music2, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAdminAuth } from './AdminAuthProvider';
 import { adminLoginSchema } from '@/lib/admin-login-validation';
+import { musicianCredentials, musicianEmailSuffix } from '@/lib/musician-access';
 import { AdminAccessBrand } from './AdminAccessBrand';
 import './admin-access.css';
 
-export function AdminDialog({ onClose }: { onClose?: () => void } = {}) {
+export function AdminDialog({ onClose, initialMode = 'admin', onVisit }: { onClose?: () => void; initialMode?: 'admin' | 'musician'; onVisit?: () => void } = {}) {
   const auth = useAdminAuth();
+  const [mode, setMode] = useState(initialMode);
+  const [code, setCode] = useState('');
   const [email, setEmail] = useState(''), [password, setPassword] = useState('');
   const [passwordShown, setPasswordShown] = useState(false);
   const fieldId = useId();
@@ -19,11 +22,12 @@ export function AdminDialog({ onClose }: { onClose?: () => void } = {}) {
   async function submit(event: FormEvent) {
     event.preventDefault();
     const parsed = adminLoginSchema.safeParse({ email, password });
-    if (!parsed.success) { setError('Ingresa un correo válido y tu contraseña.'); return; }
+    const credentials = mode === 'musician' ? musicianCredentials(code, password) : parsed.success ? parsed.data : null;
+    if (!credentials) { setError(mode === 'musician' ? 'Ingresá tu código personal y contraseña.' : 'Ingresa un correo válido y tu contraseña.'); return; }
     setBusy(true); setError('');
     try {
-      const { error } = await supabase.auth.signInWithPassword(parsed.data);
-      if (error) { setError('No se pudo iniciar sesión. Revisa tu correo y contraseña.'); return; }
+      const { error } = await supabase.auth.signInWithPassword(credentials);
+      if (error) { setError(mode === 'musician' ? 'No se pudo iniciar sesión. Revisá tus datos o consultá al Owner.' : 'No se pudo iniciar sesión. Revisa tu correo y contraseña.'); return; }
       setPassword('');
       setPasswordShown(false);
       await auth.refresh();
@@ -39,22 +43,28 @@ export function AdminDialog({ onClose }: { onClose?: () => void } = {}) {
         <header className="admin-access-heading">
           <p className="admin-access-kicker">CFA MÚSICAS</p>
           <h1>Acceso a CFA Músicas</h1>
-          {!auth.loading && !auth.email && <p className="admin-access-intro">Ingresá con la cuenta que usás en el ministerio.</p>}
+          {!auth.loading && !auth.email && <p className="admin-access-intro">{mode === 'musician' ? 'Ingresá con tu código personal y contraseña.' : 'Ingresá con la cuenta que usás en el ministerio.'}</p>}
         </header>
         {(error || auth.error) && <p className="form-error" role="alert">{error || auth.error}</p>}
         {auth.loading ? <p className="account-note" role="status">Verificando acceso…</p> : auth.email ? <div className="admin-access-account">
-          <p className="account-email">{auth.email}</p>
-          {auth.isSuperAdmin ? <p className="account-note">Owner del catálogo global.</p> : auth.isChurchAdmin ? <p className="account-note">Administrador de {auth.churches.find(church => church.id === auth.activeChurchId)?.name ?? 'tu iglesia'}.</p> : auth.churches.length ? <p className="account-note">Músico de {auth.churches.find(church => church.id === auth.activeChurchId)?.name ?? 'tu iglesia'}.</p> : <p className="account-note">Aún no perteneces a una iglesia.</p>}
-          {!onClose && auth.multiTenantReady && <a className="account-link" href={`${import.meta.env.BASE_URL}iglesias`}>Administrar iglesias</a>}
-          {!onClose && <Button variant="source" size="source" asChild className="primary-btn wide"><Link to="/">Volver al calendario</Link></Button>}
+          <p className="account-email">{auth.email.endsWith(musicianEmailSuffix) ? (auth.churches?.[0]?.displayName || auth.email.slice(0, -musicianEmailSuffix.length)) : auth.email}</p>
+          {auth.musicianStatus === 'revoked' || auth.musicianStatus === 'suspended' ? <p className="account-note">Acceso no habilitado.</p> : auth.isSuperAdmin ? <p className="account-note">Owner del catálogo global.</p> : auth.isChurchAdmin ? <p className="account-note">Administrador de {auth.churches.find(church => church.id === auth.activeChurchId)?.name ?? 'tu iglesia'}.</p> : auth.churches.length ? <p className="account-note">Músico de {auth.churches.find(church => church.id === auth.activeChurchId)?.name ?? 'tu iglesia'}.</p> : <p className="account-note">Aún no perteneces a una iglesia.</p>}
+          {!onClose && auth.multiTenantReady && auth.musicianStatus !== 'active' && <a className="account-link" href={`${import.meta.env.BASE_URL}iglesias`}>Administrar iglesias</a>}
+          {!onClose && auth.musicianStatus !== 'suspended' && auth.musicianStatus !== 'revoked' && !auth.error && <Button variant="source" size="source" asChild className="primary-btn wide"><Link to="/">Volver al calendario</Link></Button>}
           <Button variant="source" size="source" className={`account-link admin-signout${onClose ? ' wide' : ''}`} onClick={async () => { await supabase.auth.signOut(); await auth.refresh(); }}><LogOut className="icon" />Cerrar sesión</Button>
         </div> : <form className="auth-form admin-access-form" onSubmit={submit} aria-busy={busy}>
+          <div className="cfa-login-mode" role="group" aria-label="Tipo de acceso">
+            <button type="button" aria-pressed={mode === 'musician'} onClick={() => { setMode('musician'); setError(''); setPassword(''); }}><Music2 size={16} /> Músico</button>
+            <button type="button" aria-pressed={mode === 'admin'} onClick={() => { setMode('admin'); setError(''); setPassword(''); }}><ShieldCheck size={16} /> Administrador</button>
+          </div>
           <div className="admin-access-field">
-            <label htmlFor={emailId}>Correo electrónico</label>
+            <label htmlFor={emailId}>{mode === 'musician' ? 'Código personal' : 'Correo electrónico'}</label>
             <div className="admin-access-input">
-              <Mail className="admin-field-icon" aria-hidden="true" />
+              {mode === 'musician' ? <Music2 className="admin-field-icon" aria-hidden="true" /> : <Mail className="admin-field-icon" aria-hidden="true" />}
+              {mode === 'musician' ? <input id={emailId} name="code" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false}
+                maxLength={32} value={code} onChange={e => setCode(e.target.value)} required /> :
               <input id={emailId} name="email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
-                maxLength={254} value={email} onChange={e => setEmail(e.target.value)} required />
+                maxLength={254} value={email} onChange={e => setEmail(e.target.value)} required />}
             </div>
           </div>
           <div className="admin-access-field">
@@ -72,6 +82,7 @@ export function AdminDialog({ onClose }: { onClose?: () => void } = {}) {
           <Button variant="source" size="source" type="submit" className="primary-btn wide admin-access-submit" disabled={busy}>
             {busy ? 'Procesando…' : 'Iniciar sesión'}
           </Button>
+          {onVisit && <button type="button" className="cfa-visit-button" onClick={onVisit}>Continuar como visitante · solo lectura</button>}
         </form>}
       </div>
     </div>

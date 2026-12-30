@@ -143,6 +143,8 @@ export function ChurchesPage({ inline = false }: { inline?: boolean } = {}) {
   if (auth.loading) return <PageWrapper className={`church-page ${inline ? 'is-inline' : ''}`}><p>Verificando sesión…</p></PageWrapper>;
   if (!auth.email) return <PageWrapper className={`church-page ${inline ? 'is-inline' : ''}`}><AdminDialog />{!inline && <Link to="/" className="account-link">Volver al calendario</Link>}</PageWrapper>;
 
+  if (auth.musicianStatus === 'active') return <PageWrapper className="church-page"><h1>Acceso de músico</h1><p>El Owner administra tu acceso y pertenencia al equipo.</p><Link to="/">Volver al calendario</Link></PageWrapper>;
+
   return <PageWrapper className={`church-page ${inline ? 'is-inline' : ''}`}>
     <header className="church-page-head">
       <div><Building2 className="icon" /><div><h1>Iglesias</h1><p>Elige y administra el espacio de tu ministerio.</p></div></div>

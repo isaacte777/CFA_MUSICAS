@@ -11,6 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import { AdminAuthProvider } from "@/components/AdminAuthProvider";
+import { MusicianAccessGate } from "@/components/MusicianAccessGate";
 import { AdminModalHost } from "@/components/AdminModalHost";
 import { AnnouncementPopup } from "@/components/AnnouncementPopup";
 import { AndroidUpdatePrompt } from "@/components/AndroidUpdatePrompt";
@@ -151,14 +152,14 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <AdminAuthProvider>
-        <AdminModalHost>
+        <MusicianAccessGate><AdminModalHost>
           <NativeBackButtonHandler />
           <FirstVisitIntro>
             <AndroidUpdatePrompt />
             <AnnouncementPopup />
           </FirstVisitIntro>
           <Outlet />
-        </AdminModalHost>
+        </AdminModalHost></MusicianAccessGate>
       </AdminAuthProvider>
     </QueryClientProvider>
   );

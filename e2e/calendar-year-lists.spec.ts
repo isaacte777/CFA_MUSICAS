@@ -5,7 +5,7 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 820 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.clock.setFixedTime(new Date('2026-12-20T15:00:00Z'));
-    await page.addInitScript(() => localStorage.setItem('cfa-artes:entrada-aa', '1'));
+    await page.addInitScript(() => { localStorage.setItem('cfa-artes:entrada-aa', '1'); sessionStorage.setItem('cfa-readonly-visitor', 'true'); });
     await page.route('https://cfa-test.invalid/**', route => {
       const path = new URL(route.request().url()).pathname;
       if (path.endsWith('/legacy_public_church_id')) return route.fulfill({ json: null });

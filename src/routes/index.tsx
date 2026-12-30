@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useBlocker, useRouter } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
-import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil, Save, Trash2, Copy, RotateCcw, Library, PlugZap, AudioLines, Building2, MessageSquare, EyeOff, Image } from 'lucide-react';
+import { CalendarDays, List, Grid2X2, Printer, LockKeyhole, ChevronLeft, ChevronRight, Clock, Check, ChevronDown, Music2, X, FileText, ZoomIn, ZoomOut, Maximize, Minus, Plus, Pencil, Save, Trash2, Copy, RotateCcw, Library, PlugZap, AudioLines, Building2, MessageSquare, EyeOff, Image, Users } from 'lucide-react';
 import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { useAdminAuth } from '@/components/AdminAuthProvider';
@@ -14,6 +14,7 @@ import { SongLyricsButton } from '@/components/SongLyrics';
 import type { SongEditor } from '@/components/SongForm';
 import { RepertorioContent } from '@/routes/repertorio';
 import { ChurchesPage } from '@/routes/iglesias';
+import { MusicianAccounts } from '@/components/MusicianAccounts';
 import { PlaybackPanel } from '@/components/PlaybackPanel';
 import { MusicAssistant } from '@/components/MusicAssistant';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -78,7 +79,7 @@ function AnnouncementAction() {
   );
 }
 
-type Tab = 'calendar' | 'year' | 'repertorio' | 'playback' | 'churches';
+type Tab = 'calendar' | 'year' | 'repertorio' | 'playback' | 'churches' | 'musicians';
 type MainLocation = {
   tab: Tab;
   period: { year: number; month: number } | null;
@@ -113,6 +114,9 @@ function Index() {
   const period = browsingPeriod ?? (selectedDate ? {year: selectedDate.getFullYear(), month: selectedDate.getMonth()} : automaticPeriod);
   const jumpDate = tab === 'year' ? weekendDateForYear(weekend, period.year) : undefined;
   const auth = useAdminAuth();
+  useEffect(() => {
+    if (!auth.loading && ((tab === 'musicians' && !auth.isSuperAdmin) || (tab === 'churches' && auth.musicianStatus === 'active'))) setTab('calendar');
+  }, [auth.loading, auth.isSuperAdmin, auth.musicianStatus, tab]);
   const assistantKey = JSON.stringify(['cfa-music-chat', auth.activeChurchId, auth.email]);
   const queryClient = useQueryClient();
   const hidePast = useServerFn(hidePastServices);
@@ -281,15 +285,16 @@ function Index() {
     <div className="cfa-holiday-header-shell">
     <header className="app-header cfa-holiday-header"><div className={`header-inner ${hasAdminHeaderMenu ? 'has-admin-dropdown' : ''}`}>
       <div className="brand"><div className="brand-logo"><img src={cfaLogoUrl} alt="CFA Artes" className="logo-img" /></div><div className="brand-text"><h1>CFA ARTES</h1><p>Calendario de Ministerio · Artes Caacupé</p></div><div className="mobile-header-tools" role="group" aria-label="Acciones rápidas">
+        {auth.isSuperAdmin && <SourceButton className="admin-btn musician-nav-link" aria-label="Acceso de músicos" title="Acceso de músicos" aria-pressed={tab === 'musicians'} onClick={() => openTab('musicians')}><Users className="icon" /></SourceButton>}
         {auth.isSuperAdmin && <AnnouncementAction />}
-        <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : "Administrar"} title={auth.isAdmin ? "Administradores" : "Administrar"}><LockKeyhole className="icon" /></a></SourceButton>
+        <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : auth.email ? "Mi cuenta" : "Ingresar"} title={auth.isAdmin ? "Administradores" : auth.email ? "Mi cuenta" : "Ingresar"}><LockKeyhole className="icon" /></a></SourceButton>
       </div></div>
       <nav className="main-nav section-dock" aria-label="Secciones">
         <div className="main-nav-tabs" role="tablist" aria-label="Secciones principales">
           <span
             className="nav-selection"
             aria-hidden="true"
-            hidden={tab === 'churches'}
+            hidden={tab === 'churches' || tab === 'musicians'}
             style={{ transform: `translateX(${nav.findIndex(item => item.key === tab) * 100}%)` }}
           />
           {nav.map(item => (
@@ -325,9 +330,10 @@ function Index() {
           </Select>
         </div>}
         <div className="header-tools" role="group" aria-label="Herramientas">
-        {auth.multiTenantReady && auth.email && <button type="button" className={`church-manage-link ${tab === 'churches' ? 'active' : ''}`} aria-label="Administrar iglesias" title="Administrar iglesias" aria-pressed={tab === 'churches'} onClick={() => openTab('churches')}><Building2 className="icon" /><span className="church-link-label">Iglesias</span></button>}
+        {auth.multiTenantReady && auth.email && auth.musicianStatus !== 'active' && <button type="button" className={`church-manage-link ${tab === 'churches' ? 'active' : ''}`} aria-label="Administrar iglesias" title="Administrar iglesias" aria-pressed={tab === 'churches'} onClick={() => openTab('churches')}><Building2 className="icon" /><span className="church-link-label">Iglesias</span></button>}
+        {auth.isSuperAdmin && <button type="button" className={`church-manage-link ${tab === 'musicians' ? 'active' : ''}`} aria-label="Acceso de músicos" title="Acceso de músicos" aria-pressed={tab === 'musicians'} onClick={() => openTab('musicians')}><Users className="icon" /><span className="church-link-label">Músicos</span></button>}
         {auth.isSuperAdmin && <AnnouncementAction />}
-        <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : "Administrar"} title={auth.isAdmin ? "Administradores" : "Administrar"}><LockKeyhole className="icon" /><span className="admin-label-full">{auth.isAdmin ? "Administradores" : "Administrar"}</span><span className="admin-label-short">Admin</span></a></SourceButton>
+        <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : auth.email ? "Mi cuenta" : "Ingresar"} title={auth.isAdmin ? "Administradores" : auth.email ? "Mi cuenta" : "Ingresar"}><LockKeyhole className="icon" /><span className="admin-label-full">{auth.isAdmin ? "Administradores" : auth.email ? "Mi cuenta" : "Ingresar"}</span><span className="admin-label-short">Admin</span></a></SourceButton>
         </div>
       </div>
       {hasAdminHeaderMenu && <SourceButton
@@ -431,7 +437,8 @@ function Index() {
       )}
       {tab === 'repertorio' && <section id="tab-repertorio" className="tab-panel active" role="tabpanel"><RepertorioContent inline serviceYear={period.year} activeTab={repertoireTab} onActiveTabChange={openRepertoireTab} /></section>}
       {tab === 'playback' && <section id="tab-playback" className="tab-panel active" role="tabpanel"><PlaybackPanel inline year={period.year} /></section>}
-      {tab === 'churches' && <section id="tab-churches" className="tab-panel active" role="tabpanel"><ChurchesPage inline /></section>}
+      {tab === 'musicians' && auth.isSuperAdmin && <section id="tab-musicians" className="tab-panel active" role="region"><MusicianAccounts /></section>}
+      {tab === 'churches' && auth.musicianStatus !== 'active' && <section id="tab-churches" className="tab-panel active" role="tabpanel"><ChurchesPage inline /></section>}
       <MusicAssistant key={assistantKey} memoryKey={assistantKey} rows={rows} year={period.year} />
     </main>
     <footer className="app-footer">

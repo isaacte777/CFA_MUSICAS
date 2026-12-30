@@ -1,0 +1,47 @@
+.musician-accounts { max-width:1000px; padding: 8px 0 32px; margin:auto; color:var(--ink); }
+.musicians-head {display:flex;align-items:center;justify-content:space-between;gap:12px; margin-bottom:20px; flex-wrap:wrap}
+.musicians-title { display:flex; align-items:center; gap:13px; min-width:0 }
+.musicians-title h1 { font:700 clamp(1.35rem,3vw,1.8rem)/1.15 var(--font-display); margin:0 }
+.musicians-title p { font-size:13px;opacity:.75;margin:5px 0 0 }
+.musicians-mark,.musician-avatar { display:grid;place-items:center;background:var(--brand);color:var(--on-brand);border-radius:12px;width:48px;height:48px; flex-shrink:0 }
+.musicians-summary { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:17px }
+.musicians-summary>div {padding:12px;border:1px solid color-mix(in srgb,var(--blue) 50%,transparent);border-radius:12px;background:var(--paper); min-width:0; display:flex; flex-direction:column;gap:4px}
+.musicians-summary strong {font-size:1.45rem;line-height:1}
+.musicians-summary span {font-size:12px;opacity:.76}
+.musician-create,.musician-issued {border:1px solid var(--blue);border-radius:13px;padding:17px;margin:12px 0;background:var(--paper);display:grid;gap:10px}
+.musician-create h2,.musician-issued h2,.musician-empty h2 {font-weight:700;font-size:1.12rem;margin:0}
+.musician-create p,.musician-issued p,.musician-empty p {font-size:13px;opacity:.8;margin:0}
+.musician-create label {font-size:13px;font-weight:650; display:grid;gap:5px}
+.musician-create input,.musician-list-toolbar input {min-width:0;width:100%;border:1px solid color-mix(in srgb,var(--blue) 65%,transparent);border-radius:8px;padding:10px;background:var(--paper);color:var(--ink);font-size:14px}
+.musician-field-row {display:flex;gap:6px}
+.musician-field-row button,.musician-row-actions button {display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--blue) 55%,transparent);border-radius:9px;min-width:39px;min-height:39px;color:var(--ink);background:var(--paper)}
+.musician-actions {display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.musician-issued {grid-template-columns:auto 1fr;background:color-mix(in srgb,var(--brand) 20%,var(--paper))}
+.musician-issued dl {display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;margin:13px 0;font-size:13px}
+.musician-issued dd {overflow-wrap:anywhere;font-family:monospace;font-size:14px}
+.musician-issued dt {font-weight:700}
+.musician-list-toolbar {display:flex;justify-content:space-between;align-items:center;gap:10px;margin:12px 0}
+.musician-list-toolbar label {display:flex;align-items:center;gap:8px;width:min(100%,385px)}
+.musician-list-toolbar span {font-size:12px;white-space:nowrap;opacity:.8}
+.musician-account-list {padding:0;list-style:none;margin:0;border:1px solid color-mix(in srgb,var(--blue) 55%,transparent);border-radius:13px;overflow:hidden;background:var(--paper)}
+.musician-account-list li {display:grid;grid-template-columns:42px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:12px}
+.musician-account-list li+li {border-top:1px solid color-mix(in srgb,var(--blue) 30%,transparent)}
+.musician-avatar {height:38px;width:38px;font-weight:700;border-radius:50%}
+.musician-identity {display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.musician-identity strong {font-size:14px}.musician-identity small{font-size:12px;opacity:.78}
+.musician-status {font-size:12px;border-radius:999px;padding:5px 8px;font-weight:650;background:#e4e8e8;color:#374748}
+.musician-status.active {background:#e0f2e5;color:#205e31}.musician-status.suspended{background:#fff0d4;color:#79520e}.musician-status.revoked{background:#fce7e6;color:#8b302b}
+.musician-row-actions {display:flex;gap:5px}.musician-row-actions .musician-trash {color:#9b3833}
+.musician-empty {text-align:center;padding:38px 15px;border:1px dashed var(--blue);border-radius:13px;display:grid;place-items:center;gap:8px}
+.musician-footer {display:flex;align-items:center;gap:7px;font-size:12px;opacity:.8;margin:16px 0}
+.musician-notice {padding:10px;border-radius:9px;background:#e0f2e5;color:#205e31;font-size:13px}
+.musician-danger {background:#9b3833!important;color:#fff!important}
+@media (max-width:575px) {
+  .musicians-summary {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .musicians-head .primary-btn {width:100%;justify-content:center}
+  .musician-account-list li {grid-template-columns:38px minmax(0,1fr) auto;gap:8px;padding:10px}
+  .musician-row-actions {grid-column:2/-1;justify-content:flex-end}
+  .musician-row-actions:empty {display:none}
+  .musician-list-toolbar span {display:none}
+  .musician-create,.musician-issued{padding:13px}
+}

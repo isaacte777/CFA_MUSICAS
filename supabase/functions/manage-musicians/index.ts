@@ -1,0 +1,95 @@
+import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
+
+const url = Deno.env.get('SUPABASE_URL')!;
+const secret = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const publicKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+const clientOptions = { auth: { autoRefreshToken: false, persistSession: false } };
+const admin = createClient(url, secret, clientOptions);
+const allowedOrigins = new Set(['https://cfa-musicas.pages.dev', 'https://isaacte777.github.io', 'http://localhost:4173', 'http://localhost:5173']);
+const codePattern = /^[a-z0-9][a-z0-9-]{5,31}$/;
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const rowFields = 'user_id,church_id,code,display_name,status,created_at,updated_at';
+const passValid = (v: unknown): v is string => typeof v === 'string' && v.length >= 12 && v.length <= 72 && new TextEncoder().encode(v).length <= 72;
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get('origin') ?? '';
+  const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Vary': 'Origin',
+    'Access-Control-Allow-Origin': allowedOrigins.has(origin) ? origin : 'https://cfa-musicas.pages.dev',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+  if (req.method !== 'POST') return json({ error: 'Método no permitido.' }, 405);
+  const bearer = req.headers.get('authorization');
+  if (!bearer?.startsWith('Bearer ')) return json({ error: 'Inicia sesión.' }, 401);
+  try {
+    const ownerClient = createClient(url, publicKey, { ...clientOptions, global: { headers: { Authorization: bearer } } });
+    const { data: { user }, error: authError } = await ownerClient.auth.getUser(bearer.slice(7));
+    if (authError || !user) return json({ error: 'Sesión no válida.' }, 401);
+    const { data: owner, error: roleError } = await ownerClient.rpc('is_super_admin');
+    if (roleError || owner !== true) return json({ error: 'Solo el Owner puede administrar accesos.' }, 403);
+    const body = await req.json();
+    if (!body || typeof body !== 'object') return json({ error: 'Solicitud no válida.' }, 400);
+    if (body.action === 'list') {
+      const { data, error } = await admin.from('managed_musicians').select(rowFields).order('display_name');
+      if (error) throw error;
+      return json({ accounts: data ?? [] });
+    }
+    if (body.action === 'create') {
+      const code = typeof body.code === 'string' ? body.code.trim().toLowerCase() : '';
+      const name = typeof body.name === 'string' ? body.name.trim() : '';
+      if (!codePattern.test(code) || !name || name.length>160 || !passValid(body.password)) return json({ error: 'Revisa el nombre, código (6–32 caracteres) y contraseña (12–72 bytes).' }, 400);
+      // This is CFA Artes Caacupé's access list, not a role picker.
+      const { data: church, error: churchError } = await admin.from('churches').select('id').eq('slug','cfa-artes-caacupe').single();
+      if (churchError || !church) throw new Error('Iglesia CFA no disponible.');
+      const { data: existing, error: lookupError } = await admin.from('managed_musicians').select('user_id').eq('code',code).maybeSingle();
+      if (lookupError) throw lookupError;
+      if (existing) return json({ error: 'Este código ya está registrado. Elegí otro.' }, 409);
+      const { data, error } = await admin.auth.admin.createUser({
+        email: code + '@musicos.cfa.invalid', password: body.password, email_confirm: true,
+        app_metadata: { cfa_managed_musician: true },
+      });
+      if (error || !data.user) return json({ error: 'No se pudo crear la cuenta. Probá otro código o una contraseña más segura.' }, 400);
+      const { error: registerError } = await admin.rpc('register_managed_musician',{
+        p_user_id:data.user.id,p_code:code,p_name:name,p_church_id:church.id,
+      });
+      if (registerError) {
+        // This UUID was created by this request; if cleanup fails, its marker denies access.
+        await admin.auth.admin.deleteUser(data.user.id).catch(() => {});
+        return json({error:'No se pudo registrar el músico. No se habilitó su acceso.'},500);
+      }
+      return json({ok:true});
+    }
+    if (!['suspend','restore','revoke','password'].includes(body.action) ||
+        typeof body.userId !== 'string' || !uuidPattern.test(body.userId) || body.userId === user.id) {
+      return json({ error: 'Solicitud no válida.' }, 400);
+    }
+    const { data: account, error: accountError } = await admin.from('managed_musicians').select(rowFields).eq('user_id',body.userId).maybeSingle();
+    if (accountError) throw accountError;
+    if (!account || account.status === 'revoked') return json({error:'El acceso no existe o ya fue revocado.'},404);
+    if (body.action === 'password') {
+      if (!passValid(body.password)) return json({error:'La contraseña debe tener entre 12 y 72 bytes.'},400);
+      const {error} = await admin.auth.admin.updateUserById(account.user_id,{password:body.password});
+      if (error) return json({error:'No se pudo renovar la contraseña.'},400);
+      return json({ok:true});
+    }
+    const next = body.action === 'suspend' ? 'suspended' : body.action === 'revoke' ? 'revoked' : 'active';
+    if (next === account.status) return json({ok:true});
+    // Restore authentication first; access remains blocked until database status changes.
+    if (next === 'active') {
+      const {error} = await admin.auth.admin.updateUserById(account.user_id,{ban_duration:'none'});
+      if(error) return json({error:'No se pudo reactivar el acceso. Sigue suspendido.'},500);
+    }
+    const {data:changed,error:statusError} = await admin.from('managed_musicians')
+      .update({status:next,updated_at:new Date().toISOString()}).eq('user_id',account.user_id).eq('status',account.status).select('user_id');
+    if (statusError || !changed?.length) return json({error:'El estado cambió. Actualizá la lista y volvé a intentar.'},409);
+    if (next !== 'active') {
+      // RLS blocks stale tokens immediately, independent of this secondary Auth ban.
+      const {error} = await admin.auth.admin.updateUserById(account.user_id,{ban_duration:'876000h'});
+      if(error) return json({ok:true,warning:'El acceso ya está bloqueado en CFA; la restricción de inicio de sesión quedó pendiente.'});
+    }
+    return json({ok:true});
+  } catch {
+    // No log of request body, credentials, or token.
+    return json({ error: 'No se pudo completar la solicitud. Intentá nuevamente.' }, 500);
+  }
+});

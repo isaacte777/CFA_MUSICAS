@@ -35,7 +35,7 @@ export function AdminModalHost({ children }: { children: ReactNode }) {
 function AdminModal({ onClose }: { onClose: () => void }) {
   const ref = useDialog(onClose);
   return <div className="overlay admin-overlay" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-    <div ref={ref} className="admin-modal" role="dialog" aria-modal="true" aria-label="Acceso de administrador"><AdminDialog onClose={onClose} /></div>
+    <div ref={ref} className="admin-modal" role="dialog" aria-modal="true" aria-label="Acceso de administrador"><AdminDialog onClose={onClose} initialMode="musician" /></div>
   </div>;
 }
 
