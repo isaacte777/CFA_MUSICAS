@@ -15,6 +15,7 @@ import type { SongEditor } from '@/components/SongForm';
 import { RepertorioContent } from '@/routes/repertorio';
 import { ChurchesPage } from '@/routes/iglesias';
 import { setActivitySection } from '@/lib/musician-activity';
+import { MusicianProfileLink } from '@/components/MusicianProfileLink';
 import { MusicianAccounts } from '@/components/MusicianAccounts';
 import { PlaybackPanel } from '@/components/PlaybackPanel';
 import { MusicAssistant } from '@/components/MusicAssistant';
@@ -280,7 +281,7 @@ function Index() {
     }
   }
   const nav = [{ key: 'calendar' as const, label: 'Calendario', icon: CalendarDays }, { key: 'year' as const, label: 'Año completo', icon: Grid2X2 }, { key: 'repertorio' as const, label: 'Repertorio', icon: Library }, { key: 'playback' as const, label: 'Playback', icon: PlugZap }];
-  const hasChurchSwitcher = auth.multiTenantReady && auth.churches.length > 0;
+  const hasChurchSwitcher = auth.multiTenantReady && auth.churches.length > 0 && (auth.musicianStatus!=='active' || auth.churches.length>1);
   const hasAdminHeaderMenu = auth.isAdmin && (hasChurchSwitcher || (auth.multiTenantReady && Boolean(auth.email)));
   return <>
     <div className="cfa-holiday-header-shell">
@@ -288,7 +289,7 @@ function Index() {
       <div className="brand"><div className="brand-logo"><img src={cfaLogoUrl} alt="CFA Artes" className="logo-img" /></div><div className="brand-text"><h1>CFA ARTES</h1><p>Calendario de Ministerio · Artes Caacupé</p></div><div className="mobile-header-tools" role="group" aria-label="Acciones rápidas">
         {auth.isSuperAdmin && <SourceButton className="admin-btn musician-nav-link" aria-label="Acceso de músicos" title="Acceso de músicos" aria-pressed={tab === 'musicians'} onClick={() => openTab('musicians')}><Users className="icon" /></SourceButton>}
         {auth.isSuperAdmin && <AnnouncementAction />}
-        <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : auth.email ? "Mi cuenta" : "Ingresar"} title={auth.isAdmin ? "Administradores" : auth.email ? "Mi cuenta" : "Ingresar"}><LockKeyhole className="icon" /></a></SourceButton>
+        {auth.musicianStatus==='active' ? <MusicianProfileLink/> : <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : auth.email ? "Mi cuenta" : "Ingresar"} title={auth.isAdmin ? "Administradores" : auth.email ? "Mi cuenta" : "Ingresar"}><LockKeyhole className="icon" /></a></SourceButton>}
       </div></div>
       <nav className="main-nav section-dock" aria-label="Secciones">
         <div className="main-nav-tabs" role="tablist" aria-label="Secciones principales">
@@ -334,7 +335,7 @@ function Index() {
         {auth.multiTenantReady && auth.email && auth.musicianStatus !== 'active' && <button type="button" className={`church-manage-link ${tab === 'churches' ? 'active' : ''}`} aria-label="Administrar iglesias" title="Administrar iglesias" aria-pressed={tab === 'churches'} onClick={() => openTab('churches')}><Building2 className="icon" /><span className="church-link-label">Iglesias</span></button>}
         {auth.isSuperAdmin && <button type="button" className={`church-manage-link ${tab === 'musicians' ? 'active' : ''}`} aria-label="Acceso de músicos" title="Acceso de músicos" aria-pressed={tab === 'musicians'} onClick={() => openTab('musicians')}><Users className="icon" /><span className="church-link-label">Músicos</span></button>}
         {auth.isSuperAdmin && <AnnouncementAction />}
-        <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : auth.email ? "Mi cuenta" : "Ingresar"} title={auth.isAdmin ? "Administradores" : auth.email ? "Mi cuenta" : "Ingresar"}><LockKeyhole className="icon" /><span className="admin-label-full">{auth.isAdmin ? "Administradores" : auth.email ? "Mi cuenta" : "Ingresar"}</span><span className="admin-label-short">Admin</span></a></SourceButton>
+        {auth.musicianStatus==='active' ? <MusicianProfileLink/> : <SourceButton asChild className={`admin-btn ${auth.isAdmin ? "is-admin" : ""}`}><a href={`${import.meta.env.BASE_URL}admin`} aria-label={auth.isAdmin ? "Administradores" : auth.email ? "Mi cuenta" : "Ingresar"} title={auth.isAdmin ? "Administradores" : auth.email ? "Mi cuenta" : "Ingresar"}><LockKeyhole className="icon" /><span className="admin-label-full">{auth.isAdmin ? "Administradores" : auth.email ? "Mi cuenta" : "Ingresar"}</span><span className="admin-label-short">Admin</span></a></SourceButton>}
         </div>
       </div>
       {hasAdminHeaderMenu && <SourceButton

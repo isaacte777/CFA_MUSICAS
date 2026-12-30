@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAdminAuth } from './AdminAuthProvider';
 import { adminLoginSchema } from '@/lib/admin-login-validation';
 import { signInMusician, musicianEmailSuffix } from '@/lib/musician-access';
+import { musicianDisplayName } from './MusicianProfileLink';
 import { AdminAccessBrand } from './AdminAccessBrand';
 import './admin-access.css';
 
@@ -65,7 +66,7 @@ export function AdminDialog({ onClose, initialMode = 'admin' }: { onClose?: () =
         </header>
         {(error || auth.error) && <p className="form-error" role="alert">{error || auth.error}</p>}
         {auth.loading ? <p className="account-note" role="status">Verificando acceso…</p> : auth.email ? <div className="admin-access-account">
-          <p className="account-email">{auth.email.endsWith(musicianEmailSuffix) ? (auth.churches?.[0]?.displayName || 'Músico') : auth.email}</p>
+          <p className="account-email">{auth.email.endsWith(musicianEmailSuffix) ? ('Bienvenido, '+musicianDisplayName(auth)) : auth.email}</p>
           {auth.musicianStatus === 'revoked' || auth.musicianStatus === 'suspended' ? <p className="account-note">Acceso no habilitado.</p> : auth.isSuperAdmin ? <p className="account-note">Owner del catálogo global.</p> : auth.isChurchAdmin ? <p className="account-note">Administrador de {auth.churches.find(church => church.id === auth.activeChurchId)?.name ?? 'tu iglesia'}.</p> : auth.churches.length ? <p className="account-note">Músico de {auth.churches.find(church => church.id === auth.activeChurchId)?.name ?? 'tu iglesia'}.</p> : <p className="account-note">Aún no perteneces a una iglesia.</p>}
           {!onClose && auth.multiTenantReady && auth.musicianStatus !== 'active' && <a className="account-link" href={`${import.meta.env.BASE_URL}iglesias`}>Administrar iglesias</a>}
           {!onClose && auth.musicianStatus !== 'suspended' && auth.musicianStatus !== 'revoked' && !auth.error && <Button variant="source" size="source" asChild className="primary-btn wide"><Link to="/">Volver al calendario</Link></Button>}
@@ -96,7 +97,7 @@ export function AdminDialog({ onClose, initialMode = 'admin' }: { onClose?: () =
               </button>
             </div>
           </div>
-          {mode==='musician' && <p className="cfa-activity-notice">El primer navegador se vincula a tu cuenta; para ingresar desde otro, solicitá autorización del Owner. Se usa una clave local, no datos de tu equipo. El Owner puede consultar tu actividad dentro de CFA. No se graban audio ni pantalla.</p>}
+          {mode==='musician' && <p className="cfa-activity-notice">El primer navegador se vincula a tu cuenta; para ingresar desde otro, solicitá autorización del Owner. Se usa una clave local, no datos de tu equipo.</p>}
           <Button variant="source" size="source" type="submit" className="primary-btn wide admin-access-submit" disabled={busy}>
             {busy ? 'Procesando…' : 'Iniciar sesión'}
           </Button>

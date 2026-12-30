@@ -1,0 +1,5 @@
+.musician-profile-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;max-width:116px;min-width:40px;min-height:38px;padding:6px 10px;border:1px solid var(--header-border,#b1c7ca);border-radius:999px;background:var(--header-control,var(--paper));color:var(--header-foreground,var(--ink));font-weight:650;font-size:12px;line-height:1;text-decoration:none;flex-shrink:0}
+.musician-profile-link svg{flex-shrink:0;width:18px;height:18px}.musician-profile-link span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.musician-profile-link:hover{background:var(--header-hover,var(--brand));color:var(--on-brand,var(--ink))}
+@media(max-width:760px){.musician-profile-link{max-width:108px;min-height:37px;padding:6px 8px;gap:5px}}
+@media(max-width:360px){.musician-profile-link{max-width:94px;font-size:11px;padding:6px 7px;gap:4px}.musician-profile-link svg{width:16px;height:16px}}

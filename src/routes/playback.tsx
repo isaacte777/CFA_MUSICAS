@@ -1,3 +1,4 @@
+import { MusicianProfileLink } from '@/components/MusicianProfileLink';
 import { useEffect } from 'react';
 import { setActivitySection } from '@/lib/musician-activity';
 import { createFileRoute, Link } from '@tanstack/react-router';
@@ -53,7 +54,7 @@ function PlaybackPage() {
               <Button asChild variant="source" size="source" className="nav-btn active"><Link to="/playback" aria-current="page"><PlugZap className="icon" />Playback</Link></Button>
             </>}
           </nav>
-          <div className="header-actions"><Button asChild variant="source" size="source" className={`admin-btn ${allowed ? 'is-admin' : ''}`}><a href={`${import.meta.env.BASE_URL}admin`}><LockKeyhole className="icon" /><span className="admin-label-full">{allowed ? 'Administradores' : 'Administrar'}</span><span className="admin-label-short">Admin</span></a></Button></div>
+          <div className="header-actions">{auth.musicianStatus==='active'?<MusicianProfileLink/>:<Button asChild variant="source" size="source" className={`admin-btn ${allowed ? 'is-admin' : ''}`}><a href={`${import.meta.env.BASE_URL}admin`}><LockKeyhole className="icon" /><span className="admin-label-full">{allowed ? 'Administradores' : 'Administrar'}</span><span className="admin-label-short">Admin</span></a></Button>}</div>
         </div>
       </header>
 
