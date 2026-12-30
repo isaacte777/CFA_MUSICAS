@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useAdminAuth } from './AdminAuthProvider';
 import { makeMusicianPassword, manageMusicians, validMusicianPassword, type MusicianAccount } from '@/lib/musician-access';
 import './musician-accounts.css';
+import { MusicianDevices } from './MusicianDevices';
 import { MusicianActivity } from './MusicianActivity';
 
 type Issued = {password:string;name:string};
@@ -93,6 +94,7 @@ export function MusicianAccounts() {
         <button className="musician-trash" aria-label={'Revocar acceso de '+account.display_name} title="Revocar" onClick={()=>{setConfirm({account,action:'revoke'});setCreating(false);setResetAccount(null);setIssued(null);}}><Trash2 size={17}/></button>
       </>}</div></li>)}
     </ul> : <div className="musician-empty"><Users size={28}/><h2>{search?'No hay coincidencias':'Todavía no hay músicos registrados'}</h2><p>{search?'Probá con otro nombre o estado.':'Creá el primer acceso para compartirlo con tu equipo.'}</p></div>}
+    <MusicianDevices accounts={all}/>
     <MusicianActivity />
     <footer className="musician-footer"><ShieldCheck size={15}/> Solo el Owner administra los accesos. Es necesario iniciar sesión para consultar CFA Músicas.</footer>
   </section>;

@@ -6,6 +6,7 @@ const mocks = vi.hoisted(()=>({
   signIn:vi.fn(), setSession:vi.fn(), signOut:vi.fn(), invoke:vi.fn(), rpc:vi.fn(), pathname:'/',
 }));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{auth:{signInWithPassword:mocks.signIn,setSession:mocks.setSession,signOut:mocks.signOut},functions:{invoke:mocks.invoke},rpc:mocks.rpc}}));
+vi.mock('@/lib/musician-device',()=>({deviceLoginProof:async()=>({action:'login',deviceKey:'fixture-public',challenge:'fixture-challenge',signature:'fixture-signature'}),PendingDeviceError:class extends Error{constructor(code:string){super('Pendiente '+code)}},listMusicianDevices:async()=>[],changeMusicianDevice:async()=>{}}));
 vi.mock('@/components/AdminAuthProvider',()=>({useAdminAuth:()=>mocks.auth}));
 vi.mock('@tanstack/react-router',async(importOriginal)=>({...await importOriginal<typeof import('@tanstack/react-router')>(),useRouterState:()=>mocks.pathname}));
 import { AdminDialog } from '@/components/AdminDialog';
@@ -26,8 +27,16 @@ describe('musician authentication',()=>{
     expect(screen.queryByLabelText('Correo electrónico')).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Contraseña'),{target:{value:'4827'}});
     fireEvent.click(screen.getByRole('button',{name:'Iniciar sesión'}));
-    await waitFor(()=>expect(mocks.invoke).toHaveBeenCalledWith('musician-login',{body:{code:'4827'}}));
+    await waitFor(()=>expect(mocks.invoke).toHaveBeenCalledWith('musician-login',{body:{code:'4827',action:'login',deviceKey:'fixture-public',challenge:'fixture-challenge',signature:'fixture-signature'}}));
     expect(mocks.setSession).toHaveBeenCalledWith({access_token:'fixture-access',refresh_token:'fixture-refresh'});
+  });
+  it('shows the pending device code without assigning a session',async()=>{
+    mocks.invoke.mockResolvedValue({data:{pending:true,request_code:'ABCD1234'},error:null});
+    render(<AdminDialog initialMode="musician" onClose={()=>{}} />);
+    fireEvent.change(screen.getByLabelText('Contraseña'),{target:{value:'4827'}});
+    fireEvent.click(screen.getByRole('button',{name:'Iniciar sesión'}));
+    expect(await screen.findByRole('alert')).toHaveTextContent('ABCD1234');
+    expect(mocks.setSession).not.toHaveBeenCalled();
   });
   it('preserves the existing owner email sign-in option',()=>{
     render(<AdminDialog initialMode="musician" onClose={()=>{}} />);
@@ -81,7 +90,7 @@ describe('Owner access management',()=>{
   });
   it('requires confirmation before changing the access state',async()=>{
     mocks.auth.isSuperAdmin=true;renderOwner();
-    await screen.findByText('Músico de prueba');
+    await screen.findAllByText('Músico de prueba');
     fireEvent.click(screen.getByRole('button',{name:'Revocar acceso de Músico de prueba'}));
     expect(screen.getByRole('alertdialog')).toBeVisible();
     expect(mocks.invoke).not.toHaveBeenCalledWith('manage-musicians',{body:{action:'revoke',userId:account.user_id}});

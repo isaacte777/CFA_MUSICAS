@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { deviceLoginProof, PendingDeviceError } from './musician-device';
 
 export const musicianEmailSuffix = '@musicos.cfa.invalid';
 export type MusicianStatus = 'signed_out' | 'legacy' | 'active' | 'suspended' | 'revoked';
@@ -24,7 +25,9 @@ export function makeMusicianPassword() {
 }
 export async function signInMusician(code:string) {
   if (!/^\d{4,20}$/.test(code)) throw new Error('Ingresá la contraseña numérica que te asignó el Owner.');
-  const {data,error}=await supabase.functions.invoke('musician-login',{body:{code}});
+  const proof=await deviceLoginProof();
+  const {data,error}=await supabase.functions.invoke('musician-login',{body:{code,...proof}});
+  if(!error&&data?.pending===true&&typeof data.request_code==='string')throw new PendingDeviceError(data.request_code);
   if (error || !data?.access_token || !data?.refresh_token) throw new Error('Contraseña no válida o acceso no habilitado. Consultá al Owner.');
   const {error:sessionError}=await supabase.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});
   if(sessionError) throw new Error('No se pudo iniciar sesión. Intentá nuevamente.');

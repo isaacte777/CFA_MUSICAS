@@ -64,3 +64,15 @@
 
 .activity-first-use{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:8px auto;padding:10px 14px;max-width:1000px;background:var(--paper);border:1px solid var(--blue);border-radius:10px;color:var(--ink);font-size:12px}
 .activity-first-use p{margin:3px 0;line-height:1.4}.activity-first-use button{padding:7px 10px;border-radius:8px;background:var(--brand);color:var(--on-brand);font-weight:650;flex-shrink:0}
+.device-panel{display:grid;gap:10px;border:1px solid color-mix(in srgb,var(--blue) 55%,transparent);border-radius:13px;background:var(--paper);padding:14px;margin:18px 0}
+.device-panel header,.device-panel header span,.device-filter{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.device-panel header h2{font-size:1.12rem;margin:0}.device-panel header span{flex:1}.device-panel header b{font-size:12px;border-radius:99px;padding:5px 8px;background:color-mix(in srgb,var(--brand) 22%,var(--paper))}
+.device-panel p{margin:0;font-size:13px;opacity:.8}.device-panel footer{font-size:11px;line-height:1.4;opacity:.75}
+.device-panel button,.device-panel select{border:1px solid color-mix(in srgb,var(--blue) 65%,transparent);border-radius:8px;background:var(--paper);padding:8px;color:var(--ink);font-size:12px;min-height:35px}
+.device-filter{justify-content:space-between}.device-filter label{display:grid;gap:3px;font-size:12px;font-weight:650;width:min(100%,275px)}
+.device-filter select{width:100%}.device-list{list-style:none;padding:0;margin:0;border:1px solid color-mix(in srgb,var(--blue) 45%,transparent);border-radius:10px;overflow:hidden}
+.device-list li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:9px;padding:10px}.device-list li+li{border-top:1px solid color-mix(in srgb,var(--blue) 35%,transparent)}
+.device-state{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:color-mix(in srgb,var(--brand) 30%,var(--paper))}
+.device-state.pending{background:#fff0d4;color:#79520e}.device-list li strong{font-size:13px;overflow-wrap:anywhere}.device-list li small{display:block;font-size:11px;line-height:1.4;opacity:.76;overflow-wrap:anywhere}
+.device-actions,.device-confirm>div{display:flex;gap:6px;flex-wrap:wrap}.device-actions button:first-child,.device-confirm button:last-child{background:var(--brand);color:var(--on-brand);font-weight:650}
+.device-confirm{display:grid;gap:8px;border-radius:10px;padding:12px;background:color-mix(in srgb,var(--brand) 15%,var(--paper));font-size:13px}.device-confirm>div{justify-content:flex-end}.device-empty{padding:8px;text-align:center}
+@media(max-width:500px){.device-list li{grid-template-columns:34px minmax(0,1fr)}.device-actions{grid-column:2;justify-content:flex-start}.device-panel{padding:10px}}

@@ -78,7 +78,7 @@ export function AdminDialog({ onClose, initialMode = 'admin' }: { onClose?: () =
               </button>
             </div>
           </div>
-          {mode==='musician' && <p className="cfa-activity-notice">Al iniciar sesión, el Owner podrá consultar tu tiempo activo en CFA, sesiones, secciones y canciones abiertas. No se graban audio, pantalla ni otras aplicaciones.</p>}
+          {mode==='musician' && <p className="cfa-activity-notice">El primer navegador se vincula a tu cuenta; para ingresar desde otro, solicitá autorización del Owner. Se usa una clave local, no datos de tu equipo. El Owner puede consultar tu actividad dentro de CFA. No se graban audio ni pantalla.</p>}
           <Button variant="source" size="source" type="submit" className="primary-btn wide admin-access-submit" disabled={busy}>
             {busy ? 'Procesando…' : 'Iniciar sesión'}
           </Button>
