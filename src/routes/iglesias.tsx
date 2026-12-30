@@ -178,18 +178,8 @@ export function ChurchesPage({ inline = false }: { inline?: boolean } = {}) {
 
         {canManage && <div className="church-admin-grid">
           <section className="church-subcard">
-            <h3>Invitar integrantes</h3>
-            <p>El enlace es de un solo uso, vence en siete días y solo sirve para el correo invitado.</p>
-            <form className="church-form" onSubmit={event => void createInvite(event)}>
-              <label htmlFor="invite-email">Correo electrónico</label>
-              <input id="invite-email" type="email" autoComplete="email" value={inviteEmail} onChange={event => setInviteEmail(event.target.value)} required />
-              <label htmlFor="invite-role">Permiso</label>
-              <select id="invite-role" value={inviteRole} onChange={event => setInviteRole(event.target.value as 'musician' | 'church_admin')}>
-                <option value="musician">Músico</option><option value="church_admin">Administrador local</option>
-              </select>
-              <Button variant="source" size="source" className="primary-btn"><Plus className="icon" />Crear invitación</Button>
-            </form>
-            {inviteUrl && <div className="church-invite-link"><input aria-label="Enlace de invitación" readOnly value={inviteUrl} /><Button variant="source" size="source" className="today-btn" onClick={() => void copyInvite()}><Copy className="icon" />Copiar</Button></div>}
+            <h3>Acceso del equipo</h3>
+            <p>Los músicos ingresan con la contraseña numérica asignada por el Owner desde Acceso de músicos.</p>
             <h4>Invitaciones</h4>
             {invitationsQuery.isLoading ? <p>Cargando invitaciones…</p> : invitationsQuery.error ? <p className="form-error">{invitationsQuery.error.message}</p> : invitationsQuery.data?.length ? <ul className="church-list">
               {invitationsQuery.data.map(item => <li key={item.id}><span>{item.email} · {item.role === 'church_admin' ? 'administrador' : 'músico'} · {item.accepted_at ? 'aceptada' : `vence ${new Date(item.expires_at).toLocaleDateString('es')}`}</span>{!item.accepted_at && <Button variant="source" size="source" className="action-icon danger" aria-label={`Cancelar invitación a ${item.email}`} onClick={async () => { try { await cancelInvite({ data: { churchId, invitationId: item.id } }); await queryClient.invalidateQueries({ queryKey: ['church-invitations', churchId] }); } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo cancelar la invitación.'); } }}><Trash2 className="icon" /></Button>}</li>)}

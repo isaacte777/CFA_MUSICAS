@@ -47,7 +47,7 @@ export function resolveDrumPdfLinks(rawUrl: string): DrumPdfLinks | null {
   return { openUrl: parsed.href, embedUrl: parsed.href };
 }
 
-/** Uploads a PDF drum sheet directly to the public Supabase Storage bucket `drum-sheets`. */
+/** Uploads a PDF drum sheet directly to the private Supabase Storage bucket `drum-sheets`. */
 export async function uploadDrumPdfToStorage(file: File): Promise<string> {
   if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
     throw new Error('Selecciona un archivo en formato PDF (.pdf).');
@@ -57,7 +57,7 @@ export async function uploadDrumPdfToStorage(file: File): Promise<string> {
   }
   if (!supabase) {
     throw new Error(
-      'Supabase Storage no está configurado aquí. Pega el enlace del PDF (Google Drive o URL pública) en el campo de enlace.',
+      'Supabase Storage no está configurado aquí. Pega el enlace del PDF (Google Drive o referencia del archivo) en el campo de enlace.',
     );
   }
 
@@ -75,13 +75,31 @@ export async function uploadDrumPdfToStorage(file: File): Promise<string> {
 
   if (error) {
     throw new Error(
-      `No se pudo subir al bucket '${DRUM_PDF_BUCKET}' (${error.message}). Crea el bucket público '${DRUM_PDF_BUCKET}' en Supabase Storage o pega directamente el enlace del PDF desde Google Drive.`,
+      `No se pudo subir al bucket '${DRUM_PDF_BUCKET}' (${error.message}). Crea el bucket privado '${DRUM_PDF_BUCKET}' en Supabase Storage o pega directamente el enlace del PDF desde Google Drive.`,
     );
   }
 
   const { data } = supabase.storage.from(DRUM_PDF_BUCKET).getPublicUrl(objectPath);
   if (!data?.publicUrl) {
-    throw new Error('El archivo se subió, pero no se pudo obtener su URL pública.');
+    throw new Error('El archivo se subió, pero no se pudo obtener su referencia del archivo.');
   }
   return data.publicUrl;
+}
+
+/** Historical public URLs are stable stored object references, not public access. */
+export function privateDrumObjectPath(rawUrl:string):string|null {
+  try {
+    const url=new URL(rawUrl);
+    const configured=import.meta.env.VITE_SUPABASE_URL;
+    if (url.hostname !== 'wsdsbvenudpgfibgyteb.supabase.co' && (!configured || url.origin!==new URL(configured).origin)) return null;
+    const prefix='/storage/v1/object/public/drum-sheets/';
+    if(!url.pathname.startsWith(prefix)) return null;
+    const path=decodeURIComponent(url.pathname.slice(prefix.length));
+    return path && !path.split('/').some(p=>p==='..'||p==='.') ? path : null;
+  } catch {return null;}
+}
+export async function downloadPrivateDrumObject(path:string):Promise<Blob> {
+  const {data,error}=await supabase.storage.from(DRUM_PDF_BUCKET).download(path);
+  if(error||!data) throw new Error('No se pudo abrir el archivo privado. Verificá tu sesión.');
+  return data;
 }

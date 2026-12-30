@@ -6,10 +6,21 @@ const publicKey = Deno.env.get('SUPABASE_ANON_KEY')!;
 const clientOptions = { auth: { autoRefreshToken: false, persistSession: false } };
 const admin = createClient(url, secret, clientOptions);
 const allowedOrigins = new Set(['https://cfa-musicas.pages.dev', 'https://isaacte777.github.io', 'http://localhost:4173', 'http://localhost:5173']);
-const codePattern = /^[a-z0-9][a-z0-9-]{5,31}$/;
+const codePattern = /^\d{4,20}$/;
+function validNumber(code: unknown): code is string {
+  if (typeof code !== 'string' || !codePattern.test(code) || new Set(code).size < 2) return false;
+  return !'012345678901234567890123456789'.includes(code) && !'987654321098765432109876543210'.includes(code);
+}
+const opaqueAccountCode = () => 'acct-' + Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('');
+const hex = (x: ArrayBuffer) => Array.from(new Uint8Array(x),v=>v.toString(16).padStart(2,'0')).join('');
+async function codeDigests(code:string) {
+  const {data:secret,error} = await admin.rpc('numeric_musician_key');
+  if(error || typeof secret!=='string' || !/^[a-f0-9]{64}$/.test(secret)) throw Error('Missing key');
+  const key=await crypto.subtle.importKey('raw',new Uint8Array(secret.match(/../g)!.map((v:string)=>parseInt(v,16))),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  return await Promise.all(['lookup:'+code,'password:'+code].map(async value=>hex(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(value)))));
+}
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const rowFields = 'user_id,church_id,code,display_name,status,created_at,updated_at';
-const passValid = (v: unknown): v is string => typeof v === 'string' && v.length >= 12 && v.length <= 72 && new TextEncoder().encode(v).length <= 72;
+const rowFields = 'user_id,church_id,display_name,status,created_at,updated_at';
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get('origin') ?? '';
   const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Vary': 'Origin',
@@ -35,27 +46,29 @@ Deno.serve(async (req: Request) => {
       return json({ accounts: data ?? [] });
     }
     if (body.action === 'create') {
-      const code = typeof body.code === 'string' ? body.code.trim().toLowerCase() : '';
+      const number = body.code;
       const name = typeof body.name === 'string' ? body.name.trim() : '';
-      if (!codePattern.test(code) || !name || name.length>160 || !passValid(body.password)) return json({ error: 'Revisa el nombre, código (6–32 caracteres) y contraseña (12–72 bytes).' }, 400);
-      // This is CFA Artes Caacupé's access list, not a role picker.
+      if (!validNumber(number) || !name || name.length>160) return json({error:'Ingresá un nombre y una contraseña numérica segura de 4 a 20 dígitos.'},400);
+      const [digest,passwordHash] = await codeDigests(number);
+      const code = opaqueAccountCode();
       const { data: church, error: churchError } = await admin.from('churches').select('id').eq('slug','cfa-artes-caacupe').single();
       if (churchError || !church) throw new Error('Iglesia CFA no disponible.');
-      const { data: existing, error: lookupError } = await admin.from('managed_musicians').select('user_id').eq('code',code).maybeSingle();
-      if (lookupError) throw lookupError;
-      if (existing) return json({ error: 'Este código ya está registrado. Elegí otro.' }, 409);
       const { data, error } = await admin.auth.admin.createUser({
-        email: code + '@musicos.cfa.invalid', password: body.password, email_confirm: true,
+        email: code + '@musicos.cfa.invalid', password: 'Cfa!9'+passwordHash, email_confirm: true,
         app_metadata: { cfa_managed_musician: true },
       });
-      if (error || !data.user) return json({ error: 'No se pudo crear la cuenta. Probá otro código o una contraseña más segura.' }, 400);
+      if (error || !data.user) return json({ error: 'No se pudo crear la cuenta. Intentá nuevamente.' }, 400);
       const { error: registerError } = await admin.rpc('register_managed_musician',{
         p_user_id:data.user.id,p_code:code,p_name:name,p_church_id:church.id,
       });
       if (registerError) {
-        // This UUID was created by this request; if cleanup fails, its marker denies access.
         await admin.auth.admin.deleteUser(data.user.id).catch(() => {});
         return json({error:'No se pudo registrar el músico. No se habilitó su acceso.'},500);
+      }
+      const {error:codeError}=await admin.rpc('reserve_numeric_musician_secret',{p_user_id:data.user.id,p_digest:digest});
+      if(codeError){
+        await admin.auth.admin.deleteUser(data.user.id).catch(()=>{});
+        return json({error:'La contraseña ya está asignada o no se pudo registrar. Generá otra.'},409);
       }
       return json({ok:true});
     }
@@ -67,8 +80,12 @@ Deno.serve(async (req: Request) => {
     if (accountError) throw accountError;
     if (!account || account.status === 'revoked') return json({error:'El acceso no existe o ya fue revocado.'},404);
     if (body.action === 'password') {
-      if (!passValid(body.password)) return json({error:'La contraseña debe tener entre 12 y 72 bytes.'},400);
-      const {error} = await admin.auth.admin.updateUserById(account.user_id,{password:body.password});
+      if (!validNumber(body.code)) return json({error:'Ingresá una contraseña numérica segura de 4 a 20 dígitos.'},400);
+      const [digest,passwordHash]=await codeDigests(body.code);
+      const {error:reserveError}=await admin.rpc('reserve_numeric_musician_secret',{p_user_id:account.user_id,p_digest:digest});
+      if(reserveError)return json({error:'Esta contraseña ya está asignada. Generá otra.'},409);
+      const {error}=await admin.auth.admin.updateUserById(account.user_id,{password:'Cfa!9'+passwordHash});
+      await admin.rpc('finalize_numeric_musician_secret',{p_user_id:account.user_id,p_digest:digest,p_success:!error});
       if (error) return json({error:'No se pudo renovar la contraseña.'},400);
       return json({ok:true});
     }

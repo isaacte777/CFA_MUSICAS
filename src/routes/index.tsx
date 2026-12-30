@@ -40,7 +40,6 @@ export const Route = createFileRoute('/')({
     { property: 'og:type', content: 'website' },
     { name: 'twitter:card', content: 'summary_large_image' },
   ] }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(servicesOptions(serviceWeekend(new Date()).period.year)),
   component: Index,
 });
 

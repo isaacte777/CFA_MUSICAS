@@ -1,26 +1,33 @@
 import { supabase } from '@/integrations/supabase/client';
 
-export const musicianCodePattern = /^[a-z0-9][a-z0-9-]{5,31}$/;
 export const musicianEmailSuffix = '@musicos.cfa.invalid';
 export type MusicianStatus = 'signed_out' | 'legacy' | 'active' | 'suspended' | 'revoked';
 export type MusicianAccount = {
-  user_id: string; church_id: string; code: string; display_name: string;
+  user_id: string; church_id: string; display_name: string;
   status: 'active' | 'suspended' | 'revoked'; created_at: string; updated_at: string;
 };
-export function normalizeMusicianCode(code: string) { return code.trim().toLowerCase(); }
-export function musicianCredentials(code: string, password: string) {
-  const cleaned = normalizeMusicianCode(code);
-  if (!musicianCodePattern.test(cleaned) || !password || password.length > 1024) return null;
-  return { email: cleaned + musicianEmailSuffix, password };
-}
-export function makeMusicianCode() {
-  return 'cfa-' + Array.from(crypto.getRandomValues(new Uint8Array(6)), n => n.toString(16).padStart(2,'0')).join('');
+export function validMusicianPassword(value: string) {
+  return /^\d{4,20}$/.test(value) && new Set(value).size >= 2 &&
+    !'012345678901234567890123456789'.includes(value) && !'987654321098765432109876543210'.includes(value);
 }
 export function makeMusicianPassword() {
-  return 'M-' + Array.from(crypto.getRandomValues(new Uint8Array(12)), n => n.toString(16).padStart(2,'0')).join('') + '!';
+  let code = '';
+  do {
+    code = '';
+    while (code.length < 12) {
+      for (const n of crypto.getRandomValues(new Uint8Array(24))) {
+        if(n < 250 && code.length < 12) code += String(n % 10);
+      }
+    }
+  } while (!validMusicianPassword(code));
+  return code;
 }
-export function validMusicianPassword(value: string) {
-  return value.length >= 12 && new TextEncoder().encode(value).length <= 72;
+export async function signInMusician(code:string) {
+  if (!/^\d{4,20}$/.test(code)) throw new Error('Ingresá la contraseña numérica que te asignó el Owner.');
+  const {data,error}=await supabase.functions.invoke('musician-login',{body:{code}});
+  if (error || !data?.access_token || !data?.refresh_token) throw new Error('Contraseña no válida o acceso no habilitado. Consultá al Owner.');
+  const {error:sessionError}=await supabase.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});
+  if(sessionError) throw new Error('No se pudo iniciar sesión. Intentá nuevamente.');
 }
 export async function checkMusicianStatus(): Promise<MusicianStatus> {
   // RPC is deliberately not part of generated legacy types.
@@ -31,8 +38,8 @@ export async function checkMusicianStatus(): Promise<MusicianStatus> {
   }
   return data as MusicianStatus;
 }
-type Command = {action:'list'} | {action:'create';name:string;code:string;password:string} |
-  {action:'suspend'|'restore'|'revoke';userId:string} | {action:'password';userId:string;password:string};
+type Command = {action:'list'} | {action:'create';name:string;code:string} |
+  {action:'suspend'|'restore'|'revoke';userId:string} | {action:'password';userId:string;code:string};
 export async function manageMusicians(body: Command): Promise<{ accounts?: MusicianAccount[]; ok?: boolean; warning?:string }> {
   const { data, error } = await supabase.functions.invoke('manage-musicians', { body });
   if (error) {

@@ -1,10 +1,8 @@
 import { createServerFn } from '@tanstack/react-start';
-import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { redactUnpublishedAssignments, requireAdminRole, saveServiceSchema, serviceDateSchema, serviceSchema } from './service-validation';
-import { exampleServices, isInCurrentOrFutureMonth, parseDate, type Service } from './cfa-data';
+import { type Service } from './cfa-data';
 import { withTenantSchema } from './tenant-database';
 
 const churchIdSchema = z.string().uuid();
@@ -28,38 +26,6 @@ function serviceRowsToList(
   });
 }
 
-export const listServices = createServerFn({ method: 'GET' })
-  .inputValidator((input: unknown) => z.object({ year: z.number().int() }).parse(input))
-  .handler(async ({ data }) => {
-    const url = process.env['SUPABASE_URL'], key = process.env['SUPABASE_PUBLISHABLE_KEY'];
-    if (!url || !key) throw new Error('No se pudo conectar con el calendario.');
-    const db = withTenantSchema(createClient<Database>(url, key, { auth: { persistSession: false }, global: { fetch: (input, init) => {
-      const headers = new Headers(init?.headers);
-      if (key.startsWith('sb_') && headers.get('Authorization') === `Bearer ${key}`) headers.delete('Authorization');
-      headers.set('apikey', key);
-      return fetch(input, { ...init, headers });
-    } } }));
-    const { data: legacyChurchId, error: churchError } = await db.rpc('legacy_public_church_id');
-    if (churchError && !isMissingFunction(churchError)) {
-      throw new Error('No se pudo determinar el calendario público.');
-    }
-    const { data: rows, error } = await db.rpc('list_public_services', {
-      p_year: data.year,
-      p_church_id: churchError ? null : legacyChurchId,
-    });
-    if (error) throw new Error('No se pudo cargar el calendario público.');
-
-    const servicesList = serviceRowsToList(rows ?? [], true);
-    for (const [dateStr, srv] of Object.entries(exampleServices)) {
-      if (parseDate(dateStr).getFullYear() === data.year && isInCurrentOrFutureMonth(dateStr)) {
-        if (!servicesList.some(s => s.date === dateStr)) {
-          servicesList.push({ date: dateStr, content: redactUnpublishedAssignments(serviceSchema.parse(srv)), updatedAt: new Date().toISOString(), isExample: true });
-        }
-      }
-    }
-    return servicesList.sort((a, b) => a.date.localeCompare(b.date));
-  });
-
 export const listAuthenticatedServices = createServerFn({ method: 'GET' })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ year: z.number().int() }).parse(input))
@@ -74,6 +40,8 @@ export const listAuthenticatedServices = createServerFn({ method: 'GET' })
     if (error) throw new Error('No se pudo cargar el calendario de esta iglesia.');
     return serviceRowsToList(rows ?? []).sort((a, b) => a.date.localeCompare(b.date));
   });
+
+export const listServices = listAuthenticatedServices;
 
 export const listChurchServices = createServerFn({ method: 'GET' })
   .middleware([requireSupabaseAuth])

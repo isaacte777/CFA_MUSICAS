@@ -1,6 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { parseSongsterrJson, type NormalizedScore } from '@/lib/tab';
-import { DRUM_PDF_BUCKET } from './drum-pdf';
+import { DRUM_PDF_BUCKET, privateDrumObjectPath, downloadPrivateDrumObject } from './drum-pdf';
 
 const MAX_SONGSTERR_JSON_BYTES = 25 * 1024 * 1024;
 
@@ -45,7 +45,7 @@ export async function uploadSongsterrTabJsonText(
   });
   if (error) {
     throw new Error(
-      `No se pudo subir la tablatura a Supabase Storage (${error.message}). El bucket público '${DRUM_PDF_BUCKET}' debe permitir archivos JSON.`,
+      `No se pudo subir la tablatura a Supabase Storage (${error.message}). El bucket privado '${DRUM_PDF_BUCKET}' debe permitir archivos JSON.`,
     );
   }
 
@@ -102,6 +102,13 @@ export async function fetchSongsterrTabScore(rawUrl: string, signal?: AbortSigna
     throw new Error('El enlace de la tablatura debe usar HTTPS.');
   }
 
+  const privatePath=privateDrumObjectPath(url.href);
+  if(privatePath) {
+    const blob=await downloadPrivateDrumObject(privatePath);
+    if(signal?.aborted) throw new DOMException('Aborted','AbortError');
+    if(blob.size>MAX_SONGSTERR_JSON_BYTES) throw new Error('El archivo JSON supera el límite de 25 MB.');
+    return parseCompleteScore(await blob.text());
+  }
   const response = await fetch(url, signal ? { signal } : {});
   if (!response.ok) {
     throw new Error(`No se pudo cargar el archivo de tablatura (HTTP ${response.status}).`);

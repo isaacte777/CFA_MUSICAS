@@ -1,5 +1,4 @@
 import { createServerFn } from '@tanstack/react-start';
-import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { isMissingRosterFunctionsColumn, MAX_ROSTER_FUNCTIONS, rosterFunctions } from '@/lib/roster-functions';
 
@@ -172,31 +171,18 @@ export const acceptChurchInvitation = createServerFn({ method: 'POST' })
     return { churchId };
   });
 
-function publicTenantDb() {
-  const url = process.env['SUPABASE_URL'];
-  const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
-  if (!url || !key) throw new Error('No se pudo conectar con CFA Músicas.');
-  return withTenantSchema(createClient(url, key, {
-    auth: { persistSession: false },
-    global: { fetch: (input, init) => {
-      const headers = new Headers(init?.headers);
-      if (key.startsWith('sb_') && headers.get('Authorization') === `Bearer ${key}`) headers.delete('Authorization');
-      headers.set('apikey', key);
-      return fetch(input, { ...init, headers });
-    } },
-  }));
-}
-
 export const listPublicCfaPraiseTeam = createServerFn({ method: 'GET' })
-  .handler(async () => {
-    const { data, error } = await publicTenantDb().rpc('list_public_cfa_praise_team');
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await withTenantSchema(context.supabase).rpc('list_public_cfa_praise_team');
     if (error) throw new Error('No se pudo cargar el equipo de alabanza.');
     return data ?? [];
   });
 
 export const listGlobalSongs = createServerFn({ method: 'GET' })
-  .handler(async () => {
-    const { data, error } = await publicTenantDb().from('global_songs')
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await withTenantSchema(context.supabase).from('global_songs')
       .select('id, name, source, lead, base_key, link, lyrics, updated_at')
       .order('name');
     if (error) throw new Error('No se pudo cargar el repertorio global.');

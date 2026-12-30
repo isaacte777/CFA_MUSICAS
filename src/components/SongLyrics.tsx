@@ -44,7 +44,7 @@ import { DrumStaffNotation } from '@/components/DrumStaffNotation';
 import { DrumSheetPagesViewer } from '@/components/DrumSheetPagesViewer';
 import { parseDrumTabToMeasures } from '@/lib/drum-notation';
 import { computeDrumNotationPlayheadAtTime } from '@/lib/drum-playhead';
-import { resolveDrumPdfLinks } from '@/lib/drum-pdf';
+import { usePrivateDrumPdf } from '@/hooks/use-private-drum-pdf';
 import { buildDrumLyricsView } from '@/lib/drum-tablature';
 import '@/song-transposition.css';
 import '@/components/musician-tools.css';
@@ -358,7 +358,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   const karaoke = playing && canFollow && followVideo && !harmonicReading;
   const visibleDrumTab = drumTab.trim() ? drumTab : songsterrDrumTab;
   const drumView = isDrums ? buildDrumLyricsView(lyrics, visibleDrumTab) : null;
-  const drumPdfLinks = isDrums ? resolveDrumPdfLinks(drumPdf) : null;
+  const drumPdfLinks = usePrivateDrumPdf(drumPdf, isDrums);
   const waitingForSongsterrDrum = isDrums && !drumTab.trim() && Boolean(songsterrTabUrl) && !songsterrDrumError && (!songsterrDrumTab || songsterrDrumLoading);
   const hasReadingContent = isDrums ? Boolean(drumView?.blocks.length || drumPdfLinks || songsterrTabUrl) : Boolean(lyrics);
   const preferFlats = key?.includes('b') ?? lyrics.includes('b');

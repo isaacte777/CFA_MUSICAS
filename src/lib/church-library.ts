@@ -105,9 +105,9 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
     refetchInterval: 20_000,
   });
   const catalogSongs = useMemo(() => {
-    if (songsQuery.data) return enrichGlobalSongsWithLocalDetails(songsQuery.data, localLibrary.songs);
-    return auth.multiTenantReady ? [] : localLibrary.songs;
-  }, [songsQuery.data, localLibrary.songs, auth.multiTenantReady]);
+    if (songsQuery.data) return auth.isAdmin ? enrichGlobalSongsWithLocalDetails(songsQuery.data, localLibrary.songs) : songsQuery.data;
+    return auth.multiTenantReady || !auth.isAdmin ? [] : localLibrary.songs;
+  }, [songsQuery.data, localLibrary.songs, auth.multiTenantReady, auth.isAdmin]);
   const visibleLists = useMemo(
     () => serviceLists.rows.filter(row => (!auth.loading && auth.isAdmin) || isServicePublished(row.content)),
     [serviceLists.rows, auth.loading, auth.isAdmin],

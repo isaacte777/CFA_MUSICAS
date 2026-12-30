@@ -53,7 +53,6 @@ export const Route = createFileRoute('/repertorio')({
       { name: 'twitter:card', content: 'summary_large_image' },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(servicesOptions(new Date().getFullYear())),
   component: Repertorio,
 });
 
