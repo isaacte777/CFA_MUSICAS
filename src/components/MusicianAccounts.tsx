@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, Eye, EyeOff, KeyRound, Link2, PauseCircle, PlayCircle, Plus, RefreshCw, Search, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -9,6 +10,7 @@ import { MusicianDevices } from './MusicianDevices';
 import { MusicianActivity } from './MusicianActivity';
 
 type Issued = {password:string;name:string};
+type AccessAction = 'suspend'|'restore'|'revoke'|'delete';
 const marker=(name:string)=>['a confirmar','confirmar','por confirmar','track'].includes(name.trim().toLowerCase());
 const labels: Record<MusicianAccount['status'],string> = {active:'Activo', suspended:'Suspendido', revoked:'Revocado'};
 export function MusicianAccounts() {
@@ -25,8 +27,13 @@ export function MusicianAccounts() {
   const [resetAccount,setResetAccount] = useState<MusicianAccount|null>(null);
   const [newPassword,setNewPassword] = useState('');
   const [newPasswordShown,setNewPasswordShown] = useState(false);
-  const [confirm,setConfirm] = useState<{account:MusicianAccount;action:'suspend'|'restore'|'revoke'|'delete'}|null>(null);
+  const [confirm,setConfirm] = useState<{account:MusicianAccount;action:AccessAction}|null>(null);
   const [busy,setBusy] = useState(false);
+  const [confirmError,setConfirmError]=useState('');
+  const [statusResult,setStatusResult]=useState('');
+  const mutationLock=useRef(false);
+  const confirmationTrigger=useRef<HTMLElement|null>(null);
+  useEffect(()=>{if(!statusResult)return;const timeout=window.setTimeout(()=>setStatusResult(''),4500);return()=>window.clearTimeout(timeout);},[statusResult]);
   const [error,setError] = useState('');
   const [notice,setNotice] = useState('');
   const [search,setSearch] = useState('');
@@ -49,13 +56,28 @@ export function MusicianAccounts() {
       setNotice('Acceso creado. Compartí las credenciales de forma privada.');
     });
   }
+  function openConfirmation(account:MusicianAccount,action:AccessAction){
+    if(busy||mutationLock.current)return;
+    confirmationTrigger.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    setConfirmError('');setConfirm({account,action});setCreating(false);setResetAccount(null);setLinkPerson(null);setIssued(null);
+  }
   async function changeStatus() {
-    if (!confirm) return;
-    const {account,action} = confirm;
-    await run(async () => {
-      const result = await manageMusicians({action,userId:account.user_id});
-      setConfirm(null);await refresh();setNotice(result.warning || (action==='delete'?'Cuenta eliminada definitivamente, incluida su contraseña.':action==='suspend'?'Acceso suspendido.':action==='restore'?'Acceso reactivado.':'Acceso revocado definitivamente.'));
-    });
+    if(!confirm||busy||mutationLock.current)return;
+    const {account,action}=confirm;
+    mutationLock.current=true;setBusy(true);setConfirmError('');setError('');setNotice('');
+    try{
+      const result=await manageMusicians({action,userId:account.user_id});
+      // Confirmed result updates the visible list immediately; then refetch the
+      // server's authoritative accounts, devices, and activity summaries.
+      queryClient.setQueriesData<{accounts?:MusicianAccount[];roster?:RosterAccessPerson[];churchId?:string}>({queryKey:['owner-musician-accounts']},old=>old?{
+        ...old,accounts:(old.accounts??[]).flatMap(a=>a.user_id!==account.user_id?[a]:
+          action==='delete'?[]:[{...a,status:action==='revoke'?'revoked':action==='suspend'?'suspended':'active'}])
+      }:old);
+      setConfirm(null);
+      setStatusResult(result.warning||(action==='delete'?'Registro y contraseña eliminados.':action==='suspend'?'Acceso suspendido.':action==='restore'?'Acceso reactivado.':'Acceso revocado definitivamente.'));
+      await Promise.all([refresh(),queryClient.invalidateQueries({queryKey:['owner-musician-devices']}),queryClient.invalidateQueries({queryKey:['owner-musician-activity']})]);
+    }catch(cause){setConfirmError(cause instanceof Error?cause.message:'No se pudo completar la operación. Intentá nuevamente.');}
+    finally{mutationLock.current=false;setBusy(false);}
   }
   async function renew(event:FormEvent) {
     event.preventDefault();if (!resetAccount || !validMusicianPassword(newPassword)) {setError('Ingresá una contraseña de 4 a 64 caracteres.');return;}
@@ -107,11 +129,22 @@ export function MusicianAccounts() {
       <label>Nueva contraseña<div className="musician-field-row"><input type={newPasswordShown?'text':'password'} value={newPassword} onChange={e=>setNewPassword(e.target.value)} autoComplete="new-password" autoCapitalize="none" spellCheck={false} minLength={4} maxLength={128} required/><button type="button" aria-label={newPasswordShown?'Ocultar nueva contraseña':'Mostrar nueva contraseña'} aria-pressed={newPasswordShown} onClick={()=>setNewPasswordShown(x=>!x)}>{newPasswordShown?<EyeOff size={17}/>:<Eye size={17}/>}</button><button type="button" aria-label="Generar nueva contraseña" onClick={()=>setNewPassword(makeMusicianPassword())}><RefreshCw size={17}/></button></div></label>
       <div className="musician-actions"><Button variant="source" size="source" type="button" className="today-btn" onClick={()=>{setResetAccount(null);setNewPassword('');}}>Cancelar</Button><Button variant="source" size="source" className="primary-btn" disabled={busy}>Guardar contraseña</Button></div>
     </form>}
-    {confirm && <div className="musician-create" role="alertdialog" aria-label="Confirmar cambio de acceso">
-      <h2>{confirm.action==='delete'?'Eliminar registro definitivamente':confirm.action==='revoke'?'Revocar definitivamente':confirm.action==='suspend'?'Suspender acceso':'Reactivar acceso'}</h2><p>{confirm.account.display_name}</p>
-      <p>{confirm.action==='delete'?'Se eliminarán permanentemente la cuenta, la contraseña protegida, los dispositivos, solicitudes, sesiones y el historial de actividad de este músico. La persona de Convocados y las canciones se conservan. Podrás asignarle una contraseña nueva.':confirm.action==='revoke'?'La cuenta perderá acceso de músico de manera permanente. El repertorio y las listas no se eliminan.':confirm.action==='suspend'?'Se bloquea el acceso de músico, también con una sesión abierta. Podés reactivarlo después.':'El músico podrá volver a entrar con su contraseña.'}</p>
-      <div className="musician-actions"><Button variant="source" size="source" type="button" className="today-btn" onClick={()=>setConfirm(null)}>Cancelar</Button><Button variant="source" size="source" className={confirm.action==='revoke'||confirm.action==='delete'?'primary-btn musician-danger':'primary-btn'} onClick={()=>void changeStatus()} disabled={busy}>Confirmar</Button></div>
-    </div>}
+    <AlertDialog.Root open={Boolean(confirm)} onOpenChange={open=>{if(!open&&!busy&&!mutationLock.current){setConfirm(null);setConfirmError('');}}}>
+      {confirm&&<AlertDialog.Portal>
+        <AlertDialog.Overlay className="musician-confirm-overlay" />
+        <AlertDialog.Content className="musician-confirm-dialog" onEscapeKeyDown={event=>{if(busy||mutationLock.current)event.preventDefault();}} onCloseAutoFocus={event=>{event.preventDefault();const target=confirmationTrigger.current;if(target?.isConnected)target.focus();else document.querySelector<HTMLInputElement>('[aria-label="Buscar músicos"]')?.focus();}}>
+          <AlertDialog.Title className="musician-confirm-title">{confirm.action==='delete'?'Eliminar registro definitivamente':confirm.action==='revoke'?'Revocar definitivamente':confirm.action==='suspend'?'Suspender acceso':'Reactivar acceso'}</AlertDialog.Title>
+          <strong className="musician-confirm-name">{confirm.account.display_name}</strong>
+          <AlertDialog.Description>{confirm.action==='delete'?'Se eliminarán permanentemente la cuenta, la contraseña protegida, los dispositivos, solicitudes, sesiones y el historial de actividad de este músico. La persona de Convocados y las canciones se conservan. Podrás asignarle una contraseña nueva.':confirm.action==='revoke'?'La cuenta perderá acceso de músico de manera permanente. El repertorio y las listas no se eliminan.':confirm.action==='suspend'?'Se bloquea el acceso de músico, también con una sesión abierta. Podés reactivarlo después.':'El músico podrá volver a entrar con su contraseña.'}</AlertDialog.Description>
+          {confirmError&&<p className="form-error" role="alert">{confirmError}</p>}
+          <div className="musician-actions">
+            <AlertDialog.Cancel asChild><Button variant="source" size="source" type="button" className="today-btn" disabled={busy}>Cancelar</Button></AlertDialog.Cancel>
+            <Button variant="source" size="source" type="button" className={confirm.action==='revoke'||confirm.action==='delete'?'primary-btn musician-danger':'primary-btn'} onClick={()=>void changeStatus()} disabled={busy} aria-busy={busy}>{busy?'Procesando…':confirm.action==='delete'?'Confirmar eliminación':'Confirmar'}</Button>
+          </div>
+        </AlertDialog.Content>
+      </AlertDialog.Portal>}
+    </AlertDialog.Root>
+    {statusResult&&<div className="musician-action-toast" role="status"><ShieldCheck size={18}/><span>{statusResult}</span><button type="button" aria-label="Cerrar mensaje" onClick={()=>setStatusResult('')}>×</button></div>}
     {issued && <div className="musician-issued"><ShieldCheck size={23}/><div><h2>Credenciales de {issued.name}</h2><p>Guardalas o copialas ahora. La contraseña no volverá a mostrarse.</p><dl><dt>Contraseña</dt><dd>{issued.password}</dd></dl><div className="musician-actions"><Button variant="source" size="source" className="today-btn" onClick={async()=>{try {await navigator.clipboard.writeText('Contraseña: '+issued.password);setNotice('Credenciales copiadas.');}catch{setError('No se pudo copiar. Copiá los datos manualmente.');}}}><Copy size={16}/> Copiar datos</Button><Button variant="source" size="source" className="primary-btn" onClick={()=>setIssued(null)}>Listo</Button></div></div></div>}
     <div className="musician-list-toolbar"><label><Search size={17}/><input aria-label="Buscar músicos" placeholder="Buscar por nombre o estado" value={search} onChange={e=>setSearch(e.target.value)}/></label><span>{filtered.length} {filtered.length===1?'persona':'personas'}</span></div>
     {query.isLoading ? <p role="status">Cargando músicos…</p> : query.error ? <p className="form-error" role="alert">No se pudo cargar el listado. <button onClick={()=>void query.refetch()}>Reintentar</button></p> : filtered.length ? <ul className="musician-account-list">
@@ -120,9 +153,9 @@ export function MusicianAccounts() {
         const status=account?labels[account.status]:isMarker?'Marcador':'Sin acceso';
         return <li key={person?.id??account!.user_id}><span className="musician-avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</span><div className="musician-identity"><strong>{name}</strong><small>{person?(person.repertoire_functions?.join(' · ')||'Convocados'):'Cuenta independiente'}</small></div><span className={'musician-status '+(account?.status??'no-access')}>{status}</span><div className="musician-row-actions">{account&&account.status!=='revoked' ? <>
         <button aria-label={'Renovar contraseña de '+account.display_name} title="Renovar contraseña" onClick={()=>{setResetAccount(account);setNewPasswordShown(false);setNewPassword(makeMusicianPassword());setCreating(false);setLinkPerson(null);setConfirm(null);setIssued(null);}}><KeyRound size={18}/></button>
-        <button aria-label={(account.status==='active'?'Suspender a ':'Reactivar a ')+account.display_name} title={account.status==='active'?'Suspender':'Reactivar'} onClick={()=>{setConfirm({account,action:account.status==='active'?'suspend':'restore'});setCreating(false);setResetAccount(null);setLinkPerson(null);setIssued(null);}}>{account.status==='active'?<PauseCircle size={19}/>:<PlayCircle size={19}/>}</button>
-        <button className="musician-trash" aria-label={'Revocar acceso de '+account.display_name} title="Revocar" onClick={()=>{setConfirm({account,action:'revoke'});setCreating(false);setResetAccount(null);setLinkPerson(null);setIssued(null);}}><Trash2 size={17}/></button>
-      </>:account?.status==='revoked'?<button className="musician-trash musician-delete-btn" aria-label={'Eliminar registro de '+account.display_name} title="Eliminar cuenta y contraseña definitivamente" onClick={()=>{setConfirm({account,action:'delete'});setCreating(false);setResetAccount(null);setLinkPerson(null);setIssued(null);}}><Trash2 size={15}/> Eliminar</button>:person&&!account&&!isMarker?<><button className="musician-assign-btn" aria-label={'Asignar contraseña a '+person.name} onClick={()=>openCreate(person)}><KeyRound size={15}/> Asignar contraseña</button>{linkable.length>0&&<button aria-label={'Vincular cuenta a '+person.name} title="Vincular cuenta existente" onClick={()=>{setLinkPerson(person);setLinkAccount('');setCreating(false);setResetAccount(null);setConfirm(null);setIssued(null);requestAnimationFrame(()=>document.querySelector('[aria-label="Vincular cuenta existente"]')?.scrollIntoView?.({block:'nearest'}));}}><Link2 size={17}/></button>}</>:null}</div></li>
+        <button aria-label={(account.status==='active'?'Suspender a ':'Reactivar a ')+account.display_name} title={account.status==='active'?'Suspender':'Reactivar'} onClick={()=>openConfirmation(account,account.status==='active'?'suspend':'restore')}>{account.status==='active'?<PauseCircle size={19}/>:<PlayCircle size={19}/>}</button>
+        <button className="musician-trash" aria-label={'Revocar acceso de '+account.display_name} title="Revocar" onClick={()=>openConfirmation(account,'revoke')}><Trash2 size={17}/></button>
+      </>:account?.status==='revoked'?<button className="musician-trash musician-delete-btn" aria-label={'Eliminar registro de '+account.display_name} title="Eliminar cuenta y contraseña definitivamente" onClick={()=>openConfirmation(account,'delete')}><Trash2 size={15}/> Eliminar</button>:person&&!account&&!isMarker?<><button className="musician-assign-btn" aria-label={'Asignar contraseña a '+person.name} onClick={()=>openCreate(person)}><KeyRound size={15}/> Asignar contraseña</button>{linkable.length>0&&<button aria-label={'Vincular cuenta a '+person.name} title="Vincular cuenta existente" onClick={()=>{setLinkPerson(person);setLinkAccount('');setCreating(false);setResetAccount(null);setConfirm(null);setIssued(null);requestAnimationFrame(()=>document.querySelector('[aria-label="Vincular cuenta existente"]')?.scrollIntoView?.({block:'nearest'}));}}><Link2 size={17}/></button>}</>:null}</div></li>
       })}
     </ul> : <div className="musician-empty"><Users size={28}/><h2>{search?'No hay coincidencias':'Todavía no hay convocados registrados'}</h2><p>{search?'Probá con otro nombre o estado.':'Agregá personas desde Repertorio → Convocados o creá un acceso independiente.'}</p></div>}
     <MusicianDevices accounts={all}/>

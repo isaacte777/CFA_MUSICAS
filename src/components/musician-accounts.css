@@ -83,3 +83,11 @@
 @media(max-width:500px){.musician-row-actions .musician-assign-btn{min-height:34px;padding:5px 7px}.musician-status.no-access{font-size:11px}}
 
 .musician-row-actions .musician-delete-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 8px;font-size:12px;font-weight:650;border-color:#9b383355;white-space:nowrap}
+
+/* Confirmation is always in the current viewport, including mobile/PWA. */
+.musician-confirm-overlay{position:fixed;inset:0;z-index:1000;background:color-mix(in srgb,var(--ink) 38%,transparent);backdrop-filter:blur(3px)}
+.musician-confirm-dialog{position:fixed;z-index:1001;top:50%;left:50%;transform:translate(-50%,-50%);width:min(430px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow-y:auto;background:var(--paper);color:var(--ink);border:1px solid var(--blue);border-radius:16px;padding:22px;box-shadow:var(--shadow-lg);display:grid;gap:12px}
+.musician-confirm-title{font-size:1.15rem;line-height:1.25;font-weight:750;margin:0}.musician-confirm-name{font-size:14px;overflow-wrap:anywhere}.musician-confirm-dialog p{font-size:13px;line-height:1.5;margin:0}.musician-confirm-dialog .musician-actions{margin-top:4px}.musician-confirm-dialog button{min-height:42px}
+.musician-action-toast{position:fixed;z-index:999;right:18px;bottom:20px;width:min(360px,calc(100% - 36px));display:flex;align-items:center;gap:9px;padding:12px 14px;background:var(--paper);color:#205e31;border:1px solid #b9dcca;border-radius:11px;box-shadow:0 8px 28px #0002;font-size:13px;font-weight:650}
+.musician-action-toast svg{flex-shrink:0}.musician-action-toast span{flex:1}.musician-action-toast button{font-size:20px;color:var(--ink);line-height:1;padding:3px}
+@media(max-width:640px){.musician-confirm-dialog{padding:17px;width:calc(100% - 26px);max-height:calc(100dvh - 26px)}.musician-confirm-dialog .musician-actions{display:grid;grid-template-columns:1fr 1fr}.musician-action-toast{bottom:calc(108px + env(safe-area-inset-bottom));right:12px;width:calc(100% - 24px)}}

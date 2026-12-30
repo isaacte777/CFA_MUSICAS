@@ -229,9 +229,30 @@ describe('Owner access management',()=>{
     expect(mocks.invoke.mock.calls.some(c=>c[1].body.action==='delete')).toBe(false);
     fireEvent.click(screen.getByRole('button',{name:'Cancelar'}));
     expect(mocks.invoke.mock.calls.some(c=>c[1].body.action==='delete')).toBe(false);
-    fireEvent.click(button);fireEvent.click(screen.getByRole('button',{name:'Confirmar'}));
+    fireEvent.click(button);fireEvent.click(screen.getByRole('button',{name:'Confirmar eliminación'}));
     await waitFor(()=>expect(mocks.invoke).toHaveBeenCalledWith('manage-musicians',{body:{action:'delete',userId:account.user_id}}));
     await waitFor(()=>expect(screen.queryByRole('button',{name:'Eliminar registro de Músico de prueba'})).not.toBeInTheDocument());
+  });
+  it('keeps the confirmation visible with a clear error when deletion fails, then permits retry',async()=>{
+    let accounts=[{...account,status:'revoked'}];let attempts=0;
+    mocks.invoke.mockImplementation(async(_name,opts)=>{
+      if(opts.body.action==='list')return {data:{accounts},error:null};
+      if(opts.body.action==='delete'){
+        attempts++;
+        if(attempts===1) return {data:null,error:{context:new Response(JSON.stringify({error:'Error de prueba al eliminar'}),{status:500})}};
+        accounts=[];
+      }
+      return {data:{ok:true},error:null};
+    });
+    mocks.auth.isSuperAdmin=true;renderOwner();
+    fireEvent.click(await screen.findByRole('button',{name:'Eliminar registro de Músico de prueba'}));
+    fireEvent.click(screen.getByRole('button',{name:'Confirmar eliminación'}));
+    expect(await screen.findByText('Error de prueba al eliminar')).toBeVisible();
+    expect(screen.getByRole('alertdialog')).toBeVisible();
+    fireEvent.click(screen.getByRole('button',{name:'Confirmar eliminación'}));
+    await waitFor(()=>expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(await screen.findByText('Registro y contraseña eliminados.')).toBeVisible();
+    expect(attempts).toBe(2);
   });
   it('requires confirmation before changing the access state',async()=>{
     mocks.auth.isSuperAdmin=true;renderOwner();
