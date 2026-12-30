@@ -52,3 +52,31 @@
 .harmonic-degrees-caption { margin: 5px 0 0; color: var(--ink-3); font-size: 10px; line-height: 1.4; }
 .lyrics-desktop-side .harmonic-degrees { margin-bottom: 1px; }
 @media (prefers-reduced-motion: reduce) { .harmonic-degrees-key svg { transition: none; } }
+
+.harmonic-degrees-table:has(.harmonic-degree-check) thead th:first-child { width: 44%; }
+.harmonic-degrees-table:has(.harmonic-degree-check) tbody th { padding-inline: 3px; }
+.harmonic-degrees-table:has(.harmonic-degree-check) .harmonic-degree-number { margin-inline: 3px; }
+.harmonic-degree-check { display: inline-grid; place-items: center; width: 22px; height: 25px; vertical-align: middle; border: 1px solid var(--degrees-line); border-radius: 6px; background: var(--paper); color: var(--degrees-ink); cursor: pointer; }
+.harmonic-degree-check[aria-pressed="true"] { background: #95b4ba; color: #172f34; border-color: #95b4ba; }
+.harmonic-degree-check svg { width: 15px; height: 15px; }
+.harmonic-degrees-reading-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 7px 10px; border: 1px solid #95b4ba; border-radius: 8px; background: color-mix(in srgb, #95b4ba 24%, var(--paper)); color: var(--ink); font-size: 12px; font-weight: 700; cursor: pointer; }
+.harmonic-degrees-body > .harmonic-degrees-reading-button { width: 100%; margin-top: 8px; }
+.harmonic-degrees-reading-button svg { width: 15px; height: 15px; flex-shrink: 0; }
+.harmonic-degrees-reading-button:disabled { opacity: .5; cursor: not-allowed; }
+.harmonic-degree-check:focus-visible,.harmonic-degrees-reading-button:focus-visible { outline: 2px solid #28565f; outline-offset: 2px; }
+.harmonic-reading { max-width: 808px; margin: 0 auto; width: 100%; color: var(--ink); }
+.harmonic-reading-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin: 0 0 16px; }
+.harmonic-reading-kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); }
+.harmonic-reading-head h3 { font-size: 21px; line-height: 1.25; margin: 3px 0; }
+.harmonic-reading-head p { font-size: 12px; margin: 3px 0; color: var(--ink-3); }
+.harmonic-reading-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 128px),1fr)); gap: 10px; }
+.harmonic-reading-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-height: 116px; border: 1px solid color-mix(in srgb, #95b4ba 65%, var(--paper)); background: color-mix(in srgb, #95b4ba 13%, var(--paper)); border-radius: 12px; padding: 12px 6px; text-align: center; }
+.harmonic-reading-card > span { font-size: 12px; color: var(--ink-3); font-weight: 650; }
+.harmonic-reading-card > strong { font-size: clamp(27px, 4vw, 40px); line-height: 1.1; color: var(--ink); overflow-wrap: anywhere; }
+.harmonic-reading-card > small { font-size: 12px; color: var(--ink-2); }
+@media (max-width: 420px) { .harmonic-reading-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; } .harmonic-reading-card { min-height: 94px; } }
+.harmonic-notation-control { margin: 7px 0 5px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; font-size: 12px; font-weight: 650; color: var(--ink-2); }
+.harmonic-notation-options { display: inline-flex; justify-content: stretch; padding: 3px; gap: 3px; border: 1px solid color-mix(in srgb,#95b4ba 50%,var(--paper)); border-radius: 9px; background: color-mix(in srgb,#95b4ba 12%,var(--paper)); }
+.harmonic-notation-options button { border: 0; background: transparent; border-radius: 6px; min-height: 30px; padding: 4px 9px; color: var(--ink-2); font: inherit; font-size: 11px; cursor: pointer; }
+.harmonic-notation-options button[aria-pressed="true"] { background: #95b4ba; color: #172f34; font-weight: 750; }
+.harmonic-notation-options button:focus-visible { outline: 2px solid #28565f; outline-offset: 2px; }

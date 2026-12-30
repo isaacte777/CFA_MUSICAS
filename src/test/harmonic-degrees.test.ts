@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { originalKey } from '@/lib/song-transposition';
-import { harmonicDegrees } from '@/lib/harmonic-degrees';
+import { harmonicDegrees, romanChord } from '@/lib/harmonic-degrees';
 
 describe('Diatonic harmonic degrees', () => {
   const chords = (key: string) => harmonicDegrees(key).map(degree => degree.chord);
@@ -27,5 +27,18 @@ describe('Diatonic harmonic degrees', () => {
   it('does not invent a key for missing or invalid input', () => {
     expect(chords('')).toEqual([]);
     expect(chords('A/C#')).toEqual([]);
+  });
+});
+
+describe('Roman notation for existing chord symbols', () => {
+  it('uses uppercase and lowercase for actual qualities and keeps extensions', () => {
+    expect(['C','Dm','Em7','Fmaj7','G7','Am','Bdim'].map(c=>romanChord(c,'C'))).toEqual(['I','ii','iii7','IVmaj7','V7','vi','vii°']);
+    expect(['Am','Bdim','C','Dm','E7','F','G'].map(c=>romanChord(c,'Am'))).toEqual(['i','ii°','III','iv','V7','VI','VII']);
+  });
+  it('keeps alterations, inversions and enharmonic spellings', () => {
+    expect(romanChord('Db','C')).toBe('bII');
+    expect(romanChord('E/G#','C')).toBe('III/#5');
+    expect(romanChord('F','C#')).toBe('III');
+    expect(romanChord('Bm7b5','Am')).toBe('iiø7');
   });
 });

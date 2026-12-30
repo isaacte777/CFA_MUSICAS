@@ -32,7 +32,7 @@ import { originalKey, transposeChord } from '@/lib/song-transposition';
 import { karaokeSheet, type karaokePosition } from '@/lib/karaoke';
 import { capoFrets, capoLabel, capoTransposition, musicianKeys, scrollPosition } from '@/lib/musician-viewer';
 import { SongLine } from '@/components/SongLine';
-import { HarmonicDegrees } from '@/components/HarmonicDegrees';
+import { HarmonicDegrees, HarmonicReading, allDegreeNumbers } from '@/components/HarmonicDegrees';
 import { KaraokeBar } from '@/components/KaraokeBar';
 import { SongVideoPanel, type YouTubePlaybackState } from '@/components/SongVideoPanel';
 import { SongForm, type SongEditor } from '@/components/SongForm';
@@ -78,6 +78,7 @@ type SongViewerSettings = {
   fontSize: number;
   speed: number;
   instrument: Instrument;
+  romanChords?: boolean;
 };
 
 const SONG_SETTINGS_PREFIX = 'cfa-musician-song-settings-v1:';
@@ -123,6 +124,7 @@ function readSongSettings(song: Song): { settings: SongViewerSettings; error: st
       capo: typeof capo === 'number' && capoFrets.includes(capo) ? capo : 0,
       fontSize: typeof fontSize === 'number' && Number.isInteger(fontSize) && fontSize >= 1 && fontSize <= 5 ? fontSize : 2,
       speed: typeof speed === 'number' && Number.isInteger(speed) && speed >= 12 && speed <= 60 && (speed - 12) % 2 === 0 ? speed : 24,
+      romanChords: saved['romanChords'] === true,
       instrument: typeof saved['instrument'] === 'string' && isInstrument(saved['instrument']) ? saved['instrument'] : 'guitar',
     },
     error: '',
@@ -241,6 +243,9 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   const [followVideo, setFollowVideo] = useState(true);
   const clock = useRef<YouTubePlaybackState>({ playing: false, currentTime: 0 });
   const [position, setPosition] = useState<ReturnType<typeof karaokePosition>>(null);
+  const readingScroll = useRef<Record<string, number>>({});
+  const restoreReadingScroll = useRef<number | null>(null);
+  const [degreeSettings, setDegreeSettings] = useState<Record<string, {selected: number[]; reading: boolean}>>({});
   const [selectedChord, setSelectedChord] = useState<string | null>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -347,18 +352,49 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   }), [lines]);
   const hasChords = lines.some(line => line.chords.length > 0);
   const canFollow = Boolean(online && video && !isDrums && (sheet.phrases.length || sheet.authored.length));
-  const karaoke = playing && canFollow && followVideo;
+  const degreePreference = degreeSettings[activeSettingsKey] ?? { selected: allDegreeNumbers, reading: false };
+  const key = useMemo(() => originalKey(sheet.clean, song.note), [sheet.clean, song.note]);
+  const harmonicReading = !isDrums && Boolean(key) && degreePreference.reading;
+  const karaoke = playing && canFollow && followVideo && !harmonicReading;
   const visibleDrumTab = drumTab.trim() ? drumTab : songsterrDrumTab;
   const drumView = isDrums ? buildDrumLyricsView(lyrics, visibleDrumTab) : null;
   const drumPdfLinks = isDrums ? resolveDrumPdfLinks(drumPdf) : null;
   const waitingForSongsterrDrum = isDrums && !drumTab.trim() && Boolean(songsterrTabUrl) && !songsterrDrumError && (!songsterrDrumTab || songsterrDrumLoading);
   const hasReadingContent = isDrums ? Boolean(drumView?.blocks.length || drumPdfLinks || songsterrTabUrl) : Boolean(lyrics);
-  const key = useMemo(() => originalKey(sheet.clean, song.note), [sheet.clean, song.note]), preferFlats = key?.includes('b') ?? lyrics.includes('b');
+  const preferFlats = key?.includes('b') ?? lyrics.includes('b');
   const guitarInstrument = instrument === 'guitar' || instrument === 'electric';
   const activeCapo = guitarInstrument ? capo : 0;
   const chordShift = capoTransposition(semitones, activeCapo);
   const currentKey = key ? transposeChord(key, semitones, preferFlats) : '';
   const playingKey = key ? transposeChord(key, chordShift, preferFlats) : '';
+  const canShowDegrees = !isDrums && Boolean(currentKey);
+  function toggleDegree(number: number) {
+    const selected = degreePreference.selected.includes(number) ? degreePreference.selected.filter(n => n !== number) : [...degreePreference.selected, number].sort((a,b) => a-b);
+    setDegreeSettings(previous => ({ ...previous, [activeSettingsKey]: { ...degreePreference, selected } }));
+  }
+  function toggleHarmonicReading() {
+    setPlaying(false);
+    setSelectedChord(null);
+    setDegreeSettings(previous => ({ ...previous, [activeSettingsKey]: { ...degreePreference, reading: !degreePreference.reading } }));
+    if (harmonicReading) restoreReadingScroll.current = readingScroll.current[activeSettingsKey] ?? 0;
+    else { readingScroll.current[activeSettingsKey] = textRef.current?.scrollTop ?? 0; restoreReadingScroll.current = 0; }
+    if (!desktop && toolsOpen) hideTools();
+  }
+  useLayoutEffect(() => {
+    if (restoreReadingScroll.current !== null && textRef.current) {
+      textRef.current.scrollTop = restoreReadingScroll.current;
+      restoreReadingScroll.current = null;
+    }
+  }, [harmonicReading]);
+  const degreeTools = canShowDegrees && <HarmonicDegrees key={activeSettingsKey} soundingKey={currentKey} playingKey={playingKey} capo={activeCapo}
+    selected={degreePreference.selected} onSelect={toggleDegree} inReading={harmonicReading} onToggleReading={toggleHarmonicReading} />;
+  const chordNotation = canShowDegrees && hasChords && <div className="harmonic-notation-control">
+    <span>Cifrado</span>
+    <div role="group" aria-label="Cifrado sobre la letra" className="harmonic-notation-options">
+      <button type="button" aria-pressed={!settings.romanChords} onClick={() => { setSelectedChord(null); saveSettings({ romanChords: false }); }}>Acordes</button>
+      <button type="button" aria-pressed={Boolean(settings.romanChords)} onClick={() => { setSelectedChord(null); saveSettings({ romanChords: true }); }}>Romanos</button>
+    </div>
+  </div>;
   const speedLabel = speed <= 24 ? 'Suave' : speed <= 40 ? 'Media' : 'Rápida';
 
   useEffect(() => { setSelectedChord(null); }, [semitones, capo, instrument]);
@@ -514,7 +550,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   function toStart() { setPlaying(false); const area = scrollArea(); if (area) area.scrollTop = 0; }
 
   useEffect(() => {
-    if (!playing || karaoke) return;
+    if (!playing || karaoke || harmonicReading) return;
     let frame = 0, previous = 0, position = scrollArea()?.scrollTop ?? 0;
     function tick(time: number) {
       const area = scrollArea();
@@ -527,7 +563,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [playing, speed, karaoke]);
+  }, [playing, speed, karaoke, harmonicReading]);
 
   if (edit && editor) {
     return <div className="overlay lyrics-overlay" onClick={event => event.stopPropagation()}>
@@ -555,7 +591,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
               <SelectContent data-musician-instrument-menu className="musician-instrument-menu">{instruments.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          {!isDrums && hasChords && <>
+          {!isDrums && (hasChords || canShowDegrees) && <>
             <div className="musician-control-group musician-key-control">
               <span className="musician-control-label"><Music2 className="icon" />Tonalidad</span>
               <div className="musician-control-row">
@@ -588,14 +624,15 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
           </div>
         </div>
 
-        {!isDrums && hasChords && <output className="musician-tone" aria-live="polite">
+        {!isDrums && (hasChords || canShowDegrees) && <output className="musician-tone" aria-live="polite">
           <span>Tono original <strong>{key ?? '—'}</strong></span>
           <span><Volume2 className="icon" />Suena en <strong>{currentKey || '—'}</strong></span>
           <span className={activeCapo ? 'has-capo' : ''}><Music2 className="icon" />{activeCapo ? `Capo ${activeCapo} · ` : ''}Acordes en <strong>{playingKey || '—'}</strong></span>
         </output>}
-        {!isDrums && hasChords && currentKey && <HarmonicDegrees key={activeSettingsKey} soundingKey={currentKey} playingKey={playingKey} capo={activeCapo} />}
+        {chordNotation}
+        {degreeTools}
       </section>
-      {hasReadingContent && <section className="musician-scrollbar" aria-label="Seguimiento de lectura">
+      {hasReadingContent && !harmonicReading && <section className="musician-scrollbar" aria-label="Seguimiento de lectura">
         {desktop && <h3 className="lyrics-tool-title">Seguimiento</h3>}
         <Button variant="source" size="source" type="button" className={`musician-scroll-toggle ${playing ? 'is-playing' : ''}`} aria-label={playing ? 'Pausar desplazamiento' : 'Iniciar desplazamiento'} aria-pressed={playing} onClick={toggleScroll}>
           {playing ? <Pause /> : <Play />}<span>{playing ? 'Pausar' : 'Auto-scroll'}</span>
@@ -613,7 +650,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   </>;
   const mobileControls = <>
     <LyricsToolCard label="Interpretación">
-      {!isDrums && hasChords && <div className="lyrics-tool-row">
+      {!isDrums && (hasChords || canShowDegrees) && <div className="lyrics-tool-row">
         <span>Tonalidad</span>
         <LyricsToolStep label="tono" decrement={() => saveSettings({ semitones: semitones - 1 })} increment={() => saveSettings({ semitones: semitones + 1 })}>
           <LyricsToolOptions label="Elegir tonalidad" current={(semitones % 12 + 12) % 12}
@@ -631,7 +668,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
           </label>)}
         </div>
       </fieldset>
-      {!isDrums && hasChords && <>
+      {!isDrums && (hasChords || canShowDegrees) && <>
         {guitarInstrument && <div className="lyrics-tool-row">
           <span>Capo</span>
           <LyricsToolStep label="capo" min={capo === 0} max={capo === capoFrets.at(-1)}
@@ -647,7 +684,8 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
         </output>
         <Button variant="source" size="source" type="button" className="lyrics-tool-quiet" aria-label="Tono original" disabled={semitones === 0}
           onClick={() => saveSettings({ semitones: 0 })}><RotateCcw />Restaurar tono</Button>
-        {currentKey && <HarmonicDegrees key={activeSettingsKey} soundingKey={currentKey} playingKey={playingKey} capo={activeCapo} />}
+        {chordNotation}
+        {degreeTools}
       </>}
     </LyricsToolCard>
     <LyricsToolCard label="Lectura" reading>
@@ -656,7 +694,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
         <LyricsToolStep label="letra" value={12 + fontSize * 2} min={fontSize === 1} max={fontSize === 5}
           decrement={() => saveSettings({ fontSize: fontSize - 1 })} increment={() => saveSettings({ fontSize: fontSize + 1 })} />
       </div>
-      {hasReadingContent && <>
+      {hasReadingContent && !harmonicReading && <>
         {canFollow && <label className="lyrics-tool-karaoke">
           <span>Karaoke con YouTube{followVideo && !sheet.authored.length && <small>Buscar tiempos por título y artista en LRCLIB</small>}</span>
           <input type="checkbox" checked={followVideo} onChange={event => { setPlaying(false); setFollowVideo(event.target.checked); }} />
@@ -713,7 +751,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
     <div ref={ref} className={`lyrics-modal musician-viewer ${link ? '' : 'no-video'}${desktop ? ' lyrics-desktop' : ' lyrics-mobile'}${expandedReading ? ' lyrics-rehearsal' : ''}${videoFocused ? ' lyrics-video-focus' : ''}${videoFocused && videoMode === 'fullscreen' ? ' lyrics-video-screen' : ''}`} role="dialog" aria-modal="true" aria-labelledby="lyrics-title" inert={!open} data-mobile-tools-open={isToolsOpen || undefined}>
       <header className="lyrics-head" {...motion.headerPointer} inert={isToolsOpen}>
         <div className="lyrics-heading">
-          <span className="lyrics-eyebrow"><Music2 className="icon" />{isDrums ? 'Letra y tablatura' : 'Letra y acordes'}</span>
+          <span className="lyrics-eyebrow"><Music2 className="icon" />{isDrums ? 'Letra y tablatura' : harmonicReading ? 'Grados armónicos' : 'Letra y acordes'}</span>
           <div className="lyrics-title-row">
             {!desktop && previousSong}
             <div ref={songTitleRef} className="lyrics-title-copy">
@@ -754,8 +792,8 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
         <div className="lyrics-text-wrap" ref={textRef} data-font-size={fontSize} onScroll={() => setSelectedChord(null)}>
           <div>
           {desktop && <div className="lyrics-reading-head">
-            <h3>{isDrums ? 'Letra y tablatura' : 'Letra y acordes'}</h3>
-            {!isDrums && sections.length > 0 && <nav aria-label="Secciones de la canción">
+            <h3>{isDrums ? 'Letra y tablatura' : harmonicReading ? 'Grados armónicos' : 'Letra y acordes'}</h3>
+            {!isDrums && !harmonicReading && sections.length > 0 && <nav aria-label="Secciones de la canción">
               {sections.map(({ index, label }) => <button type="button" key={index} onClick={() => {
                 setPlaying(false);
                 setSelectedChord(null);
@@ -765,7 +803,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
               }}>{label}</button>)}
             </nav>}
           </div>}
-          {isDrums ? (
+          {harmonicReading ? <HarmonicReading soundingKey={currentKey} playingKey={playingKey} capo={activeCapo} selected={degreePreference.selected} onClose={toggleHarmonicReading} /> : isDrums ? (
             (drumView && drumView.blocks.length > 0) || drumPdfLinks || songsterrTabUrl ? (
               <div className="drum-sheet">
                 {drumPdfLinks && (
@@ -823,7 +861,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
           ) : lyrics
             ? hasChords || karaoke || sheet.authored.length || (desktop && sections.length > 0) ? <div className={hasChords ? 'chord-sheet' : 'lyrics-text'}>{lines.map((line, i) =>
               <SongLine key={i} index={i} line={line} readingSection={desktop && !line.chords.length && Boolean(sectionName(line.text))} position={karaoke && position?.line === i ? position : null}
-                chordShift={chordShift} semitones={semitones} preferFlats={preferFlats} instrument={instrument}
+                romanKey={settings.romanChords ? playingKey : undefined} chordShift={chordShift} semitones={semitones} preferFlats={preferFlats} instrument={instrument}
                 boundary={textRef.current} selectedChord={selectedChord} setSelectedChord={setSelectedChord} />
             )}</div> : <p className="lyrics-text">{lyrics}</p>
             : <div className="lyrics-empty"><span className="lyrics-empty-icon"><ScrollText className="icon" /></span><strong>Aún no se agregó la letra de esta canción</strong><span>Cuando un administrador la cargue, va a aparecer aquí.</span></div>}
