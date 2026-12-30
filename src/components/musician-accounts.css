@@ -62,9 +62,6 @@
 .cfa-activity-notice{font-size:11px;line-height:1.45;opacity:.8}
 @media(max-width:700px){.activity-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.activity-charts{grid-template-columns:1fr}.activity-dashboard{padding:12px}.activity-breakdown ul{max-height:175px}}
 
-.activity-notice-overlay{position:fixed;inset:0;z-index:900;background:color-mix(in srgb,var(--ink) 28%,transparent);backdrop-filter:blur(3px)}
-.activity-notice-dialog{position:fixed;z-index:901;top:50%;left:50%;transform:translate(-50%,-50%);width:min(400px,calc(100% - 32px));background:var(--paper);border:1px solid var(--blue);border-radius:14px;padding:20px;display:grid;gap:12px;color:var(--ink);box-shadow:var(--shadow-lg)}
-.activity-notice-dialog h2{font-size:17px;margin:0;font-weight:700}.activity-notice-dialog p{font-size:13px;line-height:1.5;margin:0}.activity-notice-dialog button{justify-self:end;padding:9px 15px;border-radius:8px;background:var(--brand);color:var(--on-brand);font-weight:650}
 .device-panel{display:grid;gap:10px;border:1px solid color-mix(in srgb,var(--blue) 55%,transparent);border-radius:13px;background:var(--paper);padding:14px;margin:18px 0}
 .device-panel header,.device-panel header span,.device-filter{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.device-panel header h2{font-size:1.12rem;margin:0}.device-panel header span{flex:1}.device-panel header b{font-size:12px;border-radius:99px;padding:5px 8px;background:color-mix(in srgb,var(--brand) 22%,var(--paper))}
 .device-panel p{margin:0;font-size:13px;opacity:.8}.device-panel footer{font-size:11px;line-height:1.4;opacity:.75}
@@ -100,3 +97,27 @@
 @media(max-width:420px){.musician-section-tab{font-size:12px;gap:4px;padding-inline:3px}.musician-section-tab svg{width:14px;height:14px}.musician-section-tabs{gap:2px;padding:3px}}
 @media(max-width:335px){.musician-section-tab svg{display:none}}
 .musician-section-actions{display:flex;justify-content:flex-end;margin:0 0 12px}.musicians-head{margin-bottom:12px}@media(max-width:575px){.musician-section-actions .primary-btn{width:100%;justify-content:center}}
+.musician-accounts{padding-block:4px 18px}
+.musicians-head{margin-bottom:9px;gap:7px}
+.musicians-title{gap:9px}
+.musicians-title h1{font-size:clamp(1.2rem,2.4vw,1.55rem)}
+.musicians-title p{font-size:12px;margin-top:2px}
+.musicians-mark{width:39px;height:39px;border-radius:10px}
+.musicians-mark svg{width:21px;height:21px}
+.musician-section-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.musician-section-toolbar .musician-section-tabs{margin:0;max-width:540px;flex:1;min-width:0}
+.musician-section-tab{min-height:35px;padding:6px 5px;font-size:13px}
+.musician-section-new{min-height:38px!important;white-space:nowrap;flex:none}
+.musicians-summary{gap:6px;margin-bottom:8px}
+.musicians-summary>div{flex-direction:row;align-items:center;justify-content:space-between;padding:9px 11px;gap:6px;border-radius:9px}
+.musicians-summary strong{font-size:1.18rem}
+.musicians-summary span{font-size:11px}
+.musician-list-toolbar{margin:7px 0}
+.musician-list-toolbar input{padding-block:8px}
+.musician-account-list li{padding-block:8px;gap:8px}
+.musician-avatar{width:34px;height:34px}
+.musician-row-actions button{min-height:35px;min-width:35px}
+@media(max-width:575px){.musician-section-toolbar{gap:5px}.musician-section-tab{font-size:12px;gap:4px}.musician-section-new{width:40px;min-width:40px;padding:0!important;justify-content:center}.musician-section-new span{display:none}.musician-section-new svg{margin:0}.musicians-summary>div{padding:8px}.musician-account-list li{padding:8px}.musician-row-actions{gap:4px}}
+@media(max-width:350px){.musician-section-tab svg{display:none}.musician-section-tab{font-size:11px;padding-inline:3px}}
+
+@media(max-width:575px){.musician-section-toolbar .musician-section-tab svg{display:none}.musician-section-toolbar .musician-section-tab{min-width:0;font-size:11px;padding-inline:1px}.musician-section-toolbar .musician-section-tabs{gap:1px;padding:3px}.musician-section-toolbar .musician-section-new{width:40px;min-width:40px;max-width:40px}}

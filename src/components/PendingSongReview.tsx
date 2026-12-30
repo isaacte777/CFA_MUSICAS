@@ -29,6 +29,7 @@ function OwnerReview({owner,onClose}: {owner:string;onClose:()=>void}) {
   const query=useQuery({queryKey,queryFn:()=>list(),retry:false,gcTime:0,staleTime:0});
   const [search,setSearch]=useState('');
   const [filter,setFilter]=useState<'all'|'key'|'missing'>('all');
+  const [creativeOnly,setCreativeOnly]=useState(false);
   const [page,setPage]=useState(0);
   const [busy,setBusy]=useState(false);
   const [feedback,setFeedback]=useState<{error:boolean;text:string}|null>(null);
@@ -38,10 +39,10 @@ function OwnerReview({owner,onClose}: {owner:string;onClose:()=>void}) {
   const editedButton=useRef<HTMLButtonElement|null>(null);
   const songs=query.data??[];
   const matching=useMemo(()=>songs.filter(song=>(!search||matchesSongSearch(song,search))
-    &&(filter==='all'||(filter==='key')===Boolean(song.note.trim()))),[songs,search,filter]);
+    &&(filter==='all'||(filter==='key')===Boolean(song.note.trim()))&&(!creativeOnly||song.submissionSource==='creative')),[songs,search,filter,creativeOnly]);
   const pages=Math.max(1,Math.ceil(matching.length/PAGE_SIZE));
   const activePage=Math.min(page,pages-1);
-  useEffect(()=>{setPage(0)},[search,filter]);
+  useEffect(()=>{setPage(0)},[search,filter,creativeOnly]);
   function errorText(error:unknown) {return error instanceof Error?error.message:'No se pudo completar la operación.'}
   function refresh(){return client.invalidateQueries({queryKey})}
   async function importFile(e:ChangeEvent<HTMLInputElement>){
@@ -85,6 +86,7 @@ function OwnerReview({owner,onClose}: {owner:string;onClose:()=>void}) {
         <button type="button" aria-pressed={filter==='key'} onClick={()=>setFilter('key')}>Con tono</button>
         <button type="button" aria-pressed={filter==='missing'} onClick={()=>setFilter('missing')}>Sin tono</button>
       </div>
+      <button type="button" className="rep-review-creative-filter" aria-pressed={creativeOnly} onClick={()=>setCreativeOnly(v=>!v)}>Equipo creativo</button>
       <input ref={fileRef} type="file" hidden accept="application/json,.json" aria-label="Archivo de canciones pendientes" onChange={e=>void importFile(e)}/>
       <button type="button" className="rep-review-import" disabled={busy||query.isPending||query.isError} onClick={()=>fileRef.current?.click()}><Upload size={16} aria-hidden="true"/>Importar a revisión</button>
     </div>
@@ -93,7 +95,7 @@ function OwnerReview({owner,onClose}: {owner:string;onClose:()=>void}) {
       <div className="rep-review-summary" role="status">{matching.length} de {songs.length} pendientes · {songs.filter(s=>!s.note.trim()).length} sin tonalidad</div>
       {matching.length===0?<div className="rep-review-empty"><Inbox size={30} aria-hidden="true"/><strong>{songs.length?'No hay coincidencias':'No hay canciones pendientes'}</strong><span>{songs.length?'Probá con otra búsqueda.':'Importá una lista para comenzar.'}</span></div>:<ul className="rep-review-list">
         {matching.slice(activePage*PAGE_SIZE,(activePage+1)*PAGE_SIZE).map(song=><li key={song.id} className="rep-review-row">
-          <div className="rep-review-song"><strong>{song.name}</strong><small>{song.source||'Artista no indicado'}</small></div>
+          <div className="rep-review-song"><strong>{song.name}</strong><small>{song.source||'Artista no indicado'}</small>{song.submissionSource==='creative'&&<span className="rep-review-origin">Creado por Equipo creativo</span>}</div>
           <div className="rep-review-meta"><span className={'rep-review-tone '+(!song.note.trim()?'missing':'')}>{song.note||'Sin tono'}</span>{song.category&&<small>{songCategoryLabels[song.category]}</small>}</div>
           <div className="rep-review-actions">
             {song.link&&<a href={song.link} target="_blank" rel="noopener noreferrer" className="rep-review-icon" title="Abrir referencia" aria-label={'Abrir referencia de '+song.name}><ExternalLink size={16}/></a>}

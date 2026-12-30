@@ -55,3 +55,6 @@
   .rep-review-tools .rep-catalog-backup-trigger span,.rep-review-tools .rep-catalog-backup-chevron{display:none;}
 }
 @media(max-width:520px){.rep-review{padding:10px;margin-top:8px}.rep-review-head{gap:8px}.rep-review-head h3{font-size:17px}.rep-review-emblem{width:36px;height:36px}.rep-review-toolbar{gap:6px}.rep-review-search{flex-basis:100%}.rep-review-row{grid-template-columns:minmax(0,1fr) auto;gap:7px;padding:9px 8px}.rep-review-meta{justify-self:end}.rep-review-actions{grid-column:1/-1;justify-content:flex-end}.rep-review-import{flex:1}.rep-review-icon,.rep-review-approve{min-height:38px}.rep-review-tools{gap:4px}}
+.rep-review-origin{display:inline-flex;max-width:100%;margin-top:4px;padding:3px 7px;background:var(--review-soft);color:var(--review-ink);border-radius:6px;font-size:10px;font-weight:750;overflow-wrap:anywhere}
+.rep-review-creative-filter{padding:8px 10px;background:var(--paper);border:1px solid var(--review-line);border-radius:9px;color:var(--review-ink);font-size:12px;font-weight:700;min-height:39px}
+.rep-review-creative-filter[aria-pressed="true"]{background:var(--review-accent)}

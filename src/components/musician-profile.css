@@ -3,3 +3,5 @@
 .musician-profile-link:hover{background:var(--header-hover,var(--brand));color:var(--on-brand,var(--ink))}
 @media(max-width:760px){.musician-profile-link{max-width:108px;min-height:37px;padding:6px 8px;gap:5px}}
 @media(max-width:360px){.musician-profile-link{max-width:94px;font-size:11px;padding:6px 7px;gap:4px}.musician-profile-link svg{width:16px;height:16px}}
+.musician-welcome-toast{position:fixed;z-index:950;top:calc(env(safe-area-inset-top,0px) + 80px);left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);width:max-content;display:flex;align-items:center;gap:18px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--blue) 60%,transparent);border-radius:12px;background:var(--paper);color:var(--ink);font-weight:650;font-size:14px;box-shadow:0 6px 20px #0002}
+.musician-welcome-toast button{display:grid;place-items:center;min-width:28px;min-height:28px;border-radius:8px;color:var(--ink)}

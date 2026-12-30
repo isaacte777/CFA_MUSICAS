@@ -270,6 +270,7 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
                 loading={library.songsLoading}
                 sectionIndex={library.repertoireSectionIndex}
                 isAdmin={auth.multiTenantReady ? auth.isSuperAdmin : auth.isAdmin}
+                creativeSubmit={auth.canEditCreativeLyrics&&!auth.isSuperAdmin}
                 catalogEditor={library.catalogEditor}
                 canManageSong={canManageSong}
                 onManageSong={openManagement}
@@ -281,6 +282,7 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
                 onCancelEdit={() => setEditing(null)}
                 onSave={async input => {
                   await library.saveSong(input, editing?.mode === 'edit' ? editing.song.id : undefined);
+                  if(auth.canEditCreativeLyrics&&!auth.isSuperAdmin&&editing?.mode==='new')setSongFeedback('Canción enviada a Pendientes. El Owner decidirá si la publica.');
                   if (editing?.mode !== 'edit' || input.name !== editing.song.name || input.source !== editing.song.source || input.lead !== editing.song.lead) setQuery('');
                   setEditing(null);
                 }}
@@ -410,7 +412,7 @@ function CatalogInfo() {
     <div id={popoverId} className="rep-catalog-info-popover" role="region" aria-label="Información del catálogo" hidden={!open}>
       <p><strong>Qué canciones aparecen</strong><br />El repertorio incluye el catálogo global y las canciones de las listas guardadas de esta iglesia.</p>
       <p><strong>Secciones</strong><br />Se muestran las categorías del repertorio y de las listas guardadas. Un tema puede aparecer en más de una.</p>
-      <p><strong>Quién puede editar</strong><br />El Owner administra el catálogo global. El Equipo creativo puede editar únicamente letras y acordes.</p>
+      <p><strong>Quién puede editar</strong><br />El Owner administra el catálogo global. El Equipo creativo puede editar letras y acordes o proponer canciones nuevas para aprobación del Owner.</p>
     </div>
   </div>;
 }
@@ -484,6 +486,7 @@ export function SongsTab({
   sectionIndex,
   loading,
   isAdmin,
+  creativeSubmit=false,
   catalogEditor,
   canManageSong,
   onManageSong,
@@ -500,6 +503,7 @@ export function SongsTab({
   sectionIndex?: RepertoireSectionIndex;
   loading: boolean;
   isAdmin: boolean;
+  creativeSubmit?:boolean;
   catalogEditor: (song: LibrarySong | undefined, clearFilter?: () => void) => SongEditor | undefined;
   canManageSong?: (song: LibrarySong) => boolean;
   onManageSong?: (song: LibrarySong, origin: HTMLButtonElement) => void;
@@ -618,6 +622,7 @@ export function SongsTab({
           </div>
         </div>
 
+        {creativeSubmit&&<div className="rep-creative-add-row"><Button variant="source" size="source" className="primary-btn" onClick={()=>onAdd()}><Plus className="icon"/>Agregar canción</Button><small>Las nuevas canciones pasan a revisión.</small></div>}
         <div className="rep-catalog-sections" role="group" aria-label="Sección de la lista">
           <span className="rep-catalog-section-label" aria-hidden="true">Sección</span>
           <button type="button" aria-label="Todas las secciones" aria-pressed={section === 'all'} onClick={() => setSection('all')}>Todas</button>
@@ -627,7 +632,7 @@ export function SongsTab({
 
         {editing?.mode === 'new' && (
           <div ref={songFormRef} className="song-form-scroll-target">
-            <SongForm song={null} onCancel={onCancelEdit} onSave={onSave} />
+            <SongForm song={null} pendingSubmission={creativeSubmit} scope={creativeSubmit?'Equipo creativo · Se enviará a Pendientes':undefined} saveLabel={creativeSubmit?'Enviar a revisión':undefined} onCancel={onCancelEdit} onSave={onSave} />
           </div>
         )}
 

@@ -136,16 +136,39 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   useEffect(() => {
+    let registration:ServiceWorkerRegistration|undefined;
+    let lastCheck=0, disposed=false;
+    function checkUpdate() {
+      if(!registration||document.visibilityState!=='visible'||Date.now()-lastCheck<15_000)return;
+      lastCheck=Date.now();void registration.update().catch(()=>{});
+    }
+    function refreshShellOnLogin(){
+      // Never interrupt a musician's open song or an unsaved form.
+      const login=document.querySelector('.cfa-main-login');
+      if(login&&document.visibilityState==='visible'&&!Array.from(login.querySelectorAll<HTMLInputElement>('input:not([type=hidden])')).some(input=>input.name!=='username'&&input.value)){
+        window.location.reload();
+      }
+    }
     if (import.meta.env.PROD && 'serviceWorker' in navigator) {
       const scope = import.meta.env.BASE_URL;
+      const hadController=Boolean(navigator.serviceWorker.controller);
       void navigator.serviceWorker.register(`${scope}sw.js`, { scope, updateViaCache: 'none' })
+        .then(reg=>{if(!disposed){registration=reg;checkUpdate();}})
         .catch(err => console.warn('No se pudo preparar la página sin conexión.', err));
+      if(hadController)navigator.serviceWorker.addEventListener('controllerchange',refreshShellOnLogin);
+      document.addEventListener('visibilitychange',checkUpdate);
+      window.addEventListener('focus',checkUpdate);
     }
     function reconnect() {
       void queryClient.invalidateQueries({ queryKey: ['services'] });
+      checkUpdate();
     }
     window.addEventListener('online', reconnect);
-    return () => window.removeEventListener('online', reconnect);
+    return () => {
+      disposed=true;window.removeEventListener('online', reconnect);
+      window.removeEventListener('focus',checkUpdate);document.removeEventListener('visibilitychange',checkUpdate);
+      if('serviceWorker' in navigator)navigator.serviceWorker.removeEventListener('controllerchange',refreshShellOnLogin);
+    };
   }, [queryClient]);
 
   return (

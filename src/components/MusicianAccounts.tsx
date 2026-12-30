@@ -110,22 +110,25 @@ export function MusicianAccounts() {
   const without=roster.filter(p=>!marker(p.name)&&!linked.has(p.id)).length;
   return <section className="musician-accounts" aria-labelledby="musician-accounts-title">
     <header className="musicians-head">
-      <div className="musicians-title"><span className="musicians-mark"><Users size={24}/></span><div><h1 id="musician-accounts-title">Acceso de músicos</h1><p>Asigná contraseñas a las personas de Convocados y administrá sus accesos.</p></div></div>
+      <div className="musicians-title"><span className="musicians-mark"><Users size={24}/></span><div><h1 id="musician-accounts-title">Acceso de músicos</h1><p>Asigná contraseñas y administrá los accesos de Convocados.</p></div></div>
 
     </header>
     <Tabs.Root value={section} onValueChange={setSection} className="musician-sections">
+      <div className="musician-section-toolbar">
       <Tabs.List className="musician-section-tabs" aria-label="Secciones de acceso de músicos">
         <Tabs.Trigger className="musician-section-tab" value="access"><KeyRound size={17} aria-hidden="true"/>Accesos</Tabs.Trigger>
         <Tabs.Trigger className="musician-section-tab" value="devices"><Laptop size={17} aria-hidden="true"/>Dispositivos</Tabs.Trigger>
         <Tabs.Trigger className="musician-section-tab" value="activity"><Activity size={17} aria-hidden="true"/>Actividad</Tabs.Trigger>
       </Tabs.List>
+      {section==='access'&&<Button variant="source" size="source" aria-label="Nuevo músico" className="primary-btn musician-section-new" onClick={() => openCreate()}><Plus size={18}/><span>Nuevo músico</span></Button>}
+      </div>
       <Tabs.Content value="access" forceMount className="musician-section-panel">
-      <div className="musician-section-actions"><Button variant="source" size="source" className="primary-btn" onClick={() => openCreate()}><Plus size={18}/> Nuevo músico</Button></div>
+
     <div className="musicians-summary"><div><strong>{roster.filter(p=>!marker(p.name)).length}</strong><span>Convocados</span></div><div><strong>{without}</strong><span>Sin acceso</span></div><div><strong>{scoped.filter(a=>a.status==='active').length}</strong><span>Activos</span></div><div><strong>{scoped.filter(a=>a.status==='suspended').length}</strong><span>Suspendidos</span></div></div>
     {error && <p className="form-error" role="alert">{error}</p>}{notice && <p className="musician-notice" role="status">{notice}</p>}
     {creating && <form className="musician-create" onSubmit={create} aria-label="Crear acceso de músico">
       <h2>{rosterPerson?'Asignar contraseña a '+rosterPerson.name:'Nuevo acceso'}</h2><p>Asigná una contraseña de 4 a 64 caracteres: letras, números y símbolos. Recomendamos al menos 12 caracteres para mayor seguridad. No se volverá a mostrar; podés renovarla cuando quieras.</p>
-      <label>Nombre del músico<input value={name} readOnly={Boolean(rosterPerson)} onChange={e=>setName(e.target.value)} maxLength={160} required /></label>{rosterPerson?.creative_lyrics_access&&<p>Equipo creativo: podrá editar solamente letras y acordes del catálogo. Los demás permisos son los de un músico.</p>}{rosterPerson&&linkable.length>0&&<p>Si esta persona ya tiene una cuenta independiente, vinculala en lugar de crear un nuevo acceso.</p>}
+      <label>Nombre del músico<input value={name} readOnly={Boolean(rosterPerson)} onChange={e=>setName(e.target.value)} maxLength={160} required /></label>{rosterPerson?.creative_lyrics_access&&<p>Equipo creativo: podrá editar letras y acordes del catálogo y enviar canciones nuevas a revisión. Los demás permisos son los de un músico.</p>}{rosterPerson&&linkable.length>0&&<p>Si esta persona ya tiene una cuenta independiente, vinculala en lugar de crear un nuevo acceso.</p>}
       <label>Contraseña<div className="musician-field-row"><input type={passwordShown?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} minLength={4} maxLength={128} autoComplete="new-password" autoCapitalize="none" spellCheck={false} required/><button type="button" aria-label={passwordShown?'Ocultar contraseña':'Mostrar contraseña'} aria-pressed={passwordShown} onClick={()=>setPasswordShown(x=>!x)}>{passwordShown?<EyeOff size={17}/>:<Eye size={17}/>}</button><button type="button" aria-label="Generar contraseña" onClick={()=>setPassword(makeMusicianPassword())}><RefreshCw size={17}/></button></div></label>
       <div className="musician-actions"><Button variant="source" size="source" type="button" className="today-btn" onClick={()=>{setCreating(false);setRosterPerson(null);setPassword('');}}>Cancelar</Button><Button variant="source" size="source" className="primary-btn" disabled={busy}>{rosterPerson?'Aceptar':'Crear acceso'}</Button></div>
     </form>}
@@ -161,7 +164,7 @@ export function MusicianAccounts() {
       {filtered.map(([person,account])=>{
         const name=person?.name??account!.display_name,isMarker=Boolean(person&&marker(person.name));
         const status=account?labels[account.status]:isMarker?'Marcador':'Sin acceso';
-        return <li key={person?.id??account!.user_id}><span className="musician-avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</span><div className="musician-identity"><strong>{name}</strong><small>{person?(person.creative_lyrics_access?'Equipo creativo · Edita letra y acordes':person.repertoire_functions?.join(' · ')||'Convocados'):'Cuenta independiente'}</small></div><span className={'musician-status '+(account?.status??'no-access')}>{status}</span><div className="musician-row-actions">{account&&account.status!=='revoked' ? <>
+        return <li key={person?.id??account!.user_id}><span className="musician-avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</span><div className="musician-identity"><strong>{name}</strong><small>{person?(person.creative_lyrics_access?'Equipo creativo · Edita letras y propone canciones':person.repertoire_functions?.join(' · ')||'Convocados'):'Cuenta independiente'}</small></div><span className={'musician-status '+(account?.status??'no-access')}>{status}</span><div className="musician-row-actions">{account&&account.status!=='revoked' ? <>
         <button aria-label={'Renovar contraseña de '+account.display_name} title="Renovar contraseña" onClick={()=>{setResetAccount(account);setNewPasswordShown(false);setNewPassword(makeMusicianPassword());setCreating(false);setLinkPerson(null);setConfirm(null);setIssued(null);}}><KeyRound size={18}/></button>
         <button aria-label={(account.status==='active'?'Suspender a ':'Reactivar a ')+account.display_name} title={account.status==='active'?'Suspender':'Reactivar'} onClick={()=>openConfirmation(account,account.status==='active'?'suspend':'restore')}>{account.status==='active'?<PauseCircle size={19}/>:<PlayCircle size={19}/>}</button>
         <button className="musician-trash" aria-label={'Revocar acceso de '+account.display_name} title="Revocar" onClick={()=>openConfirmation(account,'revoke')}><Trash2 size={17}/></button>

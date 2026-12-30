@@ -13,14 +13,23 @@ function fail(message?: string): never {
   throw new Error(ownerCatalogError(message ?? 'No se pudo completar la operación de revisión.'));
 }
 
-export async function reviewList(client: SupabaseClient<Database>): Promise<LibrarySong[]> {
+export type PendingReviewSong=LibrarySong & { submissionSource?:'owner'|'creative' };
+export async function reviewList(client: SupabaseClient<Database>): Promise<PendingReviewSong[]> {
   const db = withTenantSchema(client);
   const { data, error } = await db.from('global_song_review')
-    .select('id, name, source, lead, base_key, link, lyrics, updated_at').order('name').order('id');
+    .select('id, name, source, lead, base_key, link, lyrics, updated_at, submission_source').order('name').order('id');
   if (error) fail(error.message);
   return (data ?? []).map(row => ({ id: row.id, name: row.name, source: row.source,
     lead: row.lead, note: row.base_key, link: row.link, ...readCatalogLyrics(row.lyrics),
-    updatedAt: Date.parse(row.updated_at) || 0 }));
+    updatedAt: Date.parse(row.updated_at) || 0,submissionSource:row.submission_source==='creative'?'creative':'owner' }));
+}
+export async function submitCreativeSong(client:SupabaseClient<Database>,song:Input){
+ const v=values(song);
+ const {data,error}=await withTenantSchema(client).rpc('submit_creative_song',{p_name:v.name,p_source:v.source,p_lead:v.lead,p_base_key:v.base_key,p_link:v.link,p_lyrics:v.lyrics});
+ if(error)fail(error.message);
+ if(data==='already_exists')throw new Error('Ya existe una canción con ese título y artista o está pendiente de revisión.');
+ if(data!=='submitted')fail();
+ return {submitted:true};
 }
 export async function reviewStage(client: SupabaseClient<Database>, songs: Input[]) {
   const { data, error } = await withTenantSchema(client).rpc('stage_global_songs', {

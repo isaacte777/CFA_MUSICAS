@@ -59,7 +59,7 @@ type TenantPublic = Omit<Database['public'], 'Tables' | 'Functions'> & {
     church_roster_people: Table<RosterRow & { repertoire_functions?: string[] | null }>;
     church_roles: Table<RosterRow>;
     global_songs: Table<GlobalSongRow>;
-    global_song_review: Table<GlobalSongRow>;
+    global_song_review: Table<GlobalSongRow & {submission_source?: 'owner'|'creative';submitted_by?: string|null}>;
   };
   Functions: Database['public']['Functions'] & {
     list_public_services: {
@@ -82,6 +82,7 @@ type TenantPublic = Omit<Database['public'], 'Tables' | 'Functions'> & {
     };
     cancel_church_invitation: { Args: { p_church_id: string; p_invitation_id: string }; Returns: boolean };
     remove_church_member: { Args: { p_church_id: string; p_user_id: string }; Returns: boolean };
+    submit_creative_song: { Args: { p_name:string;p_source:string;p_lead:string;p_base_key:string;p_link:string;p_lyrics:string }; Returns:string };
     can_edit_creative_lyrics: { Args: Record<string, never>; Returns: boolean };
     save_creative_song_lyrics: { Args: { p_id: string; p_lyrics: string; p_expected_updated_at: number }; Returns: boolean };
     import_global_songs: { Args: { p_songs: Json }; Returns: number };

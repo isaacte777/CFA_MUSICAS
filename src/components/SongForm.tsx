@@ -18,7 +18,7 @@ export type SongEditor = {
   save: (input: SongInput) => Promise<void>;
 };
 
-export function SongForm({ song, onCancel, onSave, scope, saveLabel, categoryFallbackLabel, focusName = Boolean(scope) }: {
+export function SongForm({ song, onCancel, onSave, scope, saveLabel, categoryFallbackLabel, pendingSubmission=false, focusName = Boolean(scope) }: {
   song: Song | null;
   onCancel: () => void;
   onSave: (input: SongInput) => void | Promise<void>;
@@ -26,6 +26,7 @@ export function SongForm({ song, onCancel, onSave, scope, saveLabel, categoryFal
   saveLabel?: string | undefined;
   categoryFallbackLabel?: string | undefined;
   focusName?: boolean;
+  pendingSubmission?:boolean;
 }) {
   const drumId = useId();
   const initialParts = splitSongDrumDetails(song?.lyrics ?? '');
@@ -79,7 +80,7 @@ export function SongForm({ song, onCancel, onSave, scope, saveLabel, categoryFal
         <label className="song-form-wide">Link (YouTube, Spotify…)<input aria-label="Link (YouTube, Spotify…)" type="url" value={link} onChange={e => setLink(e.target.value)} placeholder="https://…" /><small className="song-video-form-hint">Video principal · voces y demás instrumentos.</small></label>
         <DrumVideoField value={drumVideo} onChange={setDrumVideo} disabled={busy} />
         <label className="song-form-wide">Letra y acordes<textarea value={lyrics} rows={8} maxLength={MAX_SONG_LYRICS_LENGTH} onChange={e => setLyrics(e.target.value)} placeholder="Pega aquí la letra con sus acordes" /></label>
-        <div className="song-form-wide song-drum-field">
+        {pendingSubmission?<label className="song-form-wide">Tablatura de batería (opcional)<textarea rows={4} value={drumTab} onChange={e=>setDrumTab(e.target.value)} placeholder="Ingresá la tablatura si ya la tenés"/><small>El Owner puede adjuntar partituras después de revisar la propuesta.</small></label>:<div className="song-form-wide song-drum-field">
           <DrumTabEditor
             id={drumId}
             value={drumTab}
@@ -98,7 +99,7 @@ export function SongForm({ song, onCancel, onSave, scope, saveLabel, categoryFal
             onBusyChange={setDrumEditorBusy}
             onError={setError}
           />
-        </div>
+        </div>}
       </div>
       <div className="song-form-actions">
         <Button variant="source" size="source" type="button" className="today-btn" disabled={busy || drumEditorBusy} onClick={onCancel}>Cancelar</Button>

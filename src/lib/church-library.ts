@@ -37,6 +37,7 @@ import {
   saveChurchRosterEntry,
   saveGlobalSong,
   saveCreativeSongLyrics,
+  submitCreativeGlobalSong,
 } from '@/lib/tenant.functions';
 
 const rosterNameKey = (name: string) => name.trim().toLocaleLowerCase('es');
@@ -64,6 +65,7 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
   const getRoster = useServerFn(listChurchRoster);
   const saveSongRemote = useServerFn(saveGlobalSong);
   const saveCreativeLyrics = useServerFn(saveCreativeSongLyrics);
+  const submitCreative = useServerFn(submitCreativeGlobalSong);
   const deleteSongRemote = useServerFn(deleteGlobalSong);
   const saveRosterRemote = useServerFn(saveChurchRosterEntry);
   const deleteRosterRemote = useServerFn(deleteChurchRosterEntry);
@@ -155,6 +157,10 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
       if (id) updateSong(id, input);
       else addSong(input);
       return;
+    }
+    if(auth.canEditCreativeLyrics&&!auth.isSuperAdmin){
+      if(id)throw new Error('Usá la edición de letras y acordes para canciones existentes.');
+      await submitCreative({data:input});return;
     }
     if (!auth.isSuperAdmin) throw new Error('Solo el Owner puede modificar el catálogo global.');
     await saveSongRemote({ data: { ...input, ...(id ? { id } : {}) } });

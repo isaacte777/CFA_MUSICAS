@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, cleanup } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, cleanup, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(()=>({
@@ -8,7 +8,7 @@ const mocks = vi.hoisted(()=>({
 vi.mock('@/integrations/supabase/client',()=>({supabase:{auth:{signInWithPassword:mocks.signIn,setSession:mocks.setSession,signOut:mocks.signOut},functions:{invoke:mocks.invoke},rpc:mocks.rpc}}));
 vi.mock('@/lib/musician-device',()=>({deviceLoginProof:async()=>({action:'login',deviceKey:'fixture-public',challenge:'fixture-challenge',signature:'fixture-signature'}),PendingDeviceError:class extends Error{constructor(code:string){super('Pendiente '+code)}},listMusicianDevices:async()=>[],changeMusicianDevice:async()=>{}}));
 vi.mock('@/components/AdminAuthProvider',()=>({useAdminAuth:()=>mocks.auth}));
-vi.mock('@tanstack/react-router',async(importOriginal)=>({...await importOriginal<typeof import('@tanstack/react-router')>(),useRouterState:()=>mocks.pathname}));
+vi.mock('@tanstack/react-router',async(importOriginal)=>({...await importOriginal<typeof import('@tanstack/react-router')>(),useRouterState:()=>mocks.pathname,Link:({children}:{children:React.ReactNode})=><a href='/'> {children}</a>}));
 import { AdminDialog } from '@/components/AdminDialog';
 import { MusicianAccessGate } from '@/components/MusicianAccessGate';
 import { musicianSessionExpired } from '@/lib/musician-session';
@@ -97,7 +97,7 @@ describe('musician authentication',()=>{
   it('has no first-use overlay and only acknowledges activity from the profile',async()=>{
     localStorage.removeItem('cfa-activity-notice-v1:fixture@musicos.cfa.invalid');
     Object.assign(mocks.auth,{email:'fixture@musicos.cfa.invalid',musicianStatus:'active'});
-    render(<MusicianAccessGate><header>Cabecera de músico</header><AdminDialog onClose={()=>{}}/></MusicianAccessGate>);
+    render(<MusicianAccessGate><header>Cabecera de músico</header><AdminDialog/></MusicianAccessGate>);
     expect(screen.queryByRole('complementary',{name:'Información sobre actividad'})).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog',{name:'Información de uso'})).not.toBeInTheDocument();
     expect(localStorage.getItem('cfa-activity-notice-v1:fixture@musicos.cfa.invalid')).toBeNull();
@@ -109,6 +109,26 @@ describe('musician authentication',()=>{
     await waitFor(()=>expect(screen.queryByRole('dialog',{name:'Información de uso'})).not.toBeInTheDocument());
     expect(localStorage.getItem('cfa-activity-notice-v1:fixture@musicos.cfa.invalid')).toBe('yes');
     expect(screen.getByText('Cabecera de músico')).toBeVisible();
+  });
+  it('does not show activity information in the welcome popup',()=>{
+    Object.assign(mocks.auth,{email:'fixture@musicos.cfa.invalid',musicianStatus:'active'});
+    render(<AdminDialog onClose={()=>{}}/>);
+    expect(screen.queryByText('Privacidad y actividad')).not.toBeInTheDocument();
+    expect(screen.queryByText('Información de uso')).not.toBeInTheDocument();
+  });
+  it('shows a clean welcome once on fresh musician login and removes it exactly after 3 seconds',()=>{
+    vi.useFakeTimers();
+    try {
+      const view=render(<MusicianAccessGate><header>Cabecera</header></MusicianAccessGate>);
+      Object.assign(mocks.auth,{email:'welcome-fixture@musicos.cfa.invalid',musicianStatus:'active',churches:[{displayName:'Persona Prueba',id:'fixture'}]});
+      view.rerender(<MusicianAccessGate><header>Cabecera</header></MusicianAccessGate>);
+      expect(screen.getByText('Bienvenido, Persona')).toBeVisible();
+      expect(screen.queryByText('Privacidad y actividad')).not.toBeInTheDocument();
+      act(()=>vi.advanceTimersByTime(2999));expect(screen.getByText('Bienvenido, Persona')).toBeVisible();
+      act(()=>vi.advanceTimersByTime(1));expect(screen.queryByText('Bienvenido, Persona')).not.toBeInTheDocument();
+      view.rerender(<MusicianAccessGate><header>Cabecera</header></MusicianAccessGate>);
+      expect(screen.queryByText('Bienvenido, Persona')).not.toBeInTheDocument();
+    }finally{vi.useRealTimers();}
   });
   it('admits a verified owner and never requires a new code from legacy accounts',()=>{
     Object.assign(mocks.auth,{email:'legacy@example.test',musicianStatus:'legacy',isSuperAdmin:true});

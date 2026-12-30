@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { ownerCatalogError, readCatalogLyrics, songCategories, writeCatalogLyrics } from '@/lib/song-category';
 import type { LibrarySong } from '@/lib/library-data';
 import { withTenantSchema, type ChurchRole } from '@/lib/tenant-database';
-import { reviewList, reviewStage, reviewSave, reviewApprove, reviewDiscard } from '@/lib/pending-song-api';
+import { reviewList, reviewStage, reviewSave, reviewApprove, reviewDiscard, submitCreativeSong } from '@/lib/pending-song-api';
 
 const churchIdSchema = z.string().uuid();
 const songSchema = z.object({
@@ -262,6 +262,9 @@ export async function importGlobalSongs({ data }: { data: unknown }) {
 
 
 export async function listPendingGlobalSongs() { return reviewList(supabase); }
+export async function submitCreativeGlobalSong({data}:{data:unknown}){
+ return submitCreativeSong(supabase,songSchema.omit({id:true}).strict().parse(data));
+}
 export async function stagePendingGlobalSongs({ data }: { data: unknown }) {
   const input = z.object({ songs: z.array(songSchema.omit({ id: true })).max(2000) }).parse(data);
   return reviewStage(supabase, input.songs);

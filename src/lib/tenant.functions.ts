@@ -7,7 +7,7 @@ import { ownerCatalogError, readCatalogLyrics, songCategories, writeCatalogLyric
 import type { LibrarySong } from '@/lib/library-data';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { withTenantSchema, type ChurchRole } from '@/lib/tenant-database';
-import { reviewList, reviewStage, reviewSave, reviewApprove, reviewDiscard } from '@/lib/pending-song-api';
+import { reviewList, reviewStage, reviewSave, reviewApprove, reviewDiscard, submitCreativeSong } from '@/lib/pending-song-api';
 
 const churchIdSchema = z.string().uuid();
 const songSchema = z.object({
@@ -336,6 +336,10 @@ export const listPendingGlobalSongs = createServerFn({ method: 'GET' })
   .middleware([requireSupabaseAuth])
   .handler(({ context }) => reviewList(context.supabase));
 
+export const submitCreativeGlobalSong = createServerFn({ method:'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input:unknown)=>songSchema.omit({id:true}).strict().parse(input))
+  .handler(({data,context})=>submitCreativeSong(context.supabase,data));
 export const stagePendingGlobalSongs = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ songs: z.array(songSchema.omit({ id: true })).max(2000) }).parse(input))

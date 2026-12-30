@@ -355,3 +355,6 @@
     grid-template-columns: minmax(0, 1fr) minmax(76px, 22%) minmax(52px, 13%) 112px;
   }
 }
+.rep-creative-add-row{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:7px 0 2px;flex-wrap:wrap}
+.rep-creative-add-row small{font-size:11px;color:var(--catalog-ink)}
+.rep-creative-add-row .primary-btn{min-height:38px}
