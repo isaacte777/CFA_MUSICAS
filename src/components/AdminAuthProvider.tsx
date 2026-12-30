@@ -22,6 +22,7 @@ type AuthState = {
   email: string;
   musicianStatus: MusicianStatus;
   isAdmin: boolean;
+  canEditCreativeLyrics: boolean;
   isChurchAdmin: boolean;
   isSuperAdmin: boolean;
   multiTenantReady: boolean;
@@ -37,6 +38,7 @@ const emptyState = {
   email: '',
   musicianStatus: 'signed_out' as MusicianStatus,
   isAdmin: false,
+  canEditCreativeLyrics: false,
   isChurchAdmin: false,
   isSuperAdmin: false,
   multiTenantReady: false,

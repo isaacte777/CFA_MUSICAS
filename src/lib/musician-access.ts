@@ -34,7 +34,7 @@ export async function checkMusicianStatus(): Promise<MusicianStatus> {
   }
   return data as MusicianStatus;
 }
-export type RosterAccessPerson={id:string;church_id:string;name:string;repertoire_functions:string[]};
+export type RosterAccessPerson={id:string;church_id:string;name:string;repertoire_functions:string[];creative_lyrics_access?:boolean};
 type Command = {action:'list';churchId?:string} | {action:'create';name:string;code:string;rosterPersonId?:string;churchId?:string} | {action:'link';userId:string;rosterPersonId:string} |
   {action:'suspend'|'restore'|'revoke'|'delete';userId:string} | {action:'password';userId:string;code:string};
 export async function manageMusicians(body: Command): Promise<{ accounts?: MusicianAccount[]; roster?:RosterAccessPerson[]; churchId?:string; ok?: boolean; warning?:string }> {

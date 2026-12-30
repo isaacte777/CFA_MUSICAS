@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -56,4 +56,19 @@ export function MusicianActivityTracker() {
   };
  },[]);
  return null;
+}
+
+
+const NOTICE_EVENT='cfa-activity-acknowledgement';
+export function useActivityAcknowledgement(account:string){
+ const key='cfa-activity-notice-v1:'+account;
+ const read=()=>{try{return localStorage.getItem(key)==='yes'}catch{return false}};
+ const [acknowledged,setAcknowledged]=useState(read);
+ useEffect(()=>{
+  const sync=()=>setAcknowledged(read());
+  sync();window.addEventListener(NOTICE_EVENT,sync);window.addEventListener('storage',sync);
+  return()=>{window.removeEventListener(NOTICE_EVENT,sync);window.removeEventListener('storage',sync)};
+ },[key]);
+ const acknowledge=()=>{try{localStorage.setItem(key,'yes');window.dispatchEvent(new Event(NOTICE_EVENT))}catch{/* no metrics unless acknowledgement persists */}};
+ return [acknowledged,acknowledge] as const;
 }

@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAdminAuth } from './AdminAuthProvider';
 import { adminLoginSchema } from '@/lib/admin-login-validation';
 import { signInMusician, musicianEmailSuffix } from '@/lib/musician-access';
+import { useActivityAcknowledgement } from '@/lib/musician-activity';
 import { musicianDisplayName } from './MusicianProfileLink';
 import { AdminAccessBrand } from './AdminAccessBrand';
 import './admin-access.css';
@@ -67,9 +68,10 @@ export function AdminDialog({ onClose, initialMode = 'admin' }: { onClose?: () =
         {(error || auth.error) && <p className="form-error" role="alert">{error || auth.error}</p>}
         {auth.loading ? <p className="account-note" role="status">Verificando acceso…</p> : auth.email ? <div className="admin-access-account">
           <p className="account-email">{auth.email.endsWith(musicianEmailSuffix) ? ('Bienvenido, '+musicianDisplayName(auth)) : auth.email}</p>
-          {auth.musicianStatus === 'revoked' || auth.musicianStatus === 'suspended' ? <p className="account-note">Acceso no habilitado.</p> : auth.isSuperAdmin ? <p className="account-note">Owner del catálogo global.</p> : auth.isChurchAdmin ? <p className="account-note">Administrador de {auth.churches.find(church => church.id === auth.activeChurchId)?.name ?? 'tu iglesia'}.</p> : auth.churches.length ? <p className="account-note">Músico de {auth.churches.find(church => church.id === auth.activeChurchId)?.name ?? 'tu iglesia'}.</p> : <p className="account-note">Aún no perteneces a una iglesia.</p>}
+          {auth.musicianStatus === 'revoked' || auth.musicianStatus === 'suspended' ? <p className="account-note">Acceso no habilitado.</p> : auth.isSuperAdmin ? <p className="account-note">Owner del catálogo global.</p> : auth.isChurchAdmin ? <p className="account-note">Administrador de {auth.churches.find(church => church.id === auth.activeChurchId)?.name ?? 'tu iglesia'}.</p> : auth.canEditCreativeLyrics ? <p className="account-note">Equipo creativo · Edición de letras y acordes.</p> : auth.churches.length ? <p className="account-note">Músico de {auth.churches.find(church => church.id === auth.activeChurchId)?.name ?? 'tu iglesia'}.</p> : <p className="account-note">Aún no perteneces a una iglesia.</p>}
           {!onClose && auth.multiTenantReady && auth.musicianStatus !== 'active' && <a className="account-link" href={`${import.meta.env.BASE_URL}iglesias`}>Administrar iglesias</a>}
           {!onClose && auth.musicianStatus !== 'suspended' && auth.musicianStatus !== 'revoked' && !auth.error && <Button variant="source" size="source" asChild className="primary-btn wide"><Link to="/">Volver al calendario</Link></Button>}
+          {auth.musicianStatus==='active'&&<ActivityProfile account={auth.email}/>}
           <Button variant="source" size="source" className={`account-link admin-signout${onClose ? ' wide' : ''}`} onClick={async () => { await supabase.auth.signOut(); await auth.refresh(); }}><LogOut className="icon" />Cerrar sesión</Button>
         </div> : <form className="auth-form admin-access-form" onSubmit={submit} aria-busy={busy}>
           <div className="cfa-login-mode" role="group" aria-label="Tipo de acceso">
@@ -104,4 +106,14 @@ export function AdminDialog({ onClose, initialMode = 'admin' }: { onClose?: () =
       </div>
     </div>
   </div>;
+}
+
+function ActivityProfile({account}:{account:string}){
+ const [acknowledged,acknowledge]=useActivityAcknowledgement(account);
+ return <details className="activity-profile-details">
+  <summary>Privacidad y actividad</summary>
+  <p>El Owner puede consultar tu tiempo activo, sesiones, secciones y canciones abiertas dentro de CFA. No se registran audio, pantalla ni otras aplicaciones.</p>
+  <p>{acknowledged?'El registro de actividad está habilitado.':'El registro de actividad comienza después de que confirmes esta información.'}</p>
+  {!acknowledged&&<Button type="button" variant="source" size="source" className="today-btn" onClick={acknowledge}>Entendido</Button>}
+ </details>;
 }

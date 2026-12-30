@@ -12,6 +12,7 @@ type SongInput = Omit<LibrarySong, 'id' | 'updatedAt'>;
 
 export type SongEditor = {
   scope: string;
+  lyricsOnly?: boolean;
   saveLabel?: string;
   categoryFallbackLabel?: string;
   save: (input: SongInput) => Promise<void>;
@@ -105,4 +106,22 @@ export function SongForm({ song, onCancel, onSave, scope, saveLabel, categoryFal
       </div>
     </form>
   );
+}
+
+/** Limited creative form; never send catalog metadata to the restricted RPC. */
+export function LyricsOnlyForm({song,onSave,onCancel}:{song:Song;onSave:(lyrics:string)=>Promise<void>;onCancel:()=>void}){
+  const [lyrics,setLyrics]=useState(()=>splitSongDrumDetails(song.lyrics??'').chordLyrics);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  return <form className="song-form" aria-busy={busy} onSubmit={async event=>{
+    event.preventDefault();if(busy)return;setBusy(true);setError('');
+    try{await onSave(lyrics);}catch(cause){setError(cause instanceof Error?cause.message:'No se pudo guardar.');}finally{setBusy(false);}
+  }}>
+    <h3>Editar letra y acordes</h3>
+    <p className="song-form-scope">{song.name} · {song.source || 'Equipo creativo'}</p>
+    <p className="song-form-scope">Solo podés editar la letra y los acordes. No se cambian el tono, los enlaces ni los datos de batería.</p>
+    {error&&<p className="form-error" role="alert">{error}</p>}
+    <div className="song-form-grid"><label className="song-form-wide">Letra y acordes<textarea autoFocus value={lyrics} rows={12} maxLength={MAX_SONG_LYRICS_LENGTH} onChange={e=>setLyrics(e.target.value)} disabled={busy}/></label></div>
+    <div className="song-form-actions"><Button variant="source" size="source" type="button" className="today-btn" disabled={busy} onClick={onCancel}>Cancelar</Button><Button variant="source" size="source" className="primary-btn" disabled={busy}>{busy?'Guardando…':'Guardar letra y acordes'}</Button></div>
+  </form>;
 }

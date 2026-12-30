@@ -38,6 +38,7 @@ export const tenantContext = createServerFn({ method: 'GET' })
         multiTenantReady: false,
         isAdmin: legacyAdmin === true,
         isSuperAdmin: false,
+        canEditCreativeLyrics: false,
         churches: [],
       };
     }
@@ -69,10 +70,13 @@ export const tenantContext = createServerFn({ method: 'GET' })
       }] : [];
     });
     const isSuperAdmin = superAdmin === true;
+    const creative = isSuperAdmin ? null : await db.rpc('can_edit_creative_lyrics');
+    const canEditCreativeLyrics = creative?.data === true && !creative.error;
     return {
       multiTenantReady: true,
       isAdmin: isSuperAdmin || membershipsWithChurch.some(membership => membership.role === 'church_admin'),
       isSuperAdmin,
+      canEditCreativeLyrics,
       churches: membershipsWithChurch,
     };
   });
@@ -241,6 +245,15 @@ export const saveGlobalSong = createServerFn({ method: 'POST' })
       : await db.from('global_songs').insert(values).select('id');
     if (result.error || !result.data?.length) throw new Error(ownerCatalogError(result.error?.message ?? 'No se pudo guardar la canción global.'));
     return { id: result.data[0]?.id };
+  });
+
+export const saveCreativeSongLyrics = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({id:churchIdSchema,lyrics:z.string().max(20000),updatedAt:z.number().int().nonnegative()}).strict().parse(input))
+  .handler(async ({data,context})=>{
+    const {data:ok,error}=await withTenantSchema(context.supabase).rpc('save_creative_song_lyrics',{p_id:data.id,p_lyrics:data.lyrics,p_expected_updated_at:data.updatedAt});
+    if(error||ok!==true)throw new Error(error?.message??'No se pudo guardar la letra y los acordes.');
+    return {ok:true};
   });
 
 export const deleteGlobalSong = createServerFn({ method: 'POST' })

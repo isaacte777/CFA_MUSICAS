@@ -82,6 +82,8 @@ type TenantPublic = Omit<Database['public'], 'Tables' | 'Functions'> & {
     };
     cancel_church_invitation: { Args: { p_church_id: string; p_invitation_id: string }; Returns: boolean };
     remove_church_member: { Args: { p_church_id: string; p_user_id: string }; Returns: boolean };
+    can_edit_creative_lyrics: { Args: Record<string, never>; Returns: boolean };
+    save_creative_song_lyrics: { Args: { p_id: string; p_lyrics: string; p_expected_updated_at: number }; Returns: boolean };
     import_global_songs: { Args: { p_songs: Json }; Returns: number };
     stage_global_songs: { Args: { p_songs: Json }; Returns: number };
     approve_global_song_review: { Args: { p_id: string }; Returns: string };

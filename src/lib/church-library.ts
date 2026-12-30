@@ -36,6 +36,7 @@ import {
   listGlobalSongs,
   saveChurchRosterEntry,
   saveGlobalSong,
+  saveCreativeSongLyrics,
 } from '@/lib/tenant.functions';
 
 const rosterNameKey = (name: string) => name.trim().toLocaleLowerCase('es');
@@ -62,6 +63,7 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
   const getSongs = useServerFn(listGlobalSongs);
   const getRoster = useServerFn(listChurchRoster);
   const saveSongRemote = useServerFn(saveGlobalSong);
+  const saveCreativeLyrics = useServerFn(saveCreativeSongLyrics);
   const deleteSongRemote = useServerFn(deleteGlobalSong);
   const saveRosterRemote = useServerFn(saveChurchRosterEntry);
   const deleteRosterRemote = useServerFn(deleteChurchRosterEntry);
@@ -143,7 +145,7 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
   const error = songsError ?? rosterQuery.error ?? null;
   const songsLoading = songsQuery.isLoading || serviceLists.loading;
   const editableSongIds = new Set(
-    !auth.loading && (auth.multiTenantReady ? auth.isSuperAdmin : auth.isAdmin)
+    !auth.loading && (auth.multiTenantReady ? auth.isSuperAdmin || auth.canEditCreativeLyrics : auth.isAdmin)
       ? catalogSongs.map(song => song.id)
       : [],
   );
@@ -162,6 +164,14 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
   function catalogEditor(song: LibrarySong | undefined, clearFilter?: () => void) {
     // Songs found only in a service have no editable catalog row.
     if (!song || !editableSongIds.has(song.id)) return;
+    if(auth.canEditCreativeLyrics&&!auth.isSuperAdmin)return {
+      scope:'Equipo creativo · Solo letra y acordes',
+      lyricsOnly:true,
+      async save(input: Omit<LibrarySong, 'id' | 'updatedAt'>) {
+        await saveCreativeLyrics({data:{id:song.id,lyrics:input.lyrics,updatedAt:song.updatedAt}});
+        await queryClient.invalidateQueries({queryKey:['global-songs']});
+      },
+    };
     return {
       scope: auth.multiTenantReady ? 'Catálogo global' : 'Repertorio local',
       async save(input: Omit<LibrarySong, 'id' | 'updatedAt'>) {

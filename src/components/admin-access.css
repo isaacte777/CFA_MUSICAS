@@ -271,3 +271,5 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+.activity-profile-details{border:1px solid color-mix(in srgb,var(--blue) 45%,transparent);border-radius:10px;padding:9px 12px;font-size:13px;color:var(--ink);text-align:left}
+.activity-profile-details summary{cursor:pointer;font-weight:650}.activity-profile-details p{margin:9px 0;line-height:1.45}

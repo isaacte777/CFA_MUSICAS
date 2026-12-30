@@ -29,7 +29,7 @@ export async function tenantContext() {
   const db = withTenantSchema(supabase);
   const { data: superAdmin, error: superAdminError } = await db.rpc('claim_super_admin_access');
   if (superAdminError && isMissingFunction(superAdminError)) {
-    return { multiTenantReady: false, isAdmin: legacyAdmin === true, isSuperAdmin: false, churches: [] };
+    return { multiTenantReady: false, isAdmin: legacyAdmin === true, isSuperAdmin: false, canEditCreativeLyrics:false, churches: [] };
   }
   if (superAdminError) throw new Error('No se pudo verificar el acceso multi-iglesia.');
 
@@ -56,10 +56,13 @@ export async function tenantContext() {
     }] : [];
   });
   const isSuperAdmin = superAdmin === true;
+  const creative = isSuperAdmin ? null : await db.rpc('can_edit_creative_lyrics');
+  const canEditCreativeLyrics = creative?.data === true && !creative.error;
   return {
     multiTenantReady: true,
     isAdmin: isSuperAdmin || membershipsWithChurch.some(membership => membership.role === 'church_admin'),
     isSuperAdmin,
+    canEditCreativeLyrics,
     churches: membershipsWithChurch,
   };
 }
@@ -192,6 +195,13 @@ export async function saveGlobalSong({ data }: { data: unknown }) {
     : await db.from('global_songs').insert(values).select('id');
   if (result.error || !result.data?.length) throw new Error(ownerCatalogError(result.error?.message ?? 'No se pudo guardar la canción global.'));
   return { id: result.data[0]?.id };
+}
+
+export async function saveCreativeSongLyrics({data}:{data:unknown}){
+  const input=z.object({id:churchIdSchema,lyrics:z.string().max(20000),updatedAt:z.number().int().nonnegative()}).strict().parse(data);
+  const {data:ok,error}=await withTenantSchema(supabase).rpc('save_creative_song_lyrics',{p_id:input.id,p_lyrics:input.lyrics,p_expected_updated_at:input.updatedAt});
+  if(error||ok!==true)throw new Error(error?.message??'No se pudo guardar la letra y los acordes.');
+  return {ok:true};
 }
 
 export async function deleteGlobalSong({ data }: { data: unknown }) {

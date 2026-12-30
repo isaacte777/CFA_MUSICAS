@@ -539,8 +539,8 @@ export function SongsTab({
   const playlist = useMemo(() => results.map(item => item.song), [results]);
   const selectedIndex = Math.max(0, results.findIndex(item => item.song.id === selectedId));
   const selected = results[selectedIndex];
-  const getEditor = isAdmin ? (i: number) => catalogEditor(playlist[i], () => onQuery('')) : undefined;
-  const canOpen = (song: LibrarySong) => Boolean(song.lyrics?.trim() || songLink(song) || isAdmin && catalogEditor(song));
+  const getEditor = (isAdmin || playlist.some(song=>Boolean(catalogEditor(song)))) ? (i: number) => catalogEditor(playlist[i], () => onQuery('')) : undefined;
+  const canOpen = (song: LibrarySong) => Boolean(song.lyrics?.trim() || songLink(song) || catalogEditor(song));
 
 
   useLayoutEffect(() => {

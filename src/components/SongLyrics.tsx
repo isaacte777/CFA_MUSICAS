@@ -36,7 +36,7 @@ import { SongLine } from '@/components/SongLine';
 import { HarmonicDegrees, HarmonicReading, allDegreeNumbers } from '@/components/HarmonicDegrees';
 import { KaraokeBar } from '@/components/KaraokeBar';
 import { SongVideoPanel, type YouTubePlaybackState } from '@/components/SongVideoPanel';
-import { SongForm, type SongEditor } from '@/components/SongForm';
+import { SongForm, LyricsOnlyForm, type SongEditor } from '@/components/SongForm';
 import { useBackPanel } from '@/lib/use-back-panel';
 import { APP_BACK_EVENT } from '@/lib/app-back-navigation';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -570,12 +570,14 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   if (edit && editor) {
     return <div className="overlay lyrics-overlay" onClick={event => event.stopPropagation()}>
       <div ref={ref} className="lyrics-modal lyrics-editor" role="dialog" aria-modal="true" aria-label={`Editar ${edit.song.name}`}>
-        <SongForm song={edit.song} scope={edit.editor.scope} saveLabel={edit.editor.saveLabel} categoryFallbackLabel={edit.editor.categoryFallbackLabel} onCancel={finishEdit}
+        {edit.editor.lyricsOnly?<LyricsOnlyForm song={edit.song} onCancel={finishEdit} onSave={async lyrics=>{
+          await edit.editor.save({...edit.song,link:edit.song.link??'',lyrics});finishEdit();
+        }}/>:<SongForm song={edit.song} scope={edit.editor.scope} saveLabel={edit.editor.saveLabel} categoryFallbackLabel={edit.editor.categoryFallbackLabel} onCancel={finishEdit}
           onSave={async input => {
             await edit.editor.save(input);
             finishEdit();
           }}
-        />
+        />}
       </div>
     </div>;
   }

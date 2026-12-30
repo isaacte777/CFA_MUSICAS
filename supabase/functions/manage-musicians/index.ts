@@ -45,7 +45,7 @@ Deno.serve(async (req: Request) => {
       if(churchError||!church)return json({error:'No se pudo determinar la iglesia.'},400);
       const [accounts,roster]=await Promise.all([
         admin.from('managed_musicians').select(rowFields).order('display_name'),
-        admin.from('church_roster_people').select('id,church_id,name,repertoire_functions').eq('church_id',church.id).order('name')
+        admin.from('church_roster_people').select('id,church_id,name,repertoire_functions,creative_lyrics_access').eq('church_id',church.id).order('name')
       ]);
       if(accounts.error||roster.error)throw accounts.error??roster.error;
       return json({accounts:accounts.data??[],roster:roster.data??[],churchId:church.id});

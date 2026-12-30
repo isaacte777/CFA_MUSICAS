@@ -94,13 +94,17 @@ describe('musician authentication',()=>{
     expect(screen.queryByText('Protected view')).not.toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('suspendido');
   });
-  it('has no top-of-header usage banner; shows a single first-use dialog before tracking',async()=>{
+  it('has no first-use overlay and only acknowledges activity from the profile',async()=>{
     localStorage.removeItem('cfa-activity-notice-v1:fixture@musicos.cfa.invalid');
     Object.assign(mocks.auth,{email:'fixture@musicos.cfa.invalid',musicianStatus:'active'});
-    render(<MusicianAccessGate><header>Cabecera de músico</header></MusicianAccessGate>);
+    render(<MusicianAccessGate><header>Cabecera de músico</header><AdminDialog onClose={()=>{}}/></MusicianAccessGate>);
     expect(screen.queryByRole('complementary',{name:'Información sobre actividad'})).not.toBeInTheDocument();
-    const dialog=await screen.findByRole('dialog',{name:'Información de uso'});
-    expect(dialog).toHaveTextContent('No registramos audio');
+    expect(screen.queryByRole('dialog',{name:'Información de uso'})).not.toBeInTheDocument();
+    expect(localStorage.getItem('cfa-activity-notice-v1:fixture@musicos.cfa.invalid')).toBeNull();
+    const details=screen.getByText('Privacidad y actividad').closest('details')!;
+    expect(details).not.toHaveAttribute('open');
+    details.open=true;
+    expect(details).toHaveTextContent('No se registran audio');
     fireEvent.click(screen.getByRole('button',{name:'Entendido'}));
     await waitFor(()=>expect(screen.queryByRole('dialog',{name:'Información de uso'})).not.toBeInTheDocument());
     expect(localStorage.getItem('cfa-activity-notice-v1:fixture@musicos.cfa.invalid')).toBe('yes');
