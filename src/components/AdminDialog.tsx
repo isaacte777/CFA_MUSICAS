@@ -97,7 +97,6 @@ export function AdminDialog({ onClose, initialMode = 'admin' }: { onClose?: () =
               </button>
             </div>
           </div>
-          {mode==='musician' && <p className="cfa-activity-notice">El primer navegador se vincula a tu cuenta; para ingresar desde otro, solicitá autorización del Owner. Se usa una clave local, no datos de tu equipo.</p>}
           <Button variant="source" size="source" type="submit" className="primary-btn wide admin-access-submit" disabled={busy}>
             {busy ? 'Procesando…' : 'Iniciar sesión'}
           </Button>

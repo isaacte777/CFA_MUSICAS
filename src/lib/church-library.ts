@@ -259,6 +259,7 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
       } });
       savedId = saved.id;
       await queryClient.invalidateQueries({ queryKey: ['church-roster', churchId] });
+      await queryClient.invalidateQueries({ queryKey: ['owner-musician-accounts'] });
     }
     if (kind === 'person' && !supportsSharedFunctions && functions !== undefined) {
       if (!savedId) throw new Error('No se encontró el registro para guardar sus funciones.');
@@ -305,6 +306,7 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
       setRosterRevision(value => value + 1);
     }
     await queryClient.invalidateQueries({ queryKey: ['church-roster', auth.activeChurchId] });
+    await queryClient.invalidateQueries({ queryKey: ['owner-musician-accounts'] });
   }
 
   function exportBackup() {
@@ -366,6 +368,7 @@ export function useChurchLibrary(serviceYear = new Date().getFullYear()) {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['global-songs'] }),
       queryClient.invalidateQueries({ queryKey: ['church-roster', auth.activeChurchId] }),
+      queryClient.invalidateQueries({ queryKey: ['owner-musician-accounts'] }),
     ]);
     return { songs: importedSongs, people: importedPeople, roles: importedRoles };
   }

@@ -94,6 +94,18 @@ describe('musician authentication',()=>{
     expect(screen.queryByText('Protected view')).not.toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('suspendido');
   });
+  it('has no top-of-header usage banner; shows a single first-use dialog before tracking',async()=>{
+    localStorage.removeItem('cfa-activity-notice-v1:fixture@musicos.cfa.invalid');
+    Object.assign(mocks.auth,{email:'fixture@musicos.cfa.invalid',musicianStatus:'active'});
+    render(<MusicianAccessGate><header>Cabecera de músico</header></MusicianAccessGate>);
+    expect(screen.queryByRole('complementary',{name:'Información sobre actividad'})).not.toBeInTheDocument();
+    const dialog=await screen.findByRole('dialog',{name:'Información de uso'});
+    expect(dialog).toHaveTextContent('No registramos audio');
+    fireEvent.click(screen.getByRole('button',{name:'Entendido'}));
+    await waitFor(()=>expect(screen.queryByRole('dialog',{name:'Información de uso'})).not.toBeInTheDocument());
+    expect(localStorage.getItem('cfa-activity-notice-v1:fixture@musicos.cfa.invalid')).toBe('yes');
+    expect(screen.getByText('Cabecera de músico')).toBeVisible();
+  });
   it('admits a verified owner and never requires a new code from legacy accounts',()=>{
     Object.assign(mocks.auth,{email:'legacy@example.test',musicianStatus:'legacy',isSuperAdmin:true});
     render(<MusicianAccessGate><p>Owner view</p></MusicianAccessGate>);
@@ -151,6 +163,75 @@ describe('Owner access management',()=>{
     expect(input).toHaveAttribute('type','text');expect(input).toHaveValue('B#2z');
     fireEvent.click(screen.getByRole('button',{name:'Guardar contraseña'}));
     await waitFor(()=>expect(mocks.invoke).toHaveBeenCalledWith('manage-musicians',{body:{action:'password',userId:account.user_id,code:'B#2z'}}));
+  });
+  it('lists the live roster, does not create automatically, and confirms a password using stable person ID',async()=>{
+    const person={id:'p1',church_id:account.church_id,name:'Noé Duarte',repertoire_functions:['Guitarra']};
+    const second={...person,id:'p2',name:'Noé Duarte'};
+    const marker={...person,id:'p3',name:'Track'};
+    mocks.invoke.mockImplementation(async(_name,opts)=>opts.body.action==='list'?{data:{accounts:[account],roster:[person,second,marker],churchId:account.church_id},error:null}:{data:{ok:true},error:null});
+    mocks.auth.isSuperAdmin=true;renderOwner();
+    const buttons=await screen.findAllByRole('button',{name:'Asignar contraseña a Noé Duarte'});
+    expect(buttons).toHaveLength(2);
+    expect(screen.queryByRole('button',{name:'Asignar contraseña a Track'})).not.toBeInTheDocument();
+    expect(mocks.invoke.mock.calls.some(c=>c[1].body.action==='create')).toBe(false);
+    fireEvent.click(buttons[1]);expect(screen.getByLabelText('Nombre del músico')).toHaveValue('Noé Duarte');
+    expect(screen.getByLabelText('Contraseña')).toHaveValue('');
+    fireEvent.change(screen.getByLabelText('Contraseña'),{target:{value:'X!8z'}});
+    fireEvent.click(screen.getByRole('button',{name:'Aceptar'}));
+    await waitFor(()=>expect(mocks.invoke).toHaveBeenCalledWith('manage-musicians',{body:{action:'create',name:'Noé Duarte',code:'X!8z',rosterPersonId:'p2'}}));
+  });
+  it('refreshes the live list after a Convocados roster change',async()=>{
+    const person={id:'p1',church_id:account.church_id,name:'Persona inicial',repertoire_functions:[]};
+    let roster=[person];
+    mocks.invoke.mockImplementation(async(_name,opts)=>opts.body.action==='list'?{data:{accounts:[],roster,churchId:account.church_id},error:null}:{data:{ok:true},error:null});
+    mocks.auth.isSuperAdmin=true;
+    const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
+    render(<QueryClientProvider client={client}><MusicianAccounts/></QueryClientProvider>);
+    await screen.findByRole('button',{name:'Asignar contraseña a Persona inicial'});
+    roster=[person,{...person,id:'p2',name:'Persona recién agregada'}];
+    await client.invalidateQueries({queryKey:['owner-musician-accounts']});
+    await screen.findByRole('button',{name:'Asignar contraseña a Persona recién agregada'});
+    expect(mocks.invoke.mock.calls.some(c=>c[1].body.action==='create')).toBe(false);
+  });
+  it('shows linked status and only links an existing account after explicit confirmation',async()=>{
+    const p1={id:'p1',church_id:account.church_id,name:'Vinculado',repertoire_functions:[]};
+    const p2={...p1,id:'p2',name:'Persona nueva'};
+    let accounts=[{...account,roster_person_id:'p1'},{...account,user_id:'existing',display_name:'Cuenta previa',roster_person_id:null}];
+    mocks.invoke.mockImplementation(async(_name,opts)=>{
+      if(opts.body.action==='list')return {data:{accounts,roster:[p1,p2],churchId:account.church_id},error:null};
+      if(opts.body.action==='link') accounts=accounts.map(a=>a.user_id==='existing'?{...a,roster_person_id:'p2'}:a);
+      return {data:{ok:true},error:null};
+    });
+    mocks.auth.isSuperAdmin=true;renderOwner();
+    await screen.findByText('Vinculado');
+    expect(screen.queryByRole('button',{name:'Asignar contraseña a Vinculado'})).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Vincular cuenta a Persona nueva'}));
+    fireEvent.change(screen.getByLabelText('Cuenta existente'),{target:{value:'existing'}});
+    expect(mocks.invoke.mock.calls.some(c=>c[1].body.action==='link')).toBe(false);
+    fireEvent.click(screen.getByRole('button',{name:'Vincular'}));
+    await waitFor(()=>expect(mocks.invoke).toHaveBeenCalledWith('manage-musicians',{body:{action:'link',userId:'existing',rosterPersonId:'p2'}}));
+    await waitFor(()=>expect(screen.queryByRole('button',{name:'Asignar contraseña a Persona nueva'})).not.toBeInTheDocument());
+  });
+  it('only offers permanent deletion for revoked records and confirms exact consequences',async()=>{
+    let accounts=[{...account,status:'revoked'}];
+    mocks.invoke.mockImplementation(async(_name,opts)=>{
+      if(opts.body.action==='list')return {data:{accounts},error:null};
+      if(opts.body.action==='delete')accounts=[];
+      return {data:{ok:true},error:null};
+    });
+    mocks.auth.isSuperAdmin=true;renderOwner();
+    const button=await screen.findByRole('button',{name:'Eliminar registro de Músico de prueba'});
+    fireEvent.click(button);
+    const dialog=screen.getByRole('alertdialog');
+    expect(dialog).toHaveTextContent(/contraseña protegida/);
+    expect(dialog).toHaveTextContent(/historial de actividad/);
+    expect(dialog).toHaveTextContent(/Convocados y las canciones se conservan/);
+    expect(mocks.invoke.mock.calls.some(c=>c[1].body.action==='delete')).toBe(false);
+    fireEvent.click(screen.getByRole('button',{name:'Cancelar'}));
+    expect(mocks.invoke.mock.calls.some(c=>c[1].body.action==='delete')).toBe(false);
+    fireEvent.click(button);fireEvent.click(screen.getByRole('button',{name:'Confirmar'}));
+    await waitFor(()=>expect(mocks.invoke).toHaveBeenCalledWith('manage-musicians',{body:{action:'delete',userId:account.user_id}}));
+    await waitFor(()=>expect(screen.queryByRole('button',{name:'Eliminar registro de Músico de prueba'})).not.toBeInTheDocument());
   });
   it('requires confirmation before changing the access state',async()=>{
     mocks.auth.isSuperAdmin=true;renderOwner();

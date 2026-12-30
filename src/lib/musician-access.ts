@@ -4,7 +4,7 @@ import { deviceLoginProof, PendingDeviceError } from './musician-device';
 export const musicianEmailSuffix = '@musicos.cfa.invalid';
 export type MusicianStatus = 'signed_out' | 'legacy' | 'active' | 'suspended' | 'revoked';
 export type MusicianAccount = {
-  user_id: string; church_id: string; display_name: string;
+  user_id: string; church_id: string; display_name: string; roster_person_id?:string|null;
   status: 'active' | 'suspended' | 'revoked'; created_at: string; updated_at: string;
 };
 export function validMusicianPassword(value: unknown): value is string {
@@ -34,9 +34,10 @@ export async function checkMusicianStatus(): Promise<MusicianStatus> {
   }
   return data as MusicianStatus;
 }
-type Command = {action:'list'} | {action:'create';name:string;code:string} |
-  {action:'suspend'|'restore'|'revoke';userId:string} | {action:'password';userId:string;code:string};
-export async function manageMusicians(body: Command): Promise<{ accounts?: MusicianAccount[]; ok?: boolean; warning?:string }> {
+export type RosterAccessPerson={id:string;church_id:string;name:string;repertoire_functions:string[]};
+type Command = {action:'list';churchId?:string} | {action:'create';name:string;code:string;rosterPersonId?:string;churchId?:string} | {action:'link';userId:string;rosterPersonId:string} |
+  {action:'suspend'|'restore'|'revoke'|'delete';userId:string} | {action:'password';userId:string;code:string};
+export async function manageMusicians(body: Command): Promise<{ accounts?: MusicianAccount[]; roster?:RosterAccessPerson[]; churchId?:string; ok?: boolean; warning?:string }> {
   const { data, error } = await supabase.functions.invoke('manage-musicians', { body });
   if (error) {
     let detail = '';
