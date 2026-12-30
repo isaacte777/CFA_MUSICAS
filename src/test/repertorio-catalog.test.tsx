@@ -39,6 +39,17 @@ describe('Repertorio compacto', () => {
     expect(onTab).toHaveBeenCalledWith('people');
   });
 
+  it('keeps owner tools after the tabs in a compact owner header', () => {
+    const onTab=vi.fn();
+    render(<RepertorioNav compact compactTools tab="songs" songs={50} people={29} onTab={onTab}
+      tools={<div className="rep-review-tools"><button aria-label="Pendientes"/><button aria-label="Respaldo"/></div>} />);
+    const nav=screen.getByRole('heading',{name:'Repertorio'}).closest('.rep-compact-owner-header');
+    expect(nav).toBeInTheDocument();
+    expect(nav?.children[1]).toBe(screen.getByRole('tablist',{name:'Secciones del repertorio'}));
+    expect(nav?.children[2]).toContainElement(screen.getByRole('button',{name:'Pendientes'}));
+    expect(nav?.children[2]).toContainElement(screen.getByRole('button',{name:'Respaldo'}));
+  });
+
   it('shows the selected song on the side and retains the search after using the real viewer', () => {
     setup();
     fireEvent.click(screen.getByRole('button', {name:/^Admirable CFA$/}));

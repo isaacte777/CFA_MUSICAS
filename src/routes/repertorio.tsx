@@ -223,7 +223,7 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
 
   const backupMenu = auth.isAdmin && (
     <CatalogMenu.Root modal={false}>
-      <CatalogMenu.Trigger className="rep-catalog-backup-trigger" aria-busy={syncingLocalCatalog}>
+      <CatalogMenu.Trigger className="rep-catalog-backup-trigger" aria-label="Respaldo" title="Respaldo" aria-busy={syncingLocalCatalog}>
         <Download aria-hidden="true" /><span>Respaldo</span><ChevronDown className="rep-catalog-backup-chevron" aria-hidden="true" />
       </CatalogMenu.Trigger>
       <CatalogMenu.Portal>
@@ -248,13 +248,13 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
   );
 
   const tools=ownerReview?<div className="rep-review-tools">
-    {tab==='songs'&&<button className="rep-review-toggle" type="button" aria-expanded={reviewOpen} onClick={()=>setReviewOpen(value=>!value)}><Inbox size={15} aria-hidden="true"/>Pendientes</button>}
+    {tab==='songs'&&<button className="rep-review-toggle" type="button" title="Pendientes de aprobación" aria-label="Pendientes" aria-expanded={reviewOpen} onClick={()=>setReviewOpen(value=>!value)}><Inbox size={18} aria-hidden="true"/></button>}
     {backupMenu}
   </div>:backupMenu;
 
   return (
     <>
-      <RepertorioNav compact={inline} tools={tools} tab={tab} songs={songs.length} people={publicTeam ? publicTeamQuery.data?.length : people.length + roles.length} onTab={openRepertoireTab} />
+      <RepertorioNav compact={inline} compactTools={ownerReview} tools={tools} tab={tab} songs={songs.length} people={publicTeam ? publicTeamQuery.data?.length : people.length + roles.length} onTab={openRepertoireTab} />
       {auth.isAdmin && <>
         <input ref={backupInput} type="file" accept="application/json,.json" hidden onChange={event => void importBackup(event)} aria-label="Seleccionar respaldo de repertorio" />
         {backupFeedback && <p className={`library-backup-feedback rep-catalog-backup-feedback ${backupFeedback.kind}`} role={backupFeedback.kind === 'error' ? 'alert' : 'status'}>{backupFeedback.message}</p>}
@@ -341,8 +341,9 @@ function Repertorio() {
   );
 }
 
-export function RepertorioNav({ compact = false, tab, songs, people, onTab, tools }: {
+export function RepertorioNav({ compact = false, compactTools = false, tab, songs, people, onTab, tools }: {
   compact?: boolean;
+  compactTools?: boolean;
   tab: Tab;
   songs: number;
   people?: number;
@@ -360,6 +361,11 @@ export function RepertorioNav({ compact = false, tab, songs, people, onTab, tool
 
   if (!compact) return tools ? <div className="rep-standalone-header">{tools}{tabs}</div> : tabs;
   const heading = <div className="rep-compact-title"><span aria-hidden="true"><Library className="icon" /></span><h2>Repertorio</h2></div>;
+  if (tools && compactTools) return <div className="rep-compact-header rep-compact-owner-header">
+    {heading}
+    {tabs}
+    {tools}
+  </div>;
   return <div className="rep-compact-header">
     {tools ? <div className="rep-compact-heading">{heading}{tools}</div> : heading}
     {tabs}
