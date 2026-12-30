@@ -14,6 +14,7 @@ import { SongLyricsButton } from '@/components/SongLyrics';
 import type { SongEditor } from '@/components/SongForm';
 import { RepertorioContent } from '@/routes/repertorio';
 import { ChurchesPage } from '@/routes/iglesias';
+import { setActivitySection } from '@/lib/musician-activity';
 import { MusicianAccounts } from '@/components/MusicianAccounts';
 import { PlaybackPanel } from '@/components/PlaybackPanel';
 import { MusicAssistant } from '@/components/MusicAssistant';
@@ -113,6 +114,7 @@ function Index() {
   const period = browsingPeriod ?? (selectedDate ? {year: selectedDate.getFullYear(), month: selectedDate.getMonth()} : automaticPeriod);
   const jumpDate = tab === 'year' ? weekendDateForYear(weekend, period.year) : undefined;
   const auth = useAdminAuth();
+  useEffect(()=>{switch(tab){case 'year':setActivitySection('Año completo');break;case 'repertorio':setActivitySection(repertoireTab==='people'?'Convocados':'Repertorio');break;case 'playback':setActivitySection('Playback');break;default:setActivitySection('Calendario');}},[tab,repertoireTab]);
   useEffect(() => {
     if (!auth.loading && ((tab === 'musicians' && !auth.isSuperAdmin) || (tab === 'churches' && auth.musicianStatus === 'active'))) setTab('calendar');
   }, [auth.loading, auth.isSuperAdmin, auth.musicianStatus, tab]);

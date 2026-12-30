@@ -1,3 +1,4 @@
+import { setActivitySong } from '@/lib/musician-activity';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject, type TouchEvent as ReactTouchEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useOnline } from '@/hooks/use-online';
@@ -191,6 +192,7 @@ function LyricsWindow({ song: initialSong, songs, initialIndex, onClose, getEdit
   });
   const songIndex = useMemo(() => selection.id ? songs.findIndex(item => item.id === selection.id) : selection.index, [songs, selection]);
   const song = songs[songIndex] ?? initialSong;
+  useEffect(()=>{if(!open)return;setActivitySong([song.name,song.source].filter(Boolean).join(' · '));return()=>setActivitySong('');},[open,song.name,song.source]);
   const editor = useMemo(() => getEditor?.(songIndex), [getEditor, songIndex]);
   const [edit, setEdit] = useState<{ song: Song; editor: SongEditor } | null>(null);
   const pencil = useRef<HTMLButtonElement>(null);

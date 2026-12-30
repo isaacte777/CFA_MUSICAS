@@ -1,3 +1,4 @@
+import { setActivitySection } from '@/lib/musician-activity';
 import * as CatalogMenu from '@radix-ui/react-dropdown-menu';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
@@ -82,6 +83,7 @@ export function RepertorioContent({ inline = false, activeTab, onActiveTabChange
   const auth = useAdminAuth();
   const [internalTab, setInternalTab] = useState<Tab>('songs');
   const tab = activeTab ?? internalTab;
+  useEffect(()=>setActivitySection(tab==='people'?'Convocados':'Repertorio'),[tab]);
   const setTab = onActiveTabChange ?? setInternalTab;
   // Guests and accounts without a church can read only the public CFA directory.
   const publicTeam = !auth.activeChurchId && !auth.isAdmin;

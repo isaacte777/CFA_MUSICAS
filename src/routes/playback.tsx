@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { setActivitySection } from '@/lib/musician-activity';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { CalendarDays, Library, LockKeyhole, Music2, PlugZap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -30,6 +32,7 @@ export const Route = createFileRoute('/playback')({
 });
 
 function PlaybackPage() {
+  useEffect(()=>setActivitySection('Playback'),[]);
   const auth = useAdminAuth();
   const allowed = auth.isAdmin && !auth.loading && !auth.error;
   return (

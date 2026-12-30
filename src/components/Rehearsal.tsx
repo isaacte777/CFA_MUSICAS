@@ -1,3 +1,4 @@
+import { setActivitySong } from '@/lib/musician-activity';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   AudioLines,
@@ -63,6 +64,9 @@ export function Rehearsal({
   const duration = buffers[0]?.duration ?? 0;
   const bars = useMemo(() => peaks(buffers), [buffers]);
   const demoMode = song.id === demo.id;
+  // Only catalog/calendar songs, never the names of imported local files.
+  const catalogTitle=calendar.find(entry=>entry.title===song.title)?.title;
+  useEffect(()=>{if(!active||demoMode||!catalogTitle)return;setActivitySong(catalogTitle);return()=>setActivitySong('');},[active,demoMode,catalogTitle]);
   const dirty = !demoMode && !songs.includes(song);
   const invalid = !song.title.trim() || song.tracks.some((t) => !t.name.trim());
   const service = useMemo(

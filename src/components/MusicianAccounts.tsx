@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useAdminAuth } from './AdminAuthProvider';
 import { makeMusicianPassword, manageMusicians, validMusicianPassword, type MusicianAccount } from '@/lib/musician-access';
 import './musician-accounts.css';
+import { MusicianActivity } from './MusicianActivity';
 
 type Issued = {password:string;name:string};
 const labels: Record<MusicianAccount['status'],string> = {active:'Activo', suspended:'Suspendido', revoked:'Revocado'};
@@ -80,7 +81,7 @@ export function MusicianAccounts() {
     </form>}
     {confirm && <div className="musician-create" role="alertdialog" aria-label="Confirmar cambio de acceso">
       <h2>{confirm.action==='revoke'?'Revocar definitivamente':confirm.action==='suspend'?'Suspender acceso':'Reactivar acceso'}</h2><p>{confirm.account.display_name}</p>
-      <p>{confirm.action==='revoke'?'La cuenta perderá acceso de músico de manera permanente. El repertorio y las listas no se eliminan.':confirm.action==='suspend'?'Se bloquea el acceso de músico, también con una sesión abierta. Podés reactivarlo después.':'El músico podrá volver a entrar con su código y contraseña.'}</p>
+      <p>{confirm.action==='revoke'?'La cuenta perderá acceso de músico de manera permanente. El repertorio y las listas no se eliminan.':confirm.action==='suspend'?'Se bloquea el acceso de músico, también con una sesión abierta. Podés reactivarlo después.':'El músico podrá volver a entrar con su contraseña.'}</p>
       <div className="musician-actions"><Button variant="source" size="source" type="button" className="today-btn" onClick={()=>setConfirm(null)}>Cancelar</Button><Button variant="source" size="source" className={confirm.action==='revoke'?'primary-btn musician-danger':'primary-btn'} onClick={()=>void changeStatus()} disabled={busy}>Confirmar</Button></div>
     </div>}
     {issued && <div className="musician-issued"><ShieldCheck size={23}/><div><h2>Credenciales de {issued.name}</h2><p>Guardalas o copialas ahora. La contraseña no volverá a mostrarse.</p><dl><dt>Contraseña</dt><dd>{issued.password}</dd></dl><div className="musician-actions"><Button variant="source" size="source" className="today-btn" onClick={async()=>{try {await navigator.clipboard.writeText('Contraseña: '+issued.password);setNotice('Credenciales copiadas.');}catch{setError('No se pudo copiar. Copiá los datos manualmente.');}}}><Copy size={16}/> Copiar datos</Button><Button variant="source" size="source" className="primary-btn" onClick={()=>setIssued(null)}>Listo</Button></div></div></div>}
@@ -92,6 +93,7 @@ export function MusicianAccounts() {
         <button className="musician-trash" aria-label={'Revocar acceso de '+account.display_name} title="Revocar" onClick={()=>{setConfirm({account,action:'revoke'});setCreating(false);setResetAccount(null);setIssued(null);}}><Trash2 size={17}/></button>
       </>}</div></li>)}
     </ul> : <div className="musician-empty"><Users size={28}/><h2>{search?'No hay coincidencias':'Todavía no hay músicos registrados'}</h2><p>{search?'Probá con otro nombre o estado.':'Creá el primer acceso para compartirlo con tu equipo.'}</p></div>}
+    <MusicianActivity />
     <footer className="musician-footer"><ShieldCheck size={15}/> Solo el Owner administra los accesos. Es necesario iniciar sesión para consultar CFA Músicas.</footer>
   </section>;
 }
