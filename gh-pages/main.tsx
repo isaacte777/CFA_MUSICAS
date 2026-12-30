@@ -22,12 +22,12 @@ const router = createRouter({
 const root = document.getElementById('root');
 if (root) {
   if (window.location.pathname.replace(/\/$/, '').endsWith('/admin')) {
-    createRoot(root).render(<QueryClientProvider client={queryClient}><AdminAuthProvider><NativeBackButtonHandler /><AdminDialog onClose={() => {
+    createRoot(root).render(<QueryClientProvider client={queryClient}><AdminAuthProvider><NativeBackButtonHandler /><main className="cfa-main-login"><AdminDialog onClose={() => {
         const home = import.meta.env.BASE_URL;
         const referrer = document.referrer ? new URL(document.referrer) : null;
         if (referrer?.origin === window.location.origin && referrer.pathname.startsWith(home) && window.history.length > 1) window.history.back();
         else window.location.replace(home);
-      }} /></AdminAuthProvider></QueryClientProvider>);
+      }} /></main></AdminAuthProvider></QueryClientProvider>);
   } else {
     createRoot(root).render(<StrictMode><RouterProvider router={router} /></StrictMode>);
   }

@@ -16,9 +16,12 @@
   isolation: isolate;
 }
 
-#root > .login-card.admin-double-panel {
+#root > .login-card.admin-account.admin-double-panel {
   width: min(758px, calc(100% - 28px));
   margin: auto;
+  max-height: none;
+  overflow: clip;
+  overscroll-behavior: auto;
 }
 
 .admin-access-grid {
@@ -211,9 +214,60 @@
 }
 
 /* Full entry screen and a compact, responsive choice of account type. */
-.cfa-main-login { min-height: 100dvh; display: grid; place-items: center; padding: 24px 14px; background: var(--paper); }
-.cfa-main-login > .login-card { margin: 0; max-height: none; }
+/* Entry screens scroll as a document, never inside the login card. The
+   more specific selector overrides the bounded dialog's max-height above. */
+.cfa-main-login {
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-block: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom));
+  padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right));
+  background: var(--paper);
+}
+.cfa-main-login > .login-card.admin-account.admin-double-panel {
+  flex: 0 0 auto;
+  width: min(758px, 100%);
+  min-width: 0;
+  max-height: none;
+  margin: 0;
+  overflow: clip;
+  overscroll-behavior: auto;
+}
+.cfa-main-login .admin-access-grid { width: 100%; }
+.cfa-main-login .admin-access-brand { width: 100%; }
+.cfa-main-login .admin-access-content { width: 100%; box-sizing: border-box; }
+.cfa-main-login .cfa-login-mode { margin-bottom: 0; }
+@media (max-width: 640px) {
+  .cfa-main-login { padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
+  .cfa-main-login .admin-access-content { padding-inline: clamp(16px, 5vw, 23px); }
+  .cfa-main-login .admin-access-intro { line-height: 1.4; }
+  .cfa-main-login .cfa-activity-notice { font-size: 12px; line-height: 1.4; }
+}
+@media (max-width: 640px) and (max-height: 550px) {
+  .cfa-main-login .admin-access-brand { padding-block: 7px; }
+  .cfa-main-login .admin-access-content { padding-block: 14px 16px; }
+  .cfa-main-login .admin-access-form { gap: 9px; margin-top: 12px; }
+}
+
 .cfa-login-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border: 1px solid color-mix(in srgb,var(--blue) 70%,transparent); border-radius: 10px; background: color-mix(in srgb,var(--blue) 12%,var(--paper)); margin-bottom: 10px; }
 .cfa-login-mode button { display: flex; justify-content:center; align-items:center; gap:6px; min-height: 38px; padding: 6px; font-size: 13px; border-radius: 7px; font-weight: 650; color: var(--ink); }
 .cfa-login-mode button[aria-pressed=true] { background: var(--brand); color: var(--on-brand); }
 .cfa-visit-button { width: 100%; text-align:center; margin-top: 6px; padding: 10px 4px; color: var(--accent-ink); text-decoration: underline; font-size: 13px; }
+/* Keep password-manager username available to autofill while it remains outside
+   visual layout; the generic auth-form input rules otherwise enlarge it. */
+.admin-double-panel .admin-access-form input.sr-only[autocomplete="username"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

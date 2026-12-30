@@ -11,7 +11,6 @@ function validMusicianPassword(value: unknown): value is string {
   const characters=Array.from(value);
   return characters.length>=4 && characters.length<=64 && !/[\u0000-\u001F\u007F-\u009F\uD800-\uDFFF]/u.test(value);
 }
-const opaqueAccountCode = () => 'acct-' + Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('');
 const hex = (x: ArrayBuffer) => Array.from(new Uint8Array(x),v=>v.toString(16).padStart(2,'0')).join('');
 async function codeDigests(code:string) {
   const {data:secret,error} = await admin.rpc('numeric_musician_key');
@@ -50,9 +49,10 @@ Deno.serve(async (req: Request) => {
       const name = typeof body.name === 'string' ? body.name.trim() : '';
       if (!validMusicianPassword(number) || !name || name.length>160) return json({error:'Ingresá un nombre y una contraseña de 4 a 64 caracteres.'},400);
       const [digest,passwordHash] = await codeDigests(number);
-      const code = opaqueAccountCode();
       const { data: church, error: churchError } = await admin.from('churches').select('id').eq('slug','cfa-artes-caacupe').single();
       if (churchError || !church) throw new Error('Iglesia CFA no disponible.');
+      const {data:code,error:provisionError}=await admin.rpc('prepare_owner_musician_auth');
+      if(provisionError||typeof code!=='string'||!/^acct-[a-f0-9]{24}$/.test(code))return json({error:'No se pudo preparar el acceso. Intentá nuevamente.'},500);
       const { data, error } = await admin.auth.admin.createUser({
         email: code + '@musicos.cfa.invalid', password: 'Cfa!9'+passwordHash, email_confirm: true,
         app_metadata: { cfa_managed_musician: true },
